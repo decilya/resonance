@@ -1,3 +1,1 @@
-# resonance
-# resonance
-# resonance
+ссылка на ТЗ: https://github.com/decilya/resonance/blob/main/TZ.md
