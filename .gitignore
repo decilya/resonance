@@ -1,0 +1,11 @@
+.env
+backend/vendor/
+backend/var/
+backend/.phpunit.cache/
+frontend/node_modules/
+frontend/dist/
+playwright-sidecar/node_modules/
+playwright-sidecar/dist/
+backups/
+.idea/
+.vscode/
