@@ -1,0 +1,42 @@
+.PHONY: up infra down logs build ps topics models cluster-id key e2e health scan composer-install migrate test test-all lint
+
+up:
+	docker compose up -d --build
+infra:
+	docker compose up -d postgres redis kafka kafka-ui ollama && docker compose run --rm kafka-init
+down:
+	docker compose down
+logs:
+	docker compose logs -f --tail=100
+build:
+	docker compose build
+ps:
+	docker compose ps
+topics:
+	docker compose run --rm kafka-init
+models:
+	docker compose exec ollama ollama pull qwen2.5:14b-instruct-q4_K_M && docker compose exec ollama ollama pull qwen2.5:7b-instruct-q4_K_M
+cluster-id:
+	docker run --rm apache/kafka:3.9.0 /opt/kafka/bin/kafka-storage.sh random-uuid
+key:
+	docker run --rm php:8.4-cli php -r 'echo base64_encode(sodium_crypto_secretbox_keygen()), PHP_EOL;'
+e2e:
+	docker compose --profile e2e up -d hh-stub
+health:
+	curl -fsS http://localhost:8080/api/v1/health && curl -fsS http://localhost:3001/health && docker compose exec redis redis-cli ping && docker compose exec postgres pg_isready -U rezonans
+scan:
+	docker run --rm -v "$(PWD):/src" aquasec/trivy:0.58.0 fs --severity HIGH,CRITICAL --exit-code 1 /src
+composer-install:
+	docker run --rm -v "$(PWD)/backend:/app" -w /app composer:2 install --ignore-platform-reqs --no-interaction
+migrate:
+	docker compose exec php php bin/console doctrine:migrations:migrate -n
+test:
+	docker compose exec php vendor/bin/phpunit --testsuite Unit
+test-all:
+	docker compose exec php vendor/bin/phpunit
+lint:
+	docker compose exec php vendor/bin/phpstan analyse -c phpstan.neon
+kafka-reset:
+	docker compose down && docker volume rm resonance_kafkadata && docker compose up -d kafka && docker compose run --rm kafka-init
+composer-update:
+	docker run --rm -v "$(PWD)/backend:/app" -w /app composer:2 update symfony/var-exporter --ignore-platform-reqs --no-interaction

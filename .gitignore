@@ -9,3 +9,8 @@ playwright-sidecar/dist/
 backups/
 .idea/
 .vscode/
+backend/.env.dev
+backend/.env.test
+backend/compose.yaml
+backend/compose.override.yaml
+backend/symfony.lock

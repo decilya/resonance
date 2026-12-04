@@ -1,0 +1,25 @@
+stages: [check]
+
+compose-build:
+    stage: check
+    image: docker:27
+    services: [docker:27-dind]
+    variables:
+        DOCKER_HOST: tcp://docker:2375
+        DOCKER_TLS_CERTDIR: ""
+    script:
+        - cp .env.example .env
+        - docker compose config -q
+        - docker compose build
+    rules:
+        - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+        - if: '$CI_COMMIT_BRANCH == "main"'
+
+trivy-fs:
+    stage: check
+    image: {name: aquasec/trivy:0.58.0, entrypoint: [""]}
+    script:
+        - trivy fs --severity HIGH,CRITICAL --exit-code 1 --no-progress .
+    rules:
+        - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+        - if: '$CI_COMMIT_BRANCH == "main"'

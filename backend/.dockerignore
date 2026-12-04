@@ -1,0 +1,7 @@
+vendor/
+var/
+.env
+.env.test
+.phpunit.cache/
+tests/
+node_modules/

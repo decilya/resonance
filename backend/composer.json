@@ -1,0 +1,51 @@
+{
+  "name": "decilya/resonance-backend",
+  "description": "Резонанс: AI-агент автооткликов на hh.ru",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.4",
+    "ext-ctype": "*",
+    "ext-iconv": "*",
+    "ext-pdo_pgsql": "*",
+    "ext-rdkafka": "*",
+    "ext-redis": "*",
+    "ext-sodium": "*",
+    "doctrine/doctrine-bundle": "^2.13",
+    "doctrine/doctrine-migrations-bundle": "^3.3",
+    "doctrine/orm": "^3.3",
+    "symfony/console": "^7.4",
+    "symfony/dotenv": "^7.4",
+    "symfony/flex": "^2.5",
+    "symfony/framework-bundle": "^7.4",
+    "symfony/http-client": "^7.4",
+    "symfony/property-access": "^7.4",
+    "symfony/rate-limiter": "^7.4",
+    "symfony/runtime": "^7.4",
+    "symfony/serializer": "^7.4",
+    "symfony/uid": "^7.4",
+    "symfony/validator": "^7.4",
+    "symfony/yaml": "^7.4",
+    "symfony/var-exporter": "^7.0 || ^8.0"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.5",
+    "phpstan/phpstan": "^2.1",
+    "phpstan/phpstan-doctrine": "^2.0",
+    "phpstan/phpstan-strict-rules": "^2.0",
+    "symfony/browser-kit": "^7.4",
+    "symfony/css-selector": "^7.4"
+  },
+  "autoload": {"psr-4": {"App\\": "src/"}},
+  "autoload-dev": {"psr-4": {"Tests\\": "tests/"}},
+  "config": {
+    "allow-plugins": {"symfony/flex": true, "symfony/runtime": true},
+    "sort-packages": true
+  },
+  "scripts": {"auto-scripts": {
+      "cache:clear": "symfony-cmd",
+      "assets:install %PUBLIC_DIR%": "symfony-cmd"
+    }},
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

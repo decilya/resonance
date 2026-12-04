@@ -1,0 +1,32 @@
+parameters:
+    app.hh_encryption_key: '%env(HH_ENCRYPTION_KEY)%'
+    app.hh_encryption_key_version: '%env(int:HH_ENCRYPTION_KEY_VERSION)%'
+    app.hh_legacy_keys_json: '%env(HH_ENCRYPTION_LEGACY_KEYS_JSON)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+            - '../src/Shared/Domain/'
+            - '../src/Module/*/Domain/'
+
+    App\Module\Auth\Infrastructure\SodiumSessionCipher:
+        arguments:
+            $key: '%app.hh_encryption_key%'
+            $keyVersion: '%app.hh_encryption_key_version%'
+
+    App\Module\Auth\Domain\SessionCipherInterface:
+        alias: App\Module\Auth\Infrastructure\SodiumSessionCipher
+
+    App\Module\Auth\Infrastructure\LegacyCiphersProvider:
+        arguments:
+            $keyByVersionJson: '%app.hh_legacy_keys_json%'
+
+    App\Module\Auth\Domain\HhSessionRepositoryInterface:
+        alias: App\Module\Auth\Infrastructure\DoctrineHhSessionRepository
