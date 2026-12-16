@@ -25,6 +25,23 @@ services:
         arguments: ['%env(REDIS_URL)%']
         lazy: true
 
+    App\Shared\Domain\OutboxRecorderInterface:
+        alias: App\Shared\Infrastructure\Outbox\OutboxRecorder
+
+    App\Shared\Domain\EventProducerInterface:
+        alias: App\Shared\Infrastructure\Kafka\KafkaEventProducer
+
+    App\Shared\Domain\OperatorNotifierInterface:
+        alias: App\Shared\Infrastructure\LoggingOperatorNotifier
+
+    App\Shared\Infrastructure\Kafka\KafkaEventProducer:
+        arguments:
+            $brokers: '%env(KAFKA_BROKERS)%'
+
+    App\Shared\Infrastructure\Outbox\OutboxBatchPublisher:
+        arguments:
+            $instanceId: 'outbox-publisher'
+
     App\Shared\Domain\HeartbeatReporterInterface:
         alias: App\Shared\Infrastructure\Redis\RedisHeartbeatReporter
 
