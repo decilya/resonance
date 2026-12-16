@@ -26,6 +26,22 @@ interface HhSessionRepositoryInterface
     public function getByUserId(string $userId): HhSession;
 
     /**
+     * Ищет сессию владельца.
+     *
+     * @param string $userId UUID владельца
+     * @return HhSession|null Сессия либо null, если владелец не подключён (осмысленное «нет»)
+     */
+    public function findByUserId(string $userId): ?HhSession;
+
+    /**
+     * Удаляет все сессии владельца (отключение и замена при повторном входе).
+     *
+     * @param string $userId UUID владельца
+     * @return void
+     */
+    public function deleteByUserId(string $userId): void;
+
+    /**
      * Сохраняет сессию: создаёт новую или обновляет существующую по id.
      *
      * @param HhSession $session Сессия для сохранения

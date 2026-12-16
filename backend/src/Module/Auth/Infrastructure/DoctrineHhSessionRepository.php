@@ -48,12 +48,36 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      */
     public function getByUserId(string $userId): HhSession
     {
-        $record = $this->entityManager->getRepository(HhSessionRecord::class)->findOneBy(['userId' => $userId], ['lastUsedAt' => 'DESC']);
-        if ($record === null) {
-            throw new HhSessionNotFoundException(sprintf('У владельца %s нет подключённой сессии hh.ru', $userId));
-        }
+        return $this->findByUserId($userId)
+            ?? throw new HhSessionNotFoundException(sprintf('У владельца %s нет подключённой сессии hh.ru', $userId));
+    }
 
-        return $this->toDomain($record);
+    /**
+     * Ищет последнюю использованную сессию владельца.
+     *
+     * @param string $userId UUID владельца
+     * @return HhSession|null Сессия либо null
+     */
+    public function findByUserId(string $userId): ?HhSession
+    {
+        $record = $this->entityManager->getRepository(HhSessionRecord::class)->findOneBy(['userId' => $userId], ['lastUsedAt' => 'DESC']);
+
+        return $record === null ? null : $this->toDomain($record);
+    }
+
+    /**
+     * Удаляет все сессии владельца.
+     *
+     * @param string $userId UUID владельца
+     * @return void
+     */
+    public function deleteByUserId(string $userId): void
+    {
+        $this->entityManager->createQuery('DELETE FROM ' . HhSessionRecord::class . ' record WHERE record.userId = :userId')
+            ->setParameter('userId', $userId)
+            ->execute();
+        // Загруженные ранее записи этого владельца больше не соответствуют базе.
+        $this->entityManager->clear();
     }
 
     /**
@@ -77,6 +101,7 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
         $record->keyVersion = $session->blob->keyVersion;
         $record->contactType = $session->contactType;
         $record->contactValue = $session->contactValue;
+        $record->expiresAt = $session->expiresAt;
 
         $this->entityManager->persist($record);
         $this->entityManager->flush();
@@ -96,6 +121,7 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
             new EncryptedSessionBlob($record->encryptedCookies, $record->nonce, $record->keyVersion),
             $record->contactType,
             $record->contactValue,
+            $record->expiresAt,
         );
     }
 }

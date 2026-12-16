@@ -17,6 +17,7 @@ final class HhSession
      * @param EncryptedSessionBlob $blob Зашифрованные cookies сессии
      * @param string $contactType Тип контакта входа: phone или email
      * @param string $contactValue Значение контакта входа
+     * @param \DateTimeImmutable|null $expiresAt Когда сессия истекает; null — срок неизвестен
      */
     public function __construct(
         public readonly string $id,
@@ -24,6 +25,7 @@ final class HhSession
         public readonly EncryptedSessionBlob $blob,
         public readonly string $contactType,
         public readonly string $contactValue,
+        public readonly ?\DateTimeImmutable $expiresAt = null,
     ) {
     }
 
@@ -35,6 +37,6 @@ final class HhSession
      */
     public function withBlob(EncryptedSessionBlob $reencryptedBlob): self
     {
-        return new self($this->id, $this->userId, $reencryptedBlob, $this->contactType, $this->contactValue);
+        return new self($this->id, $this->userId, $reencryptedBlob, $this->contactType, $this->contactValue, $this->expiresAt);
     }
 }

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Вход в hh.ru по коду — контракт серверной части и вспомогательного браузерного процесса",
+  "description": "Пароль не запрашивается никогда. Код передаётся только в теле запроса и нигде не сохраняется и не журналируется. Процесс не хранит состояние: незавершённый вход передаётся как непрозрачная строка loginState.",
+  "definitions": {
+    "POST /auth/start": {
+      "request": {"type": "object", "required": ["contactType", "contactValue"], "properties": {"contactType": {"enum": ["phone", "email"]}, "contactValue": {"type": "string"}}},
+      "response": {"type": "object", "required": ["status"], "properties": {"status": {"enum": ["code_sent", "captcha", "error"]}, "loginState": {"type": "string"}}}
+    },
+    "POST /auth/verify": {
+      "request": {"type": "object", "required": ["contactType", "contactValue", "loginState", "code"], "properties": {"contactType": {"enum": ["phone", "email"]}, "contactValue": {"type": "string"}, "loginState": {"type": "string"}, "code": {"type": "string"}}},
+      "response": {"type": "object", "required": ["status"], "properties": {"status": {"enum": ["connected", "invalid_code", "captcha", "error"]}, "storageState": {"type": "string", "description": "JSON cookies; только при connected"}, "expiresAt": {"type": "string", "format": "date-time"}}}
+    },
+    "POST /auth/check": {
+      "request": {"type": "object", "required": ["storageState"], "properties": {"storageState": {"type": "string"}}},
+      "response": {"type": "object", "required": ["status"], "properties": {"status": {"enum": ["ok", "auth_expired", "error"]}}}
+    }
+  }
+}

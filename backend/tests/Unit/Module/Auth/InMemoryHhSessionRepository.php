@@ -48,12 +48,35 @@ final class InMemoryHhSessionRepository implements HhSessionRepositoryInterface
      */
     public function getByUserId(string $userId): HhSession
     {
+        return $this->findByUserId($userId) ?? throw new HhSessionNotFoundException('Сессия не найдена');
+    }
+
+    /**
+     * Ищет сессию владельца.
+     *
+     * @param string $userId UUID владельца
+     * @return HhSession|null Сессия либо null
+     */
+    public function findByUserId(string $userId): ?HhSession
+    {
         foreach ($this->sessionsById as $session) {
             if ($session->userId === $userId) {
                 return $session;
             }
         }
-        throw new HhSessionNotFoundException('Сессия не найдена');
+
+        return null;
+    }
+
+    /**
+     * Удаляет сессии владельца.
+     *
+     * @param string $userId UUID владельца
+     * @return void
+     */
+    public function deleteByUserId(string $userId): void
+    {
+        $this->sessionsById = array_filter($this->sessionsById, static fn (HhSession $session): bool => $session->userId !== $userId);
     }
 
     /**

@@ -240,6 +240,20 @@ services:
                 notifier: ['message.received']
             $deadLetterTopics: ['dlq.reply.send', 'dlq.letter.generate']
 
+    App\Shared\Domain\OwnerProviderInterface:
+        alias: App\Shared\Infrastructure\Persistence\DbalOwnerProvider
+
+    App\Module\Auth\Application\HhAuthGatewayInterface:
+        alias: App\Module\Auth\Infrastructure\SidecarHhAuthClient
+
+    App\Module\Auth\Infrastructure\SidecarHhAuthClient:
+        arguments:
+            $circuitBreaker: '@app.circuit_breaker.sidecar'
+            $sidecarBaseUrl: '%env(PLAYWRIGHT_SIDECAR_URL)%'
+
+    App\Module\Auth\Application\PendingLoginStoreInterface:
+        alias: App\Module\Auth\Infrastructure\RedisPendingLoginStore
+
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
             $base64Key: '%app.hh_encryption_key%'
