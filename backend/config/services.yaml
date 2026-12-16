@@ -52,6 +52,22 @@ services:
     Psr\Log\LoggerInterface:
         alias: App\Shared\Infrastructure\Logging\CorrelationLogger
 
+    App\Shared\Domain\TransactionRunnerInterface:
+        alias: App\Shared\Infrastructure\Persistence\DbalTransactionRunner
+
+    # Доменные сервисы лежат в Domain, который исключён из автозагрузки, поэтому объявлены явно.
+    App\Module\Vacancy\Domain\CodeWordExtractor: ~
+
+    App\Module\Vacancy\Domain\VacancyRepositoryInterface:
+        alias: App\Module\Vacancy\Infrastructure\DoctrineVacancyRepository
+
+    App\Module\Vacancy\Application\VacancySearchGatewayInterface:
+        alias: App\Module\Vacancy\Infrastructure\HhPublicApiClient
+
+    App\Module\Vacancy\Infrastructure\HhPublicApiClient:
+        arguments:
+            $apiBaseUrl: 'https://api.hh.ru'
+
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
             $base64Key: '%app.hh_encryption_key%'
