@@ -48,4 +48,13 @@ interface ReplyRepositoryInterface
      * @return void
      */
     public function delayQueuedUntil(string $userId, DateTimeImmutable $availableAt): void;
+
+    /**
+     * Возвращает отклик в очередь для ручного повтора: только из состояний «ошибка» и «предел».
+     * Отклик в другом состоянии не меняется.
+     *
+     * @param string $replyId UUID отклика
+     * @return void
+     */
+    public function requeue(string $replyId): void;
 }

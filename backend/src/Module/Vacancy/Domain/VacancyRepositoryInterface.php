@@ -35,4 +35,14 @@ interface VacancyRepositoryInterface
      * @throws \OutOfBoundsException Если вакансии с таким идентификатором нет
      */
     public function getById(string $vacancyId): Vacancy;
+
+    /**
+     * Меняет кодовое слово вакансии (ручная правка владельца).
+     *
+     * @param string $vacancyId UUID вакансии
+     * @param string|null $codeWord Новое слово; null — убрать
+     * @return void
+     * @throws \OutOfBoundsException Если вакансии с таким идентификатором нет
+     */
+    public function updateCodeWord(string $vacancyId, ?string $codeWord): void;
 }

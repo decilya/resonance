@@ -108,4 +108,18 @@ final class DoctrineReplyRepository implements ReplyRepositoryInterface
             ['userId' => $userId, 'availableAt' => $availableAt->format('Y-m-d H:i:sP')],
         );
     }
+
+    /**
+     * Возвращает отклик в очередь: доступен сразу, ошибка очищается.
+     *
+     * @param string $replyId UUID отклика
+     * @return void
+     */
+    public function requeue(string $replyId): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE replies SET status = 'queued', error_message = NULL, available_at = NOW() WHERE id = :id AND status IN ('error', 'limit')",
+            ['id' => $replyId],
+        );
+    }
 }

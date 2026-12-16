@@ -254,6 +254,24 @@ services:
     App\Module\Auth\Application\PendingLoginStoreInterface:
         alias: App\Module\Auth\Infrastructure\RedisPendingLoginStore
 
+    App\Module\Vacancy\Application\VacancyReadModelInterface:
+        alias: App\Module\Vacancy\Infrastructure\DbalVacancyReadModel
+
+    App\Module\Filter\Domain\FilterSettingsRepositoryInterface:
+        alias: App\Module\Filter\Infrastructure\DoctrineFilterSettingsRepository
+
+    App\Module\Letter\Domain\LetterSettingsRepositoryInterface:
+        alias: App\Module\Letter\Infrastructure\DoctrineLetterSettingsRepository
+
+    App\Module\Reply\Domain\PacingSettingsRepositoryInterface:
+        alias: App\Module\Reply\Infrastructure\DoctrinePacingSettingsRepository
+
+    App\Module\Reply\Domain\LetterFeedbackRepositoryInterface:
+        alias: App\Module\Reply\Infrastructure\DoctrineLetterFeedbackRepository
+
+    App\Module\Reply\Application\ReplyReadModelInterface:
+        alias: App\Module\Reply\Infrastructure\DbalReplyReadModel
+
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
             $base64Key: '%app.hh_encryption_key%'

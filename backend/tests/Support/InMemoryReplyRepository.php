@@ -111,4 +111,17 @@ final class InMemoryReplyRepository implements ReplyRepositoryInterface
             $reply->hhResumeId,
         );
     }
+
+    /**
+     * Возвращает отклик в очередь (из «ошибка» и «предел»).
+     *
+     * @param string $replyId Номер отклика
+     * @return void
+     */
+    public function requeue(string $replyId): void
+    {
+        if ($this->getToSend($replyId)->status->canBeRetriedManually()) {
+            $this->setStatus($replyId, ReplyStatus::Queued);
+        }
+    }
 }

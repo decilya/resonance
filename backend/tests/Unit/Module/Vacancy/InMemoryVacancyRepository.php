@@ -71,4 +71,18 @@ final class InMemoryVacancyRepository implements VacancyRepositoryInterface
     {
         return array_values($this->vacanciesByHhId);
     }
+
+    /**
+     * Меняет кодовое слово вакансии.
+     *
+     * @param string $vacancyId UUID вакансии
+     * @param string|null $codeWord Новое слово
+     * @return void
+     * @throws \OutOfBoundsException Если вакансии нет
+     */
+    public function updateCodeWord(string $vacancyId, ?string $codeWord): void
+    {
+        $vacancy = $this->getById($vacancyId);
+        $this->vacanciesByHhId[$vacancy->hhVacancyId] = $vacancy->withCodeWord($codeWord);
+    }
 }

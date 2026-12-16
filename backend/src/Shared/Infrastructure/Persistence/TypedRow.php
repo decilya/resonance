@@ -108,4 +108,41 @@ final class TypedRow
 
         return $value;
     }
+
+    /**
+     * Читает булево поле, которое может быть NULL (например, решение модели, когда она не вызывалась).
+     *
+     * @param string $column Имя столбца
+     * @return bool|null Значение или null, если в базе NULL
+     * @throws UnexpectedValueException Если значение не булево и не NULL
+     */
+    public function nullableBool(string $column): ?bool
+    {
+        if (($this->columns[$column] ?? null) === null) {
+            return null;
+        }
+
+        return $this->bool($column);
+    }
+
+    /**
+     * Читает JSON-столбец (JSONB) со списком строк, например города или стоп-слова.
+     *
+     * @param string $column Имя столбца
+     * @return list<string> Строки списка; нестроковые элементы отбрасываются
+     * @throws UnexpectedValueException Если значение не JSON-массив
+     */
+    public function stringList(string $column): array
+    {
+        try {
+            $decoded = json_decode($this->string($column), true, 8, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw new UnexpectedValueException(sprintf('Столбец %s ожидался JSON-массивом', $column));
+        }
+        if (!is_array($decoded)) {
+            throw new UnexpectedValueException(sprintf('Столбец %s ожидался JSON-массивом', $column));
+        }
+
+        return array_values(array_filter($decoded, is_string(...)));
+    }
 }

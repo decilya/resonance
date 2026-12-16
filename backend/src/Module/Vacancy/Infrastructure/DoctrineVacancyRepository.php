@@ -120,4 +120,23 @@ final class DoctrineVacancyRepository implements VacancyRepositoryInterface
             new DateTimeImmutable($vacancyRow->string('published_at')),
         );
     }
+
+    /**
+     * Меняет кодовое слово вакансии.
+     *
+     * @param string $vacancyId UUID вакансии
+     * @param string|null $codeWord Новое слово; null — убрать
+     * @return void
+     * @throws OutOfBoundsException Если вакансии нет
+     */
+    public function updateCodeWord(string $vacancyId, ?string $codeWord): void
+    {
+        $updatedRows = $this->connection->executeStatement(
+            'UPDATE vacancies SET code_word = :codeWord WHERE id = :id',
+            ['id' => $vacancyId, 'codeWord' => $codeWord],
+        );
+        if ($updatedRows === 0) {
+            throw new OutOfBoundsException(sprintf('Вакансия %s не найдена', $vacancyId));
+        }
+    }
 }
