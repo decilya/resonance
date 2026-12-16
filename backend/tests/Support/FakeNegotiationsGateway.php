@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use App\Module\Message\Application\NegotiationFetchResult;
+use App\Module\Message\Application\NegotiationsGatewayInterface;
+
+/**
+ * Переписка hh.ru для тестов: заготовленные результаты по номерам переписок.
+ */
+final class FakeNegotiationsGateway implements NegotiationsGatewayInterface
+{
+    /** @var array<string, NegotiationFetchResult> Результаты по номеру переписки */
+    private array $resultsByNegotiation = [];
+
+    /**
+     * Задаёт результат для переписки.
+     *
+     * @param string $hhNegotiationId Номер переписки
+     * @param NegotiationFetchResult $result Результат
+     * @return void
+     */
+    public function stub(string $hhNegotiationId, NegotiationFetchResult $result): void
+    {
+        $this->resultsByNegotiation[$hhNegotiationId] = $result;
+    }
+
+    /**
+     * Отдаёт заготовленный результат.
+     *
+     * @param string $storageState Состояние браузера
+     * @param string $hhNegotiationId Номер переписки
+     * @return NegotiationFetchResult Результат
+     */
+    public function fetchMessages(string $storageState, string $hhNegotiationId): NegotiationFetchResult
+    {
+        return $this->resultsByNegotiation[$hhNegotiationId] ?? NegotiationFetchResult::ok([]);
+    }
+}

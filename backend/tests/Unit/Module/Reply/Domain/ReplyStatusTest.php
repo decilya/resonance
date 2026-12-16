@@ -50,4 +50,17 @@ final class ReplyStatusTest extends TestCase
         self::assertFalse(ReplyStatus::Queued->canBeRetriedManually());
         self::assertFalse(ReplyStatus::Sent->canBeRetriedManually());
     }
+
+    /**
+     * Переходы по ходу переписки: отказ не откатывается, приглашение не понижается до «пишут».
+     *
+     * @return void
+     */
+    public function testConversationPredecessors(): void
+    {
+        self::assertSame([ReplyStatus::Sent], ReplyStatus::Writing->conversationPredecessors());
+        self::assertSame([ReplyStatus::Sent, ReplyStatus::Writing], ReplyStatus::Invitation->conversationPredecessors());
+        self::assertContains(ReplyStatus::Invitation, ReplyStatus::Rejected->conversationPredecessors());
+        self::assertSame([], ReplyStatus::Queued->conversationPredecessors());
+    }
 }

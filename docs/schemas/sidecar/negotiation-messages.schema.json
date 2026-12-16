@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "POST /negotiations/messages — сообщения переписки по отклику",
+  "description": "Процесс не хранит состояние: данные входа передаются в каждом запросе. Возвращает все сообщения переписки, включая собственные (from = applicant): серверная часть их отбрасывает.",
+  "definitions": {
+    "request": {
+      "type": "object",
+      "required": ["storageState", "hhNegotiationId"],
+      "properties": {
+        "storageState": {"type": "string"},
+        "hhNegotiationId": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["ok", "captcha", "auth_expired", "error"]},
+        "message": {"type": "string"},
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "from", "text", "receivedAt"],
+            "properties": {
+              "id": {"type": "string"},
+              "from": {"enum": ["employer", "bot", "system", "applicant"]},
+              "text": {"type": "string"},
+              "receivedAt": {"type": "string", "format": "date-time"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

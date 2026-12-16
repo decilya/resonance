@@ -37,4 +37,20 @@ enum ReplyStatus: string
     {
         return $this === self::Error || $this === self::Limit;
     }
+
+    /**
+     * Из каких состояний отклик может перейти в это по ходу переписки.
+     * Отказ не откатывается, приглашение не понижается до «пишут».
+     *
+     * @return list<self> Допустимые предыдущие состояния; пусто, если состояние не относится к переписке
+     */
+    public function conversationPredecessors(): array
+    {
+        return match ($this) {
+            self::Writing => [self::Sent],
+            self::Invitation => [self::Sent, self::Writing],
+            self::Rejected => [self::Sent, self::Writing, self::Invitation],
+            default => [],
+        };
+    }
 }

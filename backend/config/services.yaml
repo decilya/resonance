@@ -36,7 +36,12 @@ services:
         alias: App\Shared\Infrastructure\Kafka\KafkaEventProducer
 
     App\Shared\Domain\OperatorNotifierInterface:
-        alias: App\Shared\Infrastructure\LoggingOperatorNotifier
+        alias: App\Module\Message\Infrastructure\TelegramNotifier
+
+    App\Module\Message\Infrastructure\TelegramNotifier:
+        arguments:
+            $botToken: '%env(TELEGRAM_BOT_TOKEN)%'
+            $chatId: '%env(TELEGRAM_CHAT_ID)%'
 
     App\Shared\Infrastructure\Kafka\KafkaEventProducer:
         arguments:
@@ -170,6 +175,33 @@ services:
 
     App\Module\Reply\Application\HhSessionStateProviderInterface:
         alias: App\Module\Auth\Infrastructure\DecryptingHhSessionStateProvider
+
+    App\Module\Message\Domain\MessageClassifier: ~
+
+    App\Module\Message\Domain\MessageRepositoryInterface:
+        alias: App\Module\Message\Infrastructure\DoctrineMessageRepository
+
+    App\Module\Message\Application\TrackedRepliesProviderInterface:
+        alias: App\Module\Reply\Infrastructure\DoctrineConversationReplies
+
+    App\Module\Message\Application\ConversationStatusUpdaterInterface:
+        alias: App\Module\Reply\Infrastructure\DoctrineConversationReplies
+
+    App\Module\Message\Application\NegotiationsGatewayInterface:
+        alias: App\Module\Message\Infrastructure\SidecarNegotiationsClient
+
+    App\Module\Message\Infrastructure\SidecarNegotiationsClient:
+        arguments:
+            $circuitBreaker: '@app.circuit_breaker.sidecar'
+            $sidecarBaseUrl: '%env(PLAYWRIGHT_SIDECAR_URL)%'
+
+    App\Module\Message\Application\AiMessageClassifierInterface:
+        alias: App\Module\Message\Infrastructure\OllamaAiMessageClassifier
+
+    App\Module\Message\Infrastructure\OllamaAiMessageClassifier:
+        arguments:
+            $ollamaBaseUrl: '%env(OLLAMA_BASE_URL)%'
+            $model: 'qwen2.5:7b-instruct-q4_K_M'
 
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
