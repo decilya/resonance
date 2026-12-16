@@ -31,9 +31,12 @@ final class CorrelationLoggerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
-        $this->logFile = tempnam(sys_get_temp_dir(), 'resonance-log-');
+        $logFile = tempnam(sys_get_temp_dir(), 'resonance-log-');
+        self::assertIsString($logFile);
+        $this->logFile = $logFile;
         $this->correlation = new CorrelationContext();
         $this->logger = new CorrelationLogger(
             $this->correlation,
@@ -47,6 +50,7 @@ final class CorrelationLoggerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function tearDown(): void
     {
         unlink($this->logFile);

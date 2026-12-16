@@ -39,6 +39,7 @@ final class GenerateLetterHandlerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->replyQueue = new FakeReplyQueue();

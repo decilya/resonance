@@ -24,6 +24,7 @@ final class DbalOwnerProvider implements OwnerProviderInterface
      *
      * @return string UUID владельца
      */
+    #[\Override]
     public function ownerId(): string
     {
         $existing = $this->connection->fetchAssociative('SELECT id FROM users ORDER BY created_at, id LIMIT 1');

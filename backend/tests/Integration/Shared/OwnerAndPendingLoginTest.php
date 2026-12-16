@@ -6,6 +6,7 @@ namespace Tests\Integration\Shared;
 
 use App\Module\Auth\Application\NoPendingLoginException;
 use App\Module\Auth\Domain\ContactType;
+use App\Module\Auth\Infrastructure\DoctrineRiskConsentRepository;
 use App\Module\Auth\Infrastructure\RedisPendingLoginStore;
 use App\Module\Auth\Infrastructure\SodiumSessionCipher;
 use App\Shared\Infrastructure\Persistence\DbalOwnerProvider;
@@ -61,5 +62,24 @@ final class OwnerAndPendingLoginTest extends IntegrationTestCase
         $store->forget($userId);
         $this->expectException(NoPendingLoginException::class);
         $store->recall($userId);
+    }
+
+    /**
+     * Согласие с риском: по умолчанию не дано, после отметки сохраняется, момент не перезаписывается повтором.
+     *
+     * @return void
+     */
+    public function testRiskConsentIsStoredOnce(): void
+    {
+        $userId = $this->insertUser();
+        $consents = new DoctrineRiskConsentRepository($this->connection);
+        self::assertFalse($consents->hasConsent($userId));
+
+        $consents->giveConsent($userId);
+        $firstMoment = $this->fetchText("SELECT hh_risk_consent_at FROM user_settings WHERE user_id = '" . $userId . "'");
+        $consents->giveConsent($userId);
+
+        self::assertTrue($consents->hasConsent($userId));
+        self::assertSame($firstMoment, $this->fetchText("SELECT hh_risk_consent_at FROM user_settings WHERE user_id = '" . $userId . "'"));
     }
 }

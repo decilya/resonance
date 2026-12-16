@@ -26,6 +26,7 @@ final class InMemoryCircuitBreaker implements CircuitBreakerInterface
      * @param string $service Имя источника
      * @return bool false, если источник закрыт вручную
      */
+    #[\Override]
     public function allows(string $service): bool
     {
         return !in_array($service, $this->openServices, true);
@@ -37,6 +38,7 @@ final class InMemoryCircuitBreaker implements CircuitBreakerInterface
      * @param string $service Имя источника
      * @return void
      */
+    #[\Override]
     public function recordSuccess(string $service): void
     {
         $this->successes[$service] = ($this->successes[$service] ?? 0) + 1;
@@ -48,6 +50,7 @@ final class InMemoryCircuitBreaker implements CircuitBreakerInterface
      * @param string $service Имя источника
      * @return void
      */
+    #[\Override]
     public function recordFailure(string $service): void
     {
         $this->failures[$service] = ($this->failures[$service] ?? 0) + 1;

@@ -26,6 +26,7 @@ final class RedisMonthlySpendGuardTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $redisUrl = $_SERVER['REDIS_URL'] ?? null;
@@ -39,9 +40,11 @@ final class RedisMonthlySpendGuardTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function tearDown(): void
     {
-        foreach ($this->redis->keys($this->keyPrefix . '*') as $key) {
+        $keys = $this->redis->keys($this->keyPrefix . '*');
+        foreach (is_array($keys) ? $keys : [] as $key) {
             $this->redis->del($key);
         }
     }

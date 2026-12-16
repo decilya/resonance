@@ -59,6 +59,7 @@ final class HhPublicApiClient implements VacancySearchGatewayInterface
      * @throws HhAccessDeniedException Если hh.ru ответил 403
      * @throws HhApiUnavailableException При сетевой ошибке и ответах 5xx
      */
+    #[\Override]
     public function searchPage(string $queryText, int $pageNumber): VacancySearchPage
     {
         $searchResponse = $this->requestJson('/vacancies', 'search', [
@@ -85,6 +86,7 @@ final class HhPublicApiClient implements VacancySearchGatewayInterface
      * @throws HhAccessDeniedException Если hh.ru ответил 403
      * @throws HhApiUnavailableException При сетевой ошибке и ответах 5xx
      */
+    #[\Override]
     public function fetchDetails(string $hhVacancyId): Vacancy
     {
         $details = $this->requestJson('/vacancies/' . rawurlencode($hhVacancyId), 'details', []);

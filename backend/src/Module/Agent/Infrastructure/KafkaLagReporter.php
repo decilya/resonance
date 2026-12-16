@@ -40,6 +40,7 @@ final class KafkaLagReporter implements KafkaLagReporterInterface
      *
      * @return list<ConsumerLag> Отставания по группам
      */
+    #[\Override]
     public function consumerLags(): array
     {
         $lags = [];
@@ -65,6 +66,7 @@ final class KafkaLagReporter implements KafkaLagReporterInterface
      *
      * @return list<DeadLetterSize> Размеры очередей
      */
+    #[\Override]
     public function deadLetterSizes(): array
     {
         $conf = new Conf();
@@ -108,6 +110,8 @@ final class KafkaLagReporter implements KafkaLagReporterInterface
             $low = 0;
             $high = 0;
             $consumer->queryWatermarkOffsets($topic, $committed->getPartition(), $low, $high, self::TIMEOUT_MS);
+            // По стабу PHPStan out-параметры — mixed, по стабу Psalm — int: проверка нужна одному из анализаторов.
+            /** @psalm-suppress RedundantConditionGivenDocblockType */
             assert(is_int($low) && is_int($high));
             // Отрицательная позиция — группа ничего не фиксировала: отставание весь раздел.
             $position = $committed->getOffset() >= 0 ? $committed->getOffset() : $low;
@@ -149,6 +153,7 @@ final class KafkaLagReporter implements KafkaLagReporterInterface
         $low = 0;
         $high = 0;
         $consumer->queryWatermarkOffsets($topic, $partition, $low, $high, self::TIMEOUT_MS);
+        /** @psalm-suppress RedundantConditionGivenDocblockType */
         assert(is_int($low) && is_int($high));
 
         return [$low, $high];

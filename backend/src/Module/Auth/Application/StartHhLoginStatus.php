@@ -9,6 +9,7 @@ namespace App\Module\Auth\Application;
  */
 enum StartHhLoginStatus
 {
+    case ConsentRequired;
     case CodeSent;
     case Captcha;
     case Unavailable;

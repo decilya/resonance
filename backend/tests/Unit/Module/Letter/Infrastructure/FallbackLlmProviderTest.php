@@ -28,6 +28,7 @@ final class FallbackLlmProviderTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->breaker = new InMemoryCircuitBreaker();

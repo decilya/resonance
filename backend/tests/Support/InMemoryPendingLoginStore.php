@@ -26,6 +26,7 @@ final class InMemoryPendingLoginStore implements PendingLoginStoreInterface
      * @param string $loginState Промежуточное состояние
      * @return void
      */
+    #[\Override]
     public function remember(string $userId, ContactType $contactType, string $contactValue, string $loginState): void
     {
         $this->pendingByUser[$userId] = new PendingLogin($contactType, $contactValue, $loginState);
@@ -38,6 +39,7 @@ final class InMemoryPendingLoginStore implements PendingLoginStoreInterface
      * @return PendingLogin Вход
      * @throws NoPendingLoginException Если вход не начинался
      */
+    #[\Override]
     public function recall(string $userId): PendingLogin
     {
         return $this->pendingByUser[$userId] ?? throw new NoPendingLoginException('Вход не начат');
@@ -49,6 +51,7 @@ final class InMemoryPendingLoginStore implements PendingLoginStoreInterface
      * @param string $userId Владелец
      * @return void
      */
+    #[\Override]
     public function forget(string $userId): void
     {
         unset($this->pendingByUser[$userId]);

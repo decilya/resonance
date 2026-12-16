@@ -34,6 +34,7 @@ final class FakeLlmProvider implements LlmProviderInterface
      *
      * @return string Имя
      */
+    #[\Override]
     public function name(): string
     {
         return $this->providerName;
@@ -45,6 +46,7 @@ final class FakeLlmProvider implements LlmProviderInterface
      * @param string $model Имя модели
      * @return bool Всегда true
      */
+    #[\Override]
     public function supports(string $model): bool
     {
         return true;
@@ -57,13 +59,18 @@ final class FakeLlmProvider implements LlmProviderInterface
      * @return LlmResponse Ответ
      * @throws LlmUnavailableException Если источник «недоступен»
      */
+    #[\Override]
     public function complete(LlmRequest $request): LlmResponse
     {
         $this->receivedRequests[] = $request;
         if (!$this->available) {
             throw new LlmUnavailableException($this->providerName . ' недоступен');
         }
-        $answer = count($this->answers) > 1 ? array_shift($this->answers) : $this->answers[0];
+        $answer = reset($this->answers);
+        $answer = $answer === false ? '' : $answer;
+        if (count($this->answers) > 1) {
+            array_shift($this->answers);
+        }
 
         return new LlmResponse($answer, 100, $this->providerName);
     }

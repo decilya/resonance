@@ -11,6 +11,7 @@ use App\Module\Auth\Application\AuthVerifyStatus;
 use App\Module\Auth\Application\DisconnectHhHandler;
 use App\Module\Auth\Application\HhConnectionStatusQueryHandler;
 use App\Module\Auth\Application\ImportHhSessionHandler;
+use App\Module\Auth\Application\RiskConsentGuard;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Application\StartHhLoginHandler;
 use App\Module\Auth\Application\VerifyHhLoginHandler;
@@ -30,6 +31,7 @@ use Symfony\Component\Validator\Validation;
 use Tests\Support\FakeHhAuthGateway;
 use Tests\Support\ImmediateTransactionRunner;
 use Tests\Support\InMemoryPendingLoginStore;
+use Tests\Support\InMemoryRiskConsentRepository;
 use Tests\Support\InMemorySendingPause;
 use Tests\Unit\Module\Auth\InMemoryHhSessionRepository;
 
@@ -49,16 +51,20 @@ final class AuthControllersTest extends TestCase
 
     private SodiumSessionCipher $cipher;
 
+    private InMemoryRiskConsentRepository $consents;
+
     /**
      * Готовит хранилища.
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->sessions = new InMemoryHhSessionRepository();
         $this->pendingLogins = new InMemoryPendingLoginStore();
         $this->pause = new InMemorySendingPause();
+        $this->consents = new InMemoryRiskConsentRepository();
         $this->cipher = new SodiumSessionCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), 1);
     }
 
@@ -152,6 +158,23 @@ final class AuthControllersTest extends TestCase
     }
 
     /**
+     * Без согласия с риском запросы подключения отвечают 422 consent_required.
+     *
+     * @return void
+     */
+    public function testConsentRequiredIsReported(): void
+    {
+        $this->consents->given = false;
+
+        $start = $this->connectController()->start(new ConnectStartPayload(ContactType::Phone, '+79990000000'));
+        $import = $this->importController(SessionCheckOutcome::Valid)(new ImportPayload(self::STORAGE_STATE));
+
+        self::assertSame(422, $start->getStatusCode());
+        self::assertSame('consent_required', $this->errorCode($start));
+        self::assertSame('consent_required', $this->errorCode($import));
+    }
+
+    /**
      * Описание проверки в Payload: пустые и неверные значения дают нарушения.
      *
      * @return iterable<string, array{object, bool}>
@@ -197,7 +220,7 @@ final class AuthControllersTest extends TestCase
 
         return new ConnectController(
             $this->owner(),
-            new StartHhLoginHandler($gateway, $this->pendingLogins),
+            new StartHhLoginHandler($gateway, $this->pendingLogins, new RiskConsentGuard($this->consents)),
             new VerifyHhLoginHandler($gateway, $this->pendingLogins, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner()),
             new DisconnectHhHandler($this->sessions, $this->pause),
             new HhConnectionStatusQueryHandler($this->sessions),
@@ -214,7 +237,7 @@ final class AuthControllersTest extends TestCase
     {
         $gateway = $this->gateway(AuthStartStatus::CodeSent, AuthVerifyStatus::Connected, $probe);
 
-        return new ImportController($this->owner(), new ImportHhSessionHandler($gateway, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner()));
+        return new ImportController($this->owner(), new ImportHhSessionHandler($gateway, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner(), new RiskConsentGuard($this->consents)));
     }
 
     /**
@@ -247,6 +270,7 @@ final class AuthControllersTest extends TestCase
              *
              * @return string UUID-подобная строка
              */
+            #[\Override]
             public function ownerId(): string
             {
                 return 'owner-1';

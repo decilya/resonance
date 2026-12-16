@@ -42,6 +42,7 @@ final class TelegramNotifier implements OperatorNotifierInterface
      * @param string $message Текст уведомления
      * @return void
      */
+    #[\Override]
     public function notify(string $message): void
     {
         if ($this->botToken === '' || $this->chatId === '') {

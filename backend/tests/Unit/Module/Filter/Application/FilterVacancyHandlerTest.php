@@ -36,6 +36,7 @@ final class FilterVacancyHandlerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->evaluations = new InMemoryVacancyEvaluationRepository();

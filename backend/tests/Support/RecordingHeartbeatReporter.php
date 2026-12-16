@@ -20,6 +20,7 @@ final class RecordingHeartbeatReporter implements HeartbeatReporterInterface
      * @param string $processName Имя процесса
      * @return void
      */
+    #[\Override]
     public function beat(string $processName): void
     {
         $this->beats[] = $processName;

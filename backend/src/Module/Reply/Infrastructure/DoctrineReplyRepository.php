@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Reply\Infrastructure;
 
+use App\Module\Reply\Domain\LimitReason;
 use App\Module\Reply\Domain\ReplyRepositoryInterface;
 use App\Module\Reply\Domain\ReplyStatus;
 use App\Module\Reply\Domain\ReplyToSend;
@@ -32,6 +33,7 @@ final class DoctrineReplyRepository implements ReplyRepositoryInterface
      * @return ReplyToSend Отклик для отправки
      * @throws OutOfBoundsException Если отклика нет
      */
+    #[\Override]
     public function getToSend(string $replyId): ReplyToSend
     {
         $row = $this->connection->fetchAssociative(
@@ -66,11 +68,12 @@ final class DoctrineReplyRepository implements ReplyRepositoryInterface
      * @param DateTimeImmutable $sentAt Момент отправки
      * @return void
      */
+    #[\Override]
     public function markSent(string $replyId, ?string $negotiationId, DateTimeImmutable $sentAt): void
     {
         $this->connection->executeStatement(
             "UPDATE replies
-             SET status = 'sent', hh_negotiation_id = :negotiationId, sent_at = :sentAt, error_message = NULL
+             SET status = 'sent', hh_negotiation_id = :negotiationId, sent_at = :sentAt, error_message = NULL, limit_reason = NULL, limit_until = NULL
              WHERE id = :id AND status IN ('queued', 'limit', 'error')",
             ['id' => $replyId, 'negotiationId' => $negotiationId, 'sentAt' => $sentAt->format('Y-m-d H:i:sP')],
         );
@@ -84,13 +87,32 @@ final class DoctrineReplyRepository implements ReplyRepositoryInterface
      * @param string $errorMessage Текст ошибки; пусто — поле ошибки очищается
      * @return void
      */
+    #[\Override]
     public function markStatus(string $replyId, ReplyStatus $status, string $errorMessage): void
     {
         $this->connection->executeStatement(
             "UPDATE replies
-             SET status = :status, error_message = NULLIF(:errorMessage, '')
+             SET status = :status, error_message = NULLIF(:errorMessage, ''), limit_reason = NULL, limit_until = NULL
              WHERE id = :id AND status IN ('queued', 'limit', 'error')",
             ['id' => $replyId, 'status' => $status->value, 'errorMessage' => $errorMessage],
+        );
+    }
+
+    /**
+     * Переводит отклик в «предел» с причиной и сроком.
+     *
+     * @param string $replyId UUID отклика
+     * @param LimitReason $reason Чей предел исчерпан
+     * @param DateTimeImmutable $until Когда имеет смысл попробовать снова
+     * @return void
+     */
+    #[\Override]
+    public function markLimited(string $replyId, LimitReason $reason, DateTimeImmutable $until): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE replies SET status = 'limit', limit_reason = :reason, limit_until = :until, error_message = NULL
+             WHERE id = :id AND status IN ('queued', 'limit', 'error')",
+            ['id' => $replyId, 'reason' => $reason->value, 'until' => $until->format('Y-m-d H:i:sP')],
         );
     }
 
@@ -101,6 +123,7 @@ final class DoctrineReplyRepository implements ReplyRepositoryInterface
      * @param DateTimeImmutable $availableAt Момент, раньше которого отправлять нельзя
      * @return void
      */
+    #[\Override]
     public function delayQueuedUntil(string $userId, DateTimeImmutable $availableAt): void
     {
         $this->connection->executeStatement(
@@ -115,10 +138,11 @@ final class DoctrineReplyRepository implements ReplyRepositoryInterface
      * @param string $replyId UUID отклика
      * @return void
      */
+    #[\Override]
     public function requeue(string $replyId): void
     {
         $this->connection->executeStatement(
-            "UPDATE replies SET status = 'queued', error_message = NULL, available_at = NOW() WHERE id = :id AND status IN ('error', 'limit')",
+            "UPDATE replies SET status = 'queued', error_message = NULL, limit_reason = NULL, limit_until = NULL, available_at = NOW() WHERE id = :id AND status IN ('error', 'limit')",
             ['id' => $replyId],
         );
     }

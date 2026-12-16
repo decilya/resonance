@@ -42,6 +42,7 @@ final class SodiumSessionCipher implements SessionCipherInterface
      * @param string $plaintext Исходные данные сессии
      * @return EncryptedSessionBlob Блоб с шифртекстом, nonce и версией ключа
      */
+    #[\Override]
     public function encrypt(string $plaintext): EncryptedSessionBlob
     {
         // Nonce обязан быть уникальным для пары (ключ, сообщение), поэтому берём случайный.
@@ -61,6 +62,7 @@ final class SodiumSessionCipher implements SessionCipherInterface
      * @return string Исходные данные сессии
      * @throws SessionDecryptionFailedException Если данные повреждены или ключ другой
      */
+    #[\Override]
     public function decrypt(EncryptedSessionBlob $blob): string
     {
         $plaintext = sodium_crypto_secretbox_open($blob->ciphertext, $blob->nonce, $this->secretKey);
@@ -76,6 +78,7 @@ final class SodiumSessionCipher implements SessionCipherInterface
      *
      * @return int Номер версии ключа
      */
+    #[\Override]
     public function keyVersion(): int
     {
         return $this->keyVersion;

@@ -15,7 +15,7 @@ final class HealthController
     /**
      * GET /health — проверка живости серверной части; токена не требует.
      *
-     * @return JsonResponse {status, service}
+     * @return JsonResponse (status, service)
      */
     #[Route('/api/v1/health', name: 'api_health', methods: ['GET'])]
     public function __invoke(): JsonResponse

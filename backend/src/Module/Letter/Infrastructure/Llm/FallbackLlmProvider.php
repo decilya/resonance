@@ -43,6 +43,7 @@ final class FallbackLlmProvider implements LlmProviderInterface
      *
      * @return string "fallback"
      */
+    #[\Override]
     public function name(): string
     {
         return 'fallback';
@@ -54,6 +55,7 @@ final class FallbackLlmProvider implements LlmProviderInterface
      * @param string $model Имя модели
      * @return bool Всегда true
      */
+    #[\Override]
     public function supports(string $model): bool
     {
         return true;
@@ -67,6 +69,7 @@ final class FallbackLlmProvider implements LlmProviderInterface
      * @throws LlmSpendLimitReachedException Если платные источники закрыты месячным ограничителем
      * @throws LlmUnavailableException Если недоступны все источники
      */
+    #[\Override]
     public function complete(LlmRequest $request): LlmResponse
     {
         $localResponse = $this->tryProvider($this->localProvider, $request);

@@ -43,6 +43,7 @@ final class FakeVacancySearchGateway implements VacancySearchGatewayInterface
      * @param int $pageNumber Номер страницы с нуля
      * @return VacancySearchPage Номера вакансий страницы и число страниц
      */
+    #[\Override]
     public function searchPage(string $queryText, int $pageNumber): VacancySearchPage
     {
         $vacancies = $this->vacanciesByQuery[$queryText] ?? [];
@@ -61,6 +62,7 @@ final class FakeVacancySearchGateway implements VacancySearchGatewayInterface
      * @param string $hhVacancyId Номер вакансии на hh.ru
      * @return Vacancy Вакансия с описанием
      */
+    #[\Override]
     public function fetchDetails(string $hhVacancyId): Vacancy
     {
         $this->fetchedDetailIds[] = $hhVacancyId;

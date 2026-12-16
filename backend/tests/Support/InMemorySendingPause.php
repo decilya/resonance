@@ -21,6 +21,7 @@ final class InMemorySendingPause implements SendingPauseInterface
      * @param string $reason Причина
      * @return void
      */
+    #[\Override]
     public function pause(string $reason): void
     {
         $this->paused = true;
@@ -32,6 +33,7 @@ final class InMemorySendingPause implements SendingPauseInterface
      *
      * @return void
      */
+    #[\Override]
     public function resume(): void
     {
         $this->paused = false;
@@ -43,6 +45,7 @@ final class InMemorySendingPause implements SendingPauseInterface
      *
      * @return bool Флаг паузы
      */
+    #[\Override]
     public function isPaused(): bool
     {
         return $this->paused;
@@ -53,6 +56,7 @@ final class InMemorySendingPause implements SendingPauseInterface
      *
      * @return string Причина
      */
+    #[\Override]
     public function reason(): string
     {
         return $this->reason;

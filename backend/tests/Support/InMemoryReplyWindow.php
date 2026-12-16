@@ -36,6 +36,7 @@ final class InMemoryReplyWindow implements SlidingReplyWindowInterface
      * @param DateTimeImmutable $now Текущий момент
      * @return ReplyWindowReservation Решение
      */
+    #[\Override]
     public function reserve(string $userId, DateTimeImmutable $now): ReplyWindowReservation
     {
         if (count($this->reservations) >= $this->limit) {
@@ -54,6 +55,7 @@ final class InMemoryReplyWindow implements SlidingReplyWindowInterface
      * @param string $reservationId Резервация
      * @return void
      */
+    #[\Override]
     public function release(string $userId, string $reservationId): void
     {
         $this->reservations = array_values(array_diff($this->reservations, [$reservationId]));

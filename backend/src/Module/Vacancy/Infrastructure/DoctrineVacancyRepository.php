@@ -34,6 +34,7 @@ final class DoctrineVacancyRepository implements VacancyRepositoryInterface
      * @param Vacancy $vacancy Вакансия
      * @return bool true, если строка вставлена; false, если вакансия уже была
      */
+    #[\Override]
     public function insertIfNew(Vacancy $vacancy): bool
     {
         $insertedRows = $this->connection->executeStatement(
@@ -73,6 +74,7 @@ final class DoctrineVacancyRepository implements VacancyRepositoryInterface
      * @param list<string> $hhVacancyIds Номера вакансий на hh.ru
      * @return list<string> Неизвестные номера в исходном порядке
      */
+    #[\Override]
     public function filterUnknownHhIds(array $hhVacancyIds): array
     {
         if ($hhVacancyIds === []) {
@@ -95,6 +97,7 @@ final class DoctrineVacancyRepository implements VacancyRepositoryInterface
      * @return Vacancy Найденная вакансия
      * @throws OutOfBoundsException Если вакансии нет
      */
+    #[\Override]
     public function getById(string $vacancyId): Vacancy
     {
         $row = $this->connection->fetchAssociative('SELECT * FROM vacancies WHERE id = :id', ['id' => $vacancyId]);
@@ -129,6 +132,7 @@ final class DoctrineVacancyRepository implements VacancyRepositoryInterface
      * @return void
      * @throws OutOfBoundsException Если вакансии нет
      */
+    #[\Override]
     public function updateCodeWord(string $vacancyId, ?string $codeWord): void
     {
         $updatedRows = $this->connection->executeStatement(

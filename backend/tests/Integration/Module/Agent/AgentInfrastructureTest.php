@@ -32,6 +32,7 @@ final class AgentInfrastructureTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $redisUrl = $_SERVER['REDIS_URL'] ?? null;
@@ -64,7 +65,8 @@ final class AgentInfrastructureTest extends TestCase
         $state->stop();
         self::assertFalse($state->isRunning());
 
-        foreach ($this->redis->keys($keyPrefix . '*') as $key) {
+        $keys = $this->redis->keys($keyPrefix . '*');
+        foreach (is_array($keys) ? $keys : [] as $key) {
             $this->redis->del($key);
         }
     }
@@ -150,6 +152,7 @@ final class AgentInfrastructureTest extends TestCase
                 $low = 0;
                 $high = 0;
                 $consumer->queryWatermarkOffsets($topic, $partitionMetadata->getId(), $low, $high, 10000);
+                /** @psalm-suppress RedundantConditionGivenDocblockType */
                 assert(is_int($high));
                 $partitionsToCommit[] = new TopicPartition($topic, $partitionMetadata->getId(), $high);
             }

@@ -42,7 +42,7 @@ final class RetentionRepository
     public function purgeAgentLog(int $olderThanDays): int
     {
         return (int) $this->connection->executeStatement(
-            "DELETE FROM agent_log WHERE created_at < NOW() - make_interval(days => :days) AND action <> 'letter_marked_bad'",
+            "DELETE FROM agent_log WHERE created_at < NOW() - make_interval(days => :days)",
             ['days' => $olderThanDays],
         );
     }

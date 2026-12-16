@@ -22,6 +22,7 @@ final class RecordingLetterFeedback implements LetterFeedbackRepositoryInterface
      * @param string $letterText Текст письма
      * @return void
      */
+    #[\Override]
     public function recordBadLetter(string $userId, string $replyId, string $letterText): void
     {
         $this->badLetters[] = ['userId' => $userId, 'replyId' => $replyId, 'letterText' => $letterText];

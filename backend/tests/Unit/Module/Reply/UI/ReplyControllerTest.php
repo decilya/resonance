@@ -48,6 +48,7 @@ final class ReplyControllerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->replies = new InMemoryReplyRepository();
@@ -64,6 +65,7 @@ final class ReplyControllerTest extends TestCase
              * @param int $perPage Размер страницы
              * @return ReplyPage Страница
              */
+            #[\Override]
             public function list(string $userId, ReplyListTab $tab, int $page, int $perPage): ReplyPage
             {
                 return new ReplyPage([new ReplyListItem('r-1', 'PHP-разработчик', null, 150000, null, ReplyStatus::Invitation, new DateTimeImmutable('2026-12-16T10:00:00+00:00'))], 25);
@@ -76,6 +78,7 @@ final class ReplyControllerTest extends TestCase
              * @param string $replyId Отклик
              * @return list<ReplyMessageView> Сообщения
              */
+            #[\Override]
             public function messages(string $userId, string $replyId): array
             {
                 return $replyId === 'r-1'

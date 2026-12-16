@@ -33,6 +33,7 @@ final class OllamaLlmProvider implements LlmProviderInterface
      *
      * @return string "ollama"
      */
+    #[\Override]
     public function name(): string
     {
         return 'ollama';
@@ -44,6 +45,7 @@ final class OllamaLlmProvider implements LlmProviderInterface
      * @param string $model Имя модели
      * @return bool true, если это локальная модель
      */
+    #[\Override]
     public function supports(string $model): bool
     {
         return str_contains($model, ':');
@@ -56,6 +58,7 @@ final class OllamaLlmProvider implements LlmProviderInterface
      * @return LlmResponse Текст и число токенов (вход плюс выход)
      * @throws LlmUnavailableException При сетевой ошибке, коде 4xx/5xx или пустом ответе
      */
+    #[\Override]
     public function complete(LlmRequest $request): LlmResponse
     {
         try {

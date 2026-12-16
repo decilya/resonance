@@ -42,6 +42,7 @@ final class KafkaEventProducer implements EventProducerInterface
      * @return void
      * @throws EventPublishFailedException Если доставка не подтверждена
      */
+    #[\Override]
     public function send(string $topic, string $key, string $body, array $headers): void
     {
         $producer = $this->connectedProducer();
@@ -49,7 +50,9 @@ final class KafkaEventProducer implements EventProducerInterface
         $opaque = bin2hex(random_bytes(8));
         $this->deliveries->expectReport($opaque);
 
-        $producer->newTopic($topic)->producev(RD_KAFKA_PARTITION_UA, 0, $body, $key, $headers, (int) floor(microtime(true) * 1000), $opaque);
+        // Стабы Psalm знают у producev шесть параметров, а в php-rdkafka 6 седьмой — opaque.
+        /** @psalm-suppress TooManyArguments */
+        $producer->newTopic($topic)->producev(RD_KAFKA_PARTITION_UA, 0, $body, $key, $headers, (int) floor(microtime(true) * 1000.0), $opaque);
         $producer->poll(0);
         $producer->flush(self::DELIVERY_TIMEOUT_MS);
 

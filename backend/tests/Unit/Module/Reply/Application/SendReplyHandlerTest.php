@@ -11,6 +11,7 @@ use App\Module\Reply\Application\HhSessionUnavailableException;
 use App\Module\Reply\Application\SendReplyCommand;
 use App\Module\Reply\Application\SendReplyHandler;
 use App\Module\Reply\Application\SendReplyOutcome;
+use App\Module\Reply\Domain\LimitReason;
 use App\Module\Reply\Domain\PacingSettings;
 use App\Module\Reply\Domain\PacingStrategy;
 use App\Module\Reply\Domain\ReplyStatus;
@@ -58,6 +59,7 @@ final class SendReplyHandlerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->clock = new FixedClock(new DateTimeImmutable('2026-12-16 14:00:00', new DateTimeZone('Europe/Moscow')));
@@ -125,6 +127,8 @@ final class SendReplyHandlerTest extends TestCase
         self::assertSame(SendReplyOutcome::Postponed, $result->outcome);
         self::assertSame(900, $result->delaySeconds);
         self::assertSame(ReplyStatus::Limit, $this->replies->getToSend(self::REPLY_ID)->status);
+        self::assertSame(LimitReason::DailyWindow, $this->replies->limits[self::REPLY_ID][0]);
+        self::assertSame($this->clock->now()->getTimestamp() + 900, $this->replies->limits[self::REPLY_ID][1]->getTimestamp());
         self::assertSame(0, $client->callCount);
     }
 
@@ -288,6 +292,7 @@ final class SendReplyHandlerTest extends TestCase
                  * @param string $userId Владелец
                  * @return string JSON
                  */
+                #[\Override]
                 public function storageStateFor(string $userId): string
                 {
                     return '{}';
@@ -322,6 +327,7 @@ final class SendReplyHandlerTest extends TestCase
         self::assertSame(SendReplyOutcome::Postponed, $result->outcome);
         self::assertSame(3600, $result->delaySeconds);
         self::assertSame(ReplyStatus::Limit, $this->replies->getToSend(self::REPLY_ID)->status);
+        self::assertSame(LimitReason::HhLimit, $this->replies->limits[self::REPLY_ID][0]);
         // Отклик не ушёл: место в окне возвращено, иначе серия отказов hh.ru выбрала бы окно впустую.
         self::assertSame([], $this->window->reservations);
     }
@@ -421,6 +427,7 @@ final class SendReplyHandlerTest extends TestCase
              * @return string JSON состояния
              * @throws HhSessionUnavailableException Если данных входа «нет»
              */
+            #[\Override]
             public function storageStateFor(string $userId): string
             {
                 return $this->unavailable ? throw new HhSessionUnavailableException('нет') : '{"cookies":[]}';

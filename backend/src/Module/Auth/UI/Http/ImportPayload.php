@@ -16,12 +16,14 @@ final class ImportPayload
 
     /**
      * @param string $storageStateJson JSON состояния браузера
+     * @param bool $acceptRisk Согласие с риском блокировки (обязательно при первом подключении)
      */
     public function __construct(
         #[Assert\NotBlank]
         #[Assert\Length(max: self::MAX_LENGTH)]
         #[\SensitiveParameter]
         public readonly string $storageStateJson,
+        public readonly bool $acceptRisk = false,
     ) {
     }
 }

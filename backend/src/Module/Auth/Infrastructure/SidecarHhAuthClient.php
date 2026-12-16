@@ -53,6 +53,7 @@ final class SidecarHhAuthClient implements HhAuthGatewayInterface
      * @param string $contactValue Значение контакта
      * @return AuthStartOutcome Исход
      */
+    #[\Override]
     public function requestCode(ContactType $contactType, string $contactValue): AuthStartOutcome
     {
         $answer = $this->post('/auth/start', ['contactType' => $contactType->value, 'contactValue' => $contactValue]);
@@ -74,6 +75,7 @@ final class SidecarHhAuthClient implements HhAuthGatewayInterface
      * @param string $code Код из сообщения hh.ru
      * @return AuthVerifyOutcome Исход и данные браузера
      */
+    #[\Override]
     public function submitCode(ContactType $contactType, string $contactValue, string $loginState, #[\SensitiveParameter] string $code): AuthVerifyOutcome
     {
         $answer = $this->post('/auth/verify', [
@@ -109,6 +111,7 @@ final class SidecarHhAuthClient implements HhAuthGatewayInterface
      * @param string $storageState Состояние браузера
      * @return SessionCheckOutcome Работает ли вход
      */
+    #[\Override]
     public function checkSession(#[\SensitiveParameter] string $storageState): SessionCheckOutcome
     {
         $answer = $this->post('/auth/check', ['storageState' => $storageState]);

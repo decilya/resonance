@@ -47,6 +47,7 @@ final class KafkaTopicProbe
                 $lowOffset = 0;
                 $highOffset = 0;
                 $this->consumer->queryWatermarkOffsets($topicName, $partition, $lowOffset, $highOffset, 10000);
+                /** @psalm-suppress RedundantConditionGivenDocblockType */
                 assert(is_int($highOffset));
                 $this->topic->consumeStart($partition, $highOffset);
                 $this->partitions[] = $partition;
@@ -64,7 +65,7 @@ final class KafkaTopicProbe
     public function collectByKey(string $messageKey, int $waitMilliseconds): array
     {
         $found = [];
-        $deadline = microtime(true) + $waitMilliseconds / 1000;
+        $deadline = microtime(true) + (float) $waitMilliseconds / 1000.0;
         while (microtime(true) < $deadline) {
             foreach ($this->partitions as $partition) {
                 $message = $this->topic->consume($partition, 200);

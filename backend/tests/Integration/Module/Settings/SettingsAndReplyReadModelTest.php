@@ -124,7 +124,7 @@ final class SettingsAndReplyReadModelTest extends IntegrationTestCase
     }
 
     /**
-     * Ручной повтор возвращает в очередь только «ошибку» и «предел»; пометка плохого письма пишется в журнал.
+     * Ручной повтор возвращает в очередь только «ошибку» и «предел»; пометка плохого письма попадает в таблицу эталонов (повтор ничего не меняет).
      *
      * @return void
      */
@@ -140,11 +140,11 @@ final class SettingsAndReplyReadModelTest extends IntegrationTestCase
         self::assertSame('queued', $this->fetchText("SELECT status FROM replies WHERE id = '" . $failedReply . "'"));
         self::assertSame('sent', $this->fetchText("SELECT status FROM replies WHERE id = '" . $sentReply . "'"));
 
-        (new DoctrineLetterFeedbackRepository($this->connection))->recordBadLetter($userId, $sentReply, 'Плохое письмо');
-        self::assertSame(
-            'Плохое письмо',
-            $this->fetchText("SELECT details->>'letterText' FROM agent_log WHERE reply_id = '" . $sentReply . "' AND action = 'letter_marked_bad'"),
-        );
+        $feedback = new DoctrineLetterFeedbackRepository($this->connection);
+        $feedback->recordBadLetter($userId, $sentReply, 'Плохое письмо');
+        $feedback->recordBadLetter($userId, $sentReply, 'Другой текст');
+        self::assertSame('Плохое письмо', $this->fetchText("SELECT letter_text FROM letter_reference_samples WHERE reply_id = '" . $sentReply . "'"));
+        self::assertSame(1, $this->fetchInteger("SELECT COUNT(*) FROM letter_reference_samples WHERE reply_id = '" . $sentReply . "'"));
     }
 
     /**

@@ -39,6 +39,7 @@ final class RedisHeartbeatReporter implements HeartbeatReporterInterface
      * @param string $processName Имя процесса
      * @return void
      */
+    #[\Override]
     public function beat(string $processName): void
     {
         $this->redis->set(

@@ -20,6 +20,7 @@ final class EmploymentRule implements HardFilterRuleInterface
      *
      * @return string Имя правила
      */
+    #[\Override]
     public function name(): string
     {
         return 'employment';
@@ -30,6 +31,7 @@ final class EmploymentRule implements HardFilterRuleInterface
      *
      * @return int Приоритет
      */
+    #[\Override]
     public static function priority(): int
     {
         return 70;
@@ -42,6 +44,7 @@ final class EmploymentRule implements HardFilterRuleInterface
      * @param FilterSettings $settings Настройки отбора
      * @return RuleVerdict Подходит или отсеяна
      */
+    #[\Override]
     public function evaluate(Vacancy $vacancy, FilterSettings $settings): RuleVerdict
     {
         if ($settings->employmentTypes === [] || $vacancy->employment === null) {

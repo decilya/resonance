@@ -28,6 +28,7 @@ final class RedisSendingPause implements SendingPauseInterface
      * @param string $reason Причина паузы
      * @return void
      */
+    #[\Override]
     public function pause(string $reason): void
     {
         $this->redis->set(self::KEY, $reason);
@@ -38,6 +39,7 @@ final class RedisSendingPause implements SendingPauseInterface
      *
      * @return void
      */
+    #[\Override]
     public function resume(): void
     {
         $this->redis->del(self::KEY);
@@ -48,6 +50,7 @@ final class RedisSendingPause implements SendingPauseInterface
      *
      * @return bool true, если пауза стоит
      */
+    #[\Override]
     public function isPaused(): bool
     {
         return $this->redis->exists(self::KEY) > 0;
@@ -58,6 +61,7 @@ final class RedisSendingPause implements SendingPauseInterface
      *
      * @return string Причина; пустая строка, если паузы нет
      */
+    #[\Override]
     public function reason(): string
     {
         $storedReason = $this->redis->get(self::KEY);

@@ -18,6 +18,7 @@ final class FixedOwner implements OwnerProviderInterface
      *
      * @return string Номер
      */
+    #[\Override]
     public function ownerId(): string
     {
         return self::ID;

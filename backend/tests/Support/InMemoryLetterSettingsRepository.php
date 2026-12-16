@@ -29,6 +29,7 @@ final class InMemoryLetterSettingsRepository implements LetterSettingsRepository
      * @param string $userId Владелец
      * @return LetterSettings Настройки
      */
+    #[\Override]
     public function get(string $userId): LetterSettings
     {
         return $this->stored;
@@ -41,6 +42,7 @@ final class InMemoryLetterSettingsRepository implements LetterSettingsRepository
      * @param LetterSettings $settings Настройки
      * @return void
      */
+    #[\Override]
     public function save(string $userId, LetterSettings $settings): void
     {
         $this->stored = $settings;

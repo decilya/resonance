@@ -261,6 +261,9 @@ services:
             $circuitBreaker: '@app.circuit_breaker.sidecar'
             $sidecarBaseUrl: '%env(PLAYWRIGHT_SIDECAR_URL)%'
 
+    App\Module\Auth\Domain\RiskConsentRepositoryInterface:
+        alias: App\Module\Auth\Infrastructure\DoctrineRiskConsentRepository
+
     App\Module\Auth\Application\PendingLoginStoreInterface:
         alias: App\Module\Auth\Infrastructure\RedisPendingLoginStore
 

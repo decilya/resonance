@@ -31,6 +31,7 @@ final class ConcurrentClaimTest extends KernelTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         self::bootKernel();
@@ -38,6 +39,7 @@ final class ConcurrentClaimTest extends KernelTestCase
         self::assertInstanceOf(ManagerRegistry::class, $doctrine);
         $connection = $doctrine->getConnection();
         self::assertInstanceOf(Connection::class, $connection);
+        /** @psalm-suppress InternalMethod getParams нужен, чтобы открыть второе подключение к той же базе */
         $connectionParams = $connection->getParams();
 
         $this->firstPublisher = $this->openConnection($connectionParams);
@@ -66,6 +68,7 @@ final class ConcurrentClaimTest extends KernelTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function tearDown(): void
     {
         if ($this->firstPublisher->isTransactionActive()) {

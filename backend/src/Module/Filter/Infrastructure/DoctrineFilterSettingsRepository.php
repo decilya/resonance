@@ -28,6 +28,7 @@ final class DoctrineFilterSettingsRepository implements FilterSettingsRepository
      * @param string $userId UUID владельца
      * @return FilterSettings Настройки отбора
      */
+    #[\Override]
     public function get(string $userId): FilterSettings
     {
         $row = $this->connection->fetchAssociative(
@@ -60,6 +61,7 @@ final class DoctrineFilterSettingsRepository implements FilterSettingsRepository
      * @param FilterSettings $settings Настройки отбора
      * @return void
      */
+    #[\Override]
     public function save(string $userId, FilterSettings $settings): void
     {
         $this->connection->executeStatement(

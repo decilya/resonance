@@ -21,6 +21,7 @@ final class InMemoryVacancyEvaluationRepository implements VacancyEvaluationRepo
      * @param VacancyEvaluation $evaluation Оценка
      * @return bool true, если оценка новая
      */
+    #[\Override]
     public function insertIfNew(VacancyEvaluation $evaluation): bool
     {
         $uniqueKey = $evaluation->vacancyId . ':' . $evaluation->userId;
@@ -39,6 +40,7 @@ final class InMemoryVacancyEvaluationRepository implements VacancyEvaluationRepo
      * @param string $userId Пользователь
      * @return VacancyEvaluation|null Оценка либо null
      */
+    #[\Override]
     public function find(string $vacancyId, string $userId): ?VacancyEvaluation
     {
         return $this->evaluations[$vacancyId . ':' . $userId] ?? null;

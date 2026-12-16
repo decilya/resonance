@@ -21,6 +21,7 @@ final class InMemoryAgentState implements AgentStateInterface
      *
      * @return bool Флаг
      */
+    #[\Override]
     public function isRunning(): bool
     {
         return $this->running;
@@ -31,6 +32,7 @@ final class InMemoryAgentState implements AgentStateInterface
      *
      * @return void
      */
+    #[\Override]
     public function start(): void
     {
         $this->running = true;
@@ -41,6 +43,7 @@ final class InMemoryAgentState implements AgentStateInterface
      *
      * @return void
      */
+    #[\Override]
     public function stop(): void
     {
         $this->running = false;
@@ -51,6 +54,7 @@ final class InMemoryAgentState implements AgentStateInterface
      *
      * @return DateTimeImmutable|null Момент или null, если циклов ещё не было
      */
+    #[\Override]
     public function lastCycleAt(): ?DateTimeImmutable
     {
         return $this->lastCycle;
@@ -61,6 +65,7 @@ final class InMemoryAgentState implements AgentStateInterface
      *
      * @return void
      */
+    #[\Override]
     public function recordCycle(): void
     {
         $this->lastCycle = new DateTimeImmutable();

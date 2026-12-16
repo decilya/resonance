@@ -26,6 +26,7 @@ final class DoctrineMessageRepository implements MessageRepositoryInterface
      * @param IncomingMessage $message Сообщение
      * @return bool true, если строка вставлена
      */
+    #[\Override]
     public function insertIfNew(IncomingMessage $message): bool
     {
         $insertedRows = $this->connection->executeStatement(

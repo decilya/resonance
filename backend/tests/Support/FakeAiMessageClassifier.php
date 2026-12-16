@@ -27,6 +27,7 @@ final class FakeAiMessageClassifier implements AiMessageClassifierInterface
      * @param string $messageText Текст сообщения
      * @return MessageType Заданный тип
      */
+    #[\Override]
     public function classify(string $messageText): MessageType
     {
         ++$this->callCount;

@@ -28,6 +28,7 @@ final class DbalDashboardReadModelTest extends IntegrationTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

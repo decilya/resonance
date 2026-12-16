@@ -11,12 +11,11 @@ namespace App\Module\Auth\Domain;
  */
 final class HhSession
 {
-    /**
-     * Значение контакта у сессии, подключённой ручной вставкой данных браузера. Колонка контакта обязательна,
-     * а контакта при импорте нет, поэтому ставится явная пометка. Тип контакта у такой сессии условный
-     * (CHECK базы допускает только phone и email); способ подключения определяется методом connectionMethod().
-     */
-    public const IMPORTED_CONTACT_MARK = 'manual-import';
+    /** Тип контакта у сессии, подключённой ручной вставкой данных браузера (ADR-008). */
+    public const IMPORT_CONTACT_TYPE = 'import';
+
+    /** Значение контакта у такой сессии: колонка обязательна, а контакта при импорте нет. */
+    public const IMPORT_CONTACT_VALUE = 'manual-import';
 
     /**
      * @param string $id Идентификатор сессии (UUID)
@@ -54,6 +53,6 @@ final class HhSession
      */
     public function connectionMethod(): ConnectionMethod
     {
-        return $this->contactValue === self::IMPORTED_CONTACT_MARK ? ConnectionMethod::Import : ConnectionMethod::Code;
+        return $this->contactType === self::IMPORT_CONTACT_TYPE ? ConnectionMethod::Import : ConnectionMethod::Code;
     }
 }

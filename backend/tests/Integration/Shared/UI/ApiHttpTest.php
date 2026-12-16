@@ -97,7 +97,7 @@ final class ApiHttpTest extends WebTestCase
         foreach ($paths as $path) {
             $client->request('GET', $path, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->token()]);
 
-            self::assertResponseStatusCodeSame(200, $path . ' -> ' . $client->getResponse()->getContent());
+            self::assertResponseStatusCodeSame(200, $path . ' -> ' . (string) $client->getResponse()->getContent());
         }
     }
 

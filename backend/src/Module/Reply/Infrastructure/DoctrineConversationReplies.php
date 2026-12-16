@@ -31,6 +31,7 @@ final class DoctrineConversationReplies implements TrackedRepliesProviderInterfa
      *
      * @return list<TrackedReply> Отклики, старые первыми
      */
+    #[\Override]
     public function findRepliesToPoll(): array
     {
         $rows = $this->connection->fetchAllAssociative(
@@ -63,6 +64,7 @@ final class DoctrineConversationReplies implements TrackedRepliesProviderInterfa
      * @return void
      * @throws InvalidArgumentException Если состояние не относится к переписке
      */
+    #[\Override]
     public function moveTo(string $replyId, ReplyStatus $status): void
     {
         $allowedPredecessors = $status->conversationPredecessors();

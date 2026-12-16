@@ -18,6 +18,7 @@ final class ImmediateTransactionRunner implements TransactionRunnerInterface
      * @param callable(): TResult $work Работа внутри «транзакции»
      * @return TResult Результат работы
      */
+    #[\Override]
     public function run(callable $work): mixed
     {
         return $work();

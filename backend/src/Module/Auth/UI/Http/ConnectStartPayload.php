@@ -15,12 +15,14 @@ final class ConnectStartPayload
     /**
      * @param ContactType $contactType Телефон или почта
      * @param string $contactValue Номер телефона или адрес почты
+     * @param bool $acceptRisk Согласие с тем, что соглашение hh.ru запрещает массовые отклики и риск блокировки на владельце (обязательно при первом подключении)
      */
     public function __construct(
         public readonly ContactType $contactType,
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
         public readonly string $contactValue,
+        public readonly bool $acceptRisk = false,
     ) {
     }
 }

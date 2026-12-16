@@ -32,6 +32,7 @@ final class DashboardHandlersTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->readModel = new FakeDashboardReadModel();

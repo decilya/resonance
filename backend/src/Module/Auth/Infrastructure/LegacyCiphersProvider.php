@@ -31,6 +31,7 @@ final class LegacyCiphersProvider implements LegacyCiphersProviderInterface
      * @throws \JsonException Если конфигурация — невалидный JSON
      * @throws InvalidArgumentException Если JSON не объект или ключ не строка
      */
+    #[\Override]
     public function all(): array
     {
         $keyByVersion = json_decode($this->keyByVersionJson, true, 512, JSON_THROW_ON_ERROR);

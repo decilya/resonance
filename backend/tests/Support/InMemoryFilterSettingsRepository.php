@@ -28,6 +28,7 @@ final class InMemoryFilterSettingsRepository implements FilterSettingsRepository
      * @param string $userId Владелец
      * @return FilterSettings Настройки
      */
+    #[\Override]
     public function get(string $userId): FilterSettings
     {
         return $this->stored;
@@ -40,6 +41,7 @@ final class InMemoryFilterSettingsRepository implements FilterSettingsRepository
      * @param FilterSettings $settings Настройки
      * @return void
      */
+    #[\Override]
     public function save(string $userId, FilterSettings $settings): void
     {
         $this->stored = $settings;

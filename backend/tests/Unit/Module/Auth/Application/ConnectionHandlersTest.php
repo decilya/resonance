@@ -15,6 +15,7 @@ use App\Module\Auth\Application\HhConnectionStatusQueryHandler;
 use App\Module\Auth\Application\ImportHhSessionCommand;
 use App\Module\Auth\Application\ImportHhSessionHandler;
 use App\Module\Auth\Application\ImportHhSessionStatus;
+use App\Module\Auth\Application\RiskConsentGuard;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Application\StartHhLoginCommand;
 use App\Module\Auth\Application\StartHhLoginHandler;
@@ -30,6 +31,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeHhAuthGateway;
 use Tests\Support\ImmediateTransactionRunner;
 use Tests\Support\InMemoryPendingLoginStore;
+use Tests\Support\InMemoryRiskConsentRepository;
 use Tests\Support\InMemorySendingPause;
 use Tests\Unit\Module\Auth\InMemoryHhSessionRepository;
 
@@ -50,16 +52,20 @@ final class ConnectionHandlersTest extends TestCase
 
     private SodiumSessionCipher $cipher;
 
+    private InMemoryRiskConsentRepository $consents;
+
     /**
      * Готовит хранилища и шифратор.
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->sessions = new InMemoryHhSessionRepository();
         $this->pendingLogins = new InMemoryPendingLoginStore();
         $this->pause = new InMemorySendingPause();
+        $this->consents = new InMemoryRiskConsentRepository();
         $this->cipher = new SodiumSessionCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), 1);
     }
 
@@ -72,7 +78,7 @@ final class ConnectionHandlersTest extends TestCase
     {
         $gateway = $this->gateway(startStatus: AuthStartStatus::CodeSent);
 
-        $result = (new StartHhLoginHandler($gateway, $this->pendingLogins))->startLogin(new StartHhLoginCommand(self::USER_ID, ContactType::Phone, '+79990000000'));
+        $result = (new StartHhLoginHandler($gateway, $this->pendingLogins, new RiskConsentGuard($this->consents)))->startLogin(new StartHhLoginCommand(self::USER_ID, ContactType::Phone, '+79990000000'));
 
         self::assertSame(StartHhLoginStatus::CodeSent, $result->status);
         self::assertSame('login-state-1', $this->pendingLogins->recall(self::USER_ID)->loginState);
@@ -88,7 +94,7 @@ final class ConnectionHandlersTest extends TestCase
     {
         $gateway = $this->gateway(startStatus: AuthStartStatus::Captcha);
 
-        $result = (new StartHhLoginHandler($gateway, $this->pendingLogins))->startLogin(new StartHhLoginCommand(self::USER_ID, ContactType::Email, 'a@b.c'));
+        $result = (new StartHhLoginHandler($gateway, $this->pendingLogins, new RiskConsentGuard($this->consents)))->startLogin(new StartHhLoginCommand(self::USER_ID, ContactType::Email, 'a@b.c'));
 
         self::assertSame(StartHhLoginStatus::Captcha, $result->status);
         self::assertSame([], $this->pendingLogins->pendingByUser);
@@ -262,6 +268,45 @@ final class ConnectionHandlersTest extends TestCase
     }
 
     /**
+     * Первое подключение без согласия с риском: ни код не запрашивается, ни данные не принимаются.
+     *
+     * @return void
+     */
+    public function testFirstConnectionRequiresRiskConsent(): void
+    {
+        $this->consents->given = false;
+        $gateway = $this->gateway();
+
+        $start = (new StartHhLoginHandler($gateway, $this->pendingLogins, new RiskConsentGuard($this->consents)))
+            ->startLogin(new StartHhLoginCommand(self::USER_ID, ContactType::Phone, '+79990000000'));
+        $import = $this->importHandler($gateway)->importSession(new ImportHhSessionCommand(self::USER_ID, self::STORAGE_STATE));
+
+        self::assertSame(StartHhLoginStatus::ConsentRequired, $start->status);
+        self::assertSame(ImportHhSessionStatus::ConsentRequired, $import->status);
+        self::assertSame([], $this->pendingLogins->pendingByUser);
+        self::assertSame([], $this->sessions->findAll());
+    }
+
+    /**
+     * Отметка согласия в запросе запоминается: дальше его просить не нужно.
+     *
+     * @return void
+     */
+    public function testAcceptingRiskIsRememberedForNextConnections(): void
+    {
+        $this->consents->given = false;
+
+        $first = (new StartHhLoginHandler($this->gateway(), $this->pendingLogins, new RiskConsentGuard($this->consents)))
+            ->startLogin(new StartHhLoginCommand(self::USER_ID, ContactType::Phone, '+79990000000', riskAccepted: true));
+        $second = (new StartHhLoginHandler($this->gateway(), $this->pendingLogins, new RiskConsentGuard($this->consents)))
+            ->startLogin(new StartHhLoginCommand(self::USER_ID, ContactType::Phone, '+79990000000'));
+
+        self::assertSame(StartHhLoginStatus::CodeSent, $first->status);
+        self::assertSame(StartHhLoginStatus::CodeSent, $second->status);
+        self::assertTrue($this->consents->given);
+    }
+
+    /**
      * Строит заготовку входа с заданными исходами.
      *
      * @param AuthStartStatus $startStatus Исход начала входа
@@ -300,6 +345,6 @@ final class ConnectionHandlersTest extends TestCase
      */
     private function importHandler(FakeHhAuthGateway $gateway): ImportHhSessionHandler
     {
-        return new ImportHhSessionHandler($gateway, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner());
+        return new ImportHhSessionHandler($gateway, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner(), new RiskConsentGuard($this->consents));
     }
 }

@@ -31,6 +31,7 @@ final class RequeueParkedCommand extends Command
      * @param OutputInterface $output Вывод в консоль
      * @return int Код завершения
      */
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $output->writeln(sprintf('Возвращено в очередь: %d', $this->claims->requeueParked()));

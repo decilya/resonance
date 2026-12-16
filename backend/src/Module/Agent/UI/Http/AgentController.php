@@ -35,7 +35,7 @@ final class AgentController
     /**
      * POST /agent/start — включает помощника.
      *
-     * @return JsonResponse {running, wasAlreadyRunning}
+     * @return JsonResponse (running, wasAlreadyRunning)
      */
     #[Route('/api/v1/agent/start', name: 'api_agent_start', methods: ['POST'])]
     public function start(): JsonResponse
@@ -48,7 +48,7 @@ final class AgentController
     /**
      * POST /agent/stop — выключает помощника.
      *
-     * @return JsonResponse {running, wasRunning}
+     * @return JsonResponse (running, wasRunning)
      */
     #[Route('/api/v1/agent/stop', name: 'api_agent_stop', methods: ['POST'])]
     public function stop(): JsonResponse

@@ -28,6 +28,7 @@ final class FakeHhReplyClient implements HhReplyClientInterface
      * @param HhReplyRequest $request Запрос
      * @return HhReplyOutcome Заданный исход
      */
+    #[\Override]
     public function send(HhReplyRequest $request): HhReplyOutcome
     {
         ++$this->callCount;

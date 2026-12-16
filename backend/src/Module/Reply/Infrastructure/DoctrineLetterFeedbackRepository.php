@@ -8,14 +8,11 @@ use App\Module\Reply\Domain\LetterFeedbackRepositoryInterface;
 use Doctrine\DBAL\Connection;
 
 /**
- * Пометки «плохое письмо» в журнале действий (agent_log, action = letter_marked_bad):
- * отдельной таблицы эталонов в схеме нет, а журнал уже хранит JSON-подробности и ссылку на отклик.
+ * Пометки «плохое письмо» в таблице эталонов letter_reference_samples (ADR-008): из неё ночной прогон
+ * берёт письма, которые модель не должна повторять. Повторная пометка того же отклика ничего не меняет.
  */
 final class DoctrineLetterFeedbackRepository implements LetterFeedbackRepositoryInterface
 {
-    /** Действие журнала для пометки письма. */
-    public const ACTION = 'letter_marked_bad';
-
     /**
      * @param Connection $connection Подключение к базе
      */
@@ -31,16 +28,13 @@ final class DoctrineLetterFeedbackRepository implements LetterFeedbackRepository
      * @param string $letterText Текст письма
      * @return void
      */
+    #[\Override]
     public function recordBadLetter(string $userId, string $replyId, string $letterText): void
     {
         $this->connection->executeStatement(
-            'INSERT INTO agent_log (user_id, action, reply_id, details) VALUES (:userId, :action, :replyId, CAST(:details AS jsonb))',
-            [
-                'userId' => $userId,
-                'action' => self::ACTION,
-                'replyId' => $replyId,
-                'details' => json_encode(['letterText' => $letterText], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-            ],
+            'INSERT INTO letter_reference_samples (user_id, reply_id, letter_text) VALUES (:userId, :replyId, :letterText)
+             ON CONFLICT (reply_id) DO NOTHING',
+            ['userId' => $userId, 'replyId' => $replyId, 'letterText' => $letterText],
         );
     }
 }

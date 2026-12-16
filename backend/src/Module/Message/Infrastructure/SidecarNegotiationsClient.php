@@ -48,6 +48,7 @@ final class SidecarNegotiationsClient implements NegotiationsGatewayInterface
      * @param string $hhNegotiationId Номер переписки на hh.ru
      * @return NegotiationFetchResult Сообщения либо причина неудачи
      */
+    #[\Override]
     public function fetchMessages(string $storageState, string $hhNegotiationId): NegotiationFetchResult
     {
         if (!$this->circuitBreaker->allows(self::BREAKER_SERVICE)) {

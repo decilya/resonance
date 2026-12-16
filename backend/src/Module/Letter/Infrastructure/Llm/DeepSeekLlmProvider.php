@@ -38,6 +38,7 @@ final class DeepSeekLlmProvider implements LlmProviderInterface
      *
      * @return string "deepseek"
      */
+    #[\Override]
     public function name(): string
     {
         return 'deepseek';
@@ -49,6 +50,7 @@ final class DeepSeekLlmProvider implements LlmProviderInterface
      * @param string $model Имя модели
      * @return bool true, если это модель DeepSeek
      */
+    #[\Override]
     public function supports(string $model): bool
     {
         return str_starts_with($model, 'deepseek');
@@ -61,6 +63,7 @@ final class DeepSeekLlmProvider implements LlmProviderInterface
      * @return LlmResponse Текст и общее число токенов
      * @throws LlmUnavailableException Если ключа нет, сеть недоступна, сервер ответил ошибкой или ответ пуст
      */
+    #[\Override]
     public function complete(LlmRequest $request): LlmResponse
     {
         if ($this->apiKey === '') {

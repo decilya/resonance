@@ -39,6 +39,7 @@ final class OutboxRecorder implements OutboxRecorderInterface
      * @throws LogicException Если нет открытой транзакции
      * @throws \JsonException Если данные события не кодируются в JSON
      */
+    #[\Override]
     public function record(OutboxEvent $event): void
     {
         if (!$this->connection->isTransactionActive()) {

@@ -55,6 +55,7 @@ final class OutboxPublisherCommand extends Command
      *
      * @return void
      */
+    #[\Override]
     protected function configure(): void
     {
         $this->addOption('once', null, InputOption::VALUE_NONE, 'Обработать одну пачку и завершиться');
@@ -67,6 +68,7 @@ final class OutboxPublisherCommand extends Command
      * @param OutputInterface $output Вывод в консоль
      * @return int Код завершения
      */
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $startedAt = $this->clock->now()->getTimestamp();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Reply\Application;
 
+use App\Module\Reply\Domain\LimitReason;
 use App\Module\Reply\Domain\PacingStrategy;
 use App\Module\Reply\Domain\ReplyRepositoryInterface;
 use App\Module\Reply\Domain\ReplyStatus;
@@ -93,7 +94,7 @@ final class SendReplyHandler
 
         $reservation = $this->window->reserve($reply->userId, $now);
         if (!$reservation->granted) {
-            $this->replies->markStatus($reply->replyId, ReplyStatus::Limit, 'Суточный предел откликов');
+            $this->replies->markLimited($reply->replyId, LimitReason::DailyWindow, $now->modify('+' . $reservation->secondsUntilFree . ' seconds'));
 
             return new SendReplyResult(SendReplyOutcome::Postponed, $reservation->secondsUntilFree, 'Суточный предел откликов');
         }
@@ -224,7 +225,7 @@ final class SendReplyHandler
     private function completeHhLimit(ReplyToSend $reply, ReplyWindowReservation $reservation, HhReplyOutcome $outcome): SendReplyResult
     {
         $this->window->release($reply->userId, $reservation->reservationId);
-        $this->replies->markStatus($reply->replyId, ReplyStatus::Limit, $outcome->message);
+        $this->replies->markLimited($reply->replyId, LimitReason::HhLimit, $this->clock->now()->modify('+' . self::HH_LIMIT_RECHECK_SECONDS . ' seconds'));
 
         return new SendReplyResult(SendReplyOutcome::Postponed, self::HH_LIMIT_RECHECK_SECONDS, 'hh.ru отказал по своему пределу');
     }

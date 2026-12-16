@@ -29,6 +29,7 @@ final class DbalTransactionRunner implements TransactionRunnerInterface
      * @return TResult Значение, которое вернула работа
      * @throws Throwable Исключение из работы, после отката
      */
+    #[\Override]
     public function run(callable $work): mixed
     {
         $this->connection->beginTransaction();

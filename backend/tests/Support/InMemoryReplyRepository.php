@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Module\Reply\Domain\LimitReason;
 use App\Module\Reply\Domain\ReplyRepositoryInterface;
 use App\Module\Reply\Domain\ReplyStatus;
 use App\Module\Reply\Domain\ReplyToSend;
@@ -23,6 +24,9 @@ final class InMemoryReplyRepository implements ReplyRepositoryInterface
 
     /** @var array<string, string> Тексты ошибок по номеру отклика */
     public array $errorMessages = [];
+
+    /** @var array<string, array{LimitReason, DateTimeImmutable}> Причина и срок предела по номеру отклика */
+    public array $limits = [];
 
     /** @var array<string, DateTimeImmutable> Сдвиги доступности по владельцам */
     public array $delayedUntil = [];
@@ -44,6 +48,7 @@ final class InMemoryReplyRepository implements ReplyRepositoryInterface
      * @param string $replyId Номер отклика
      * @return ReplyToSend Отклик
      */
+    #[\Override]
     public function getToSend(string $replyId): ReplyToSend
     {
         return $this->replies[$replyId] ?? throw new OutOfBoundsException('Отклик не найден');
@@ -57,6 +62,7 @@ final class InMemoryReplyRepository implements ReplyRepositoryInterface
      * @param DateTimeImmutable $sentAt Момент отправки
      * @return void
      */
+    #[\Override]
     public function markSent(string $replyId, ?string $negotiationId, DateTimeImmutable $sentAt): void
     {
         $this->setStatus($replyId, ReplyStatus::Sent);
@@ -73,6 +79,7 @@ final class InMemoryReplyRepository implements ReplyRepositoryInterface
      * @param string $errorMessage Текст ошибки или пустая строка
      * @return void
      */
+    #[\Override]
     public function markStatus(string $replyId, ReplyStatus $status, string $errorMessage): void
     {
         $this->setStatus($replyId, $status);
@@ -82,12 +89,28 @@ final class InMemoryReplyRepository implements ReplyRepositoryInterface
     }
 
     /**
+     * Переводит отклик в «предел» и запоминает причину и срок.
+     *
+     * @param string $replyId Номер отклика
+     * @param LimitReason $reason Причина
+     * @param DateTimeImmutable $until Срок
+     * @return void
+     */
+    #[\Override]
+    public function markLimited(string $replyId, LimitReason $reason, DateTimeImmutable $until): void
+    {
+        $this->setStatus($replyId, ReplyStatus::Limit);
+        $this->limits[$replyId] = [$reason, $until];
+    }
+
+    /**
      * Откладывает доступность откликов владельца в очереди.
      *
      * @param string $userId Владелец
      * @param DateTimeImmutable $availableAt Не раньше какого момента
      * @return void
      */
+    #[\Override]
     public function delayQueuedUntil(string $userId, DateTimeImmutable $availableAt): void
     {
         $this->delayedUntil[$userId] = $availableAt;
@@ -120,6 +143,7 @@ final class InMemoryReplyRepository implements ReplyRepositoryInterface
      * @param string $replyId Номер отклика
      * @return void
      */
+    #[\Override]
     public function requeue(string $replyId): void
     {
         if ($this->getToSend($replyId)->status->canBeRetriedManually()) {

@@ -39,6 +39,7 @@ test-all: test-db
 	docker compose exec php vendor/bin/phpunit
 lint:
 	docker compose exec php vendor/bin/phpstan analyse -c phpstan.neon
+	docker compose exec php php -d memory_limit=450M vendor/bin/psalm --no-cache --no-progress --threads=1
 kafka-reset:
 	docker compose down && docker volume rm resonance_kafkadata && docker compose up -d kafka && docker compose run --rm kafka-init
 composer-update:

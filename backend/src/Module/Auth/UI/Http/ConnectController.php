@@ -48,14 +48,15 @@ final class ConnectController
      * POST /hh/connect/start — запрашивает код входа.
      *
      * @param ConnectStartPayload $payload Контакт владельца
-     * @return JsonResponse {status: "code_sent"} либо ошибка капчи или недоступности
+     * @return JsonResponse (status: "code_sent") либо ошибка капчи или недоступности
      */
     #[Route('/api/v1/hh/connect/start', name: 'api_hh_connect_start', methods: ['POST'])]
     public function start(#[MapRequestPayload] ConnectStartPayload $payload): JsonResponse
     {
-        $startOutcome = $this->startLoginHandler->startLogin(new StartHhLoginCommand($this->owner->ownerId(), $payload->contactType, $payload->contactValue));
+        $startOutcome = $this->startLoginHandler->startLogin(new StartHhLoginCommand($this->owner->ownerId(), $payload->contactType, $payload->contactValue, $payload->acceptRisk));
 
         return match ($startOutcome->status) {
+            StartHhLoginStatus::ConsentRequired => ApiErrorResponse::create(422, 'consent_required', 'Нужно согласие: соглашение hh.ru запрещает массовые отклики, риск блокировки аккаунта на вас'),
             StartHhLoginStatus::CodeSent => new JsonResponse(['status' => 'code_sent']),
             StartHhLoginStatus::Captcha => ApiErrorResponse::create(409, 'captcha_required', 'hh.ru показал проверку на робота: подключитесь вручную вставкой данных браузера'),
             StartHhLoginStatus::Unavailable => ApiErrorResponse::create(503, 'hh_unavailable', 'Не удалось связаться с hh.ru, попробуйте позже'),
@@ -66,7 +67,7 @@ final class ConnectController
      * POST /hh/connect/verify — подтверждает код и подключает hh.ru.
      *
      * @param ConnectVerifyPayload $payload Код из сообщения hh.ru
-     * @return JsonResponse {status: "connected", expiresAt} либо ошибка (invalid_code — 422)
+     * @return JsonResponse (status: "connected", expiresAt) либо ошибка (invalid_code — 422)
      */
     #[Route('/api/v1/hh/connect/verify', name: 'api_hh_connect_verify', methods: ['POST'])]
     public function verify(#[MapRequestPayload] ConnectVerifyPayload $payload): JsonResponse
@@ -85,7 +86,7 @@ final class ConnectController
     /**
      * POST /hh/disconnect — отключает hh.ru.
      *
-     * @return JsonResponse {status: "disconnected"}
+     * @return JsonResponse (status: "disconnected")
      */
     #[Route('/api/v1/hh/disconnect', name: 'api_hh_disconnect', methods: ['POST'])]
     public function disconnect(): JsonResponse
@@ -98,7 +99,7 @@ final class ConnectController
     /**
      * GET /hh/status — состояние подключения.
      *
-     * @return JsonResponse {connected, contactType, expiresAt}
+     * @return JsonResponse (connected, contactType, expiresAt)
      */
     #[Route('/api/v1/hh/status', name: 'api_hh_status', methods: ['GET'])]
     public function status(): JsonResponse

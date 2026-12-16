@@ -28,6 +28,7 @@ final class RedisCircuitBreakerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $redisUrl = $_SERVER['REDIS_URL'] ?? null;
@@ -42,9 +43,11 @@ final class RedisCircuitBreakerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function tearDown(): void
     {
-        foreach ($this->redis->keys('breaker:' . $this->service . ':*') as $key) {
+        $keys = $this->redis->keys('breaker:' . $this->service . ':*');
+        foreach (is_array($keys) ? $keys : [] as $key) {
             $this->redis->del($key);
         }
     }

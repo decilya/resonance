@@ -20,6 +20,7 @@ final class RecordingOperatorNotifier implements OperatorNotifierInterface
      * @param string $message Текст для владельца
      * @return void
      */
+    #[\Override]
     public function notify(string $message): void
     {
         $this->notifications[] = $message;

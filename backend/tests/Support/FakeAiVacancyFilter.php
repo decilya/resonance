@@ -29,6 +29,7 @@ final class FakeAiVacancyFilter implements AiVacancyFilterInterface
      * @param string $rulesPrompt Правила владельца
      * @return AiDecision Заданное решение
      */
+    #[\Override]
     public function evaluate(Vacancy $vacancy, string $rulesPrompt): AiDecision
     {
         ++$this->callCount;

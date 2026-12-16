@@ -25,6 +25,7 @@ abstract class IntegrationTestCase extends KernelTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         self::bootKernel();
@@ -42,6 +43,7 @@ abstract class IntegrationTestCase extends KernelTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function tearDown(): void
     {
         if ($this->connection->isTransactionActive()) {

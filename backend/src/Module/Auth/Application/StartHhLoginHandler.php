@@ -12,10 +12,12 @@ final class StartHhLoginHandler
     /**
      * @param HhAuthGatewayInterface $gateway Вход в hh.ru
      * @param PendingLoginStoreInterface $pendingLogins Хранилище начатых входов
+     * @param RiskConsentGuard $consentGuard Согласие с риском при первом подключении
      */
     public function __construct(
         private readonly HhAuthGatewayInterface $gateway,
         private readonly PendingLoginStoreInterface $pendingLogins,
+        private readonly RiskConsentGuard $consentGuard,
     ) {
     }
 
@@ -23,10 +25,14 @@ final class StartHhLoginHandler
      * Запрашивает код входа.
      *
      * @param StartHhLoginCommand $command Владелец и контакт
-     * @return StartHhLoginResult Код отправлен, капча или недоступно
+     * @return StartHhLoginResult Нужно согласие, код отправлен, капча или недоступно
      */
     public function startLogin(StartHhLoginCommand $command): StartHhLoginResult
     {
+        if (!$this->consentGuard->isSatisfied($command->userId, $command->riskAccepted)) {
+            return new StartHhLoginResult(StartHhLoginStatus::ConsentRequired);
+        }
+
         $outcome = $this->gateway->requestCode($command->contactType, $command->contactValue);
 
         if ($outcome->status === AuthStartStatus::CodeSent) {

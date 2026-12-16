@@ -29,6 +29,7 @@ final class FakeConversationReplies implements TrackedRepliesProviderInterface, 
      *
      * @return list<TrackedReply> Отклики
      */
+    #[\Override]
     public function findRepliesToPoll(): array
     {
         return $this->trackedReplies;
@@ -41,6 +42,7 @@ final class FakeConversationReplies implements TrackedRepliesProviderInterface, 
      * @param ReplyStatus $status Новое состояние
      * @return void
      */
+    #[\Override]
     public function moveTo(string $replyId, ReplyStatus $status): void
     {
         $this->assignedStatuses[$replyId] = $status;

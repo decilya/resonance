@@ -42,6 +42,7 @@ final class RedisCircuitBreaker implements CircuitBreakerInterface
      * @param string $service Имя источника
      * @return bool true, если обращаться можно
      */
+    #[\Override]
     public function allows(string $service): bool
     {
         $openUntil = $this->redis->get($this->key($service, 'open_until'));
@@ -62,6 +63,7 @@ final class RedisCircuitBreaker implements CircuitBreakerInterface
      * @param string $service Имя источника
      * @return void
      */
+    #[\Override]
     public function recordSuccess(string $service): void
     {
         $this->redis->del($this->key($service, 'failures'), $this->key($service, 'open_until'), $this->key($service, 'probe'));
@@ -73,6 +75,7 @@ final class RedisCircuitBreaker implements CircuitBreakerInterface
      * @param string $service Имя источника
      * @return void
      */
+    #[\Override]
     public function recordFailure(string $service): void
     {
         $alreadyClosed = $this->redis->exists($this->key($service, 'open_until')) > 0;

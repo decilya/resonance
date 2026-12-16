@@ -52,7 +52,7 @@ final class StatsQueryHandler
             max(0, $this->dailyReplyLimit - $sentInWindow),
             $totalSent,
             $totalInvitations,
-            $totalSent === 0 ? 0.0 : round($totalInvitations / $totalSent * 100, 1),
+            $totalSent === 0 ? 0.0 : round((float) $totalInvitations / (float) $totalSent * 100.0, 1),
         );
     }
 }

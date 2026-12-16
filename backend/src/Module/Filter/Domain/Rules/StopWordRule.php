@@ -20,6 +20,7 @@ final class StopWordRule implements HardFilterRuleInterface
      *
      * @return string Имя правила
      */
+    #[\Override]
     public function name(): string
     {
         return 'stop_word';
@@ -30,6 +31,7 @@ final class StopWordRule implements HardFilterRuleInterface
      *
      * @return int Приоритет
      */
+    #[\Override]
     public static function priority(): int
     {
         return 60;
@@ -42,6 +44,7 @@ final class StopWordRule implements HardFilterRuleInterface
      * @param FilterSettings $settings Настройки отбора
      * @return RuleVerdict Подходит или отсеяна с названием сработавшего слова
      */
+    #[\Override]
     public function evaluate(Vacancy $vacancy, FilterSettings $settings): RuleVerdict
     {
         $vacancyText = $vacancy->title . "\n" . $vacancy->description;

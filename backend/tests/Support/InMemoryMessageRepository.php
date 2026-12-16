@@ -21,6 +21,7 @@ final class InMemoryMessageRepository implements MessageRepositoryInterface
      * @param IncomingMessage $message Сообщение
      * @return bool true, если сообщение новое
      */
+    #[\Override]
     public function insertIfNew(IncomingMessage $message): bool
     {
         $uniqueKey = $message->replyId . ':' . $message->hhMessageId;

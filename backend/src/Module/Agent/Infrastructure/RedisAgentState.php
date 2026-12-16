@@ -32,6 +32,7 @@ final class RedisAgentState implements AgentStateInterface
      *
      * @return bool true, если помощник включён
      */
+    #[\Override]
     public function isRunning(): bool
     {
         return $this->redis->exists($this->keyPrefix . 'enabled') > 0;
@@ -42,6 +43,7 @@ final class RedisAgentState implements AgentStateInterface
      *
      * @return void
      */
+    #[\Override]
     public function start(): void
     {
         $this->redis->set($this->keyPrefix . 'enabled', '1');
@@ -52,6 +54,7 @@ final class RedisAgentState implements AgentStateInterface
      *
      * @return void
      */
+    #[\Override]
     public function stop(): void
     {
         $this->redis->del($this->keyPrefix . 'enabled');
@@ -62,6 +65,7 @@ final class RedisAgentState implements AgentStateInterface
      *
      * @return void
      */
+    #[\Override]
     public function recordCycle(): void
     {
         $this->redis->set($this->keyPrefix . 'last_cycle', (string) $this->clock->now()->getTimestamp());
@@ -72,6 +76,7 @@ final class RedisAgentState implements AgentStateInterface
      *
      * @return DateTimeImmutable|null Момент либо null, если циклов не было
      */
+    #[\Override]
     public function lastCycleAt(): ?DateTimeImmutable
     {
         $storedTimestamp = $this->redis->get($this->keyPrefix . 'last_cycle');

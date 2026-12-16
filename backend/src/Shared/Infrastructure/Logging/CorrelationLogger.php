@@ -63,6 +63,7 @@ final class CorrelationLogger extends AbstractLogger
      * @param array<array-key, mixed> $context Контекст записи; секретные значения будут замаскированы
      * @return void
      */
+    #[\Override]
     public function log($level, string|Stringable $message, array $context = []): void
     {
         $entry = [
@@ -78,7 +79,7 @@ final class CorrelationLogger extends AbstractLogger
         $writeFlags = str_starts_with($this->logTarget, 'php://') ? FILE_APPEND : FILE_APPEND | LOCK_EX;
         file_put_contents(
             $this->logTarget,
-            json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR) . "\n",
+            (string) json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR) . "\n",
             $writeFlags,
         );
     }

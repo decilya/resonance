@@ -37,6 +37,7 @@ final class AgentHandlersTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->state = new InMemoryAgentState();
@@ -166,6 +167,7 @@ final class AgentHandlersTest extends TestCase
                  *
                  * @return list<ConsumerLag> Пусто
                  */
+                #[\Override]
                 public function consumerLags(): array
                 {
                     return [];
@@ -176,6 +178,7 @@ final class AgentHandlersTest extends TestCase
                  *
                  * @return list<DeadLetterSize> Пусто
                  */
+                #[\Override]
                 public function deadLetterSizes(): array
                 {
                     return [];
@@ -187,6 +190,7 @@ final class AgentHandlersTest extends TestCase
                  *
                  * @return list<ProcessHeartbeat> Пусто
                  */
+                #[\Override]
                 public function readAll(): array
                 {
                     return [];
@@ -199,6 +203,7 @@ final class AgentHandlersTest extends TestCase
                  * @param string $userId Владелец
                  * @return int Ноль
                  */
+                #[\Override]
                 public function countSentToday(string $userId): int
                 {
                     return 0;
@@ -210,6 +215,7 @@ final class AgentHandlersTest extends TestCase
                  *
                  * @return int Ноль
                  */
+                #[\Override]
                 public function countUnpublished(): int
                 {
                     return 0;
@@ -220,6 +226,7 @@ final class AgentHandlersTest extends TestCase
                  *
                  * @return int Три
                  */
+                #[\Override]
                 public function countParked(): int
                 {
                     return 3;
@@ -275,6 +282,7 @@ final class AgentHandlersTest extends TestCase
              *
              * @return list<ConsumerLag> Отставания
              */
+            #[\Override]
             public function consumerLags(): array
             {
                 return $this->lags;
@@ -285,6 +293,7 @@ final class AgentHandlersTest extends TestCase
              *
              * @return list<DeadLetterSize> Размеры
              */
+            #[\Override]
             public function deadLetterSizes(): array
             {
                 return $this->deadLetters;
@@ -303,6 +312,7 @@ final class AgentHandlersTest extends TestCase
              *
              * @return list<ProcessHeartbeat> Сердцебиения
              */
+            #[\Override]
             public function readAll(): array
             {
                 return $this->heartbeats;
@@ -315,6 +325,7 @@ final class AgentHandlersTest extends TestCase
              * @param string $userId Владелец
              * @return int Число
              */
+            #[\Override]
             public function countSentToday(string $userId): int
             {
                 return 17;
@@ -333,6 +344,7 @@ final class AgentHandlersTest extends TestCase
              *
              * @return int Число
              */
+            #[\Override]
             public function countUnpublished(): int
             {
                 return $this->count;
@@ -343,6 +355,7 @@ final class AgentHandlersTest extends TestCase
              *
              * @return int Ноль
              */
+            #[\Override]
             public function countParked(): int
             {
                 return 0;

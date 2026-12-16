@@ -33,6 +33,7 @@ final class SodiumSessionCipherTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         // Генерируем случайный 32-байтный ключ и кодируем в base64 для передачи через конструктор

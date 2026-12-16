@@ -21,6 +21,7 @@ final class RecordingOutboxRecorder implements OutboxRecorderInterface
      * @param OutboxEvent $event Событие к публикации
      * @return void
      */
+    #[\Override]
     public function record(OutboxEvent $event): void
     {
         $this->events[] = $event;

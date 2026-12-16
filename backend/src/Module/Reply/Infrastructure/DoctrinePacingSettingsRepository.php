@@ -28,6 +28,7 @@ final class DoctrinePacingSettingsRepository implements PacingSettingsRepository
      * @param string $userId UUID владельца
      * @return PacingSettings Настройки распределения
      */
+    #[\Override]
     public function get(string $userId): PacingSettings
     {
         $row = $this->connection->fetchAssociative(
@@ -49,6 +50,7 @@ final class DoctrinePacingSettingsRepository implements PacingSettingsRepository
      * @param PacingSettings $settings Настройки распределения
      * @return void
      */
+    #[\Override]
     public function save(string $userId, PacingSettings $settings): void
     {
         $this->connection->executeStatement(

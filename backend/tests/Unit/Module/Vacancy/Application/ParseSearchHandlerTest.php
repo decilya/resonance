@@ -36,6 +36,7 @@ final class ParseSearchHandlerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->gateway = new FakeVacancySearchGateway();

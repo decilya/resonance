@@ -132,7 +132,8 @@ final class ApiListenersTest extends TestCase
         (new CorsListener(self::FRONTEND_ORIGIN))->onRequest($event);
 
         $response = $event->getResponse();
-        self::assertSame(204, $response?->getStatusCode());
+        self::assertNotNull($response);
+        self::assertSame(204, $response->getStatusCode());
         self::assertStringContainsString('Authorization', (string) $response->headers->get('Access-Control-Allow-Headers'));
     }
 
@@ -149,7 +150,8 @@ final class ApiListenersTest extends TestCase
         (new ApiExceptionListener(new NullLogger()))->onException($event);
 
         $response = $event->getResponse();
-        self::assertSame(422, $response?->getStatusCode());
+        self::assertNotNull($response);
+        self::assertSame(422, $response->getStatusCode());
         self::assertSame('validation_failed', $this->errorCode($response));
         self::assertStringContainsString('Не должно быть пустым', (string) $response->getContent());
     }
@@ -170,8 +172,10 @@ final class ApiListenersTest extends TestCase
 
         $internal = $this->exceptionEvent(new RuntimeException('пароль к базе: hunter2'));
         $listener->onException($internal);
-        self::assertSame(500, $internal->getResponse()?->getStatusCode());
-        self::assertStringNotContainsString('hunter2', (string) $internal->getResponse()->getContent());
+        $internalResponse = $internal->getResponse();
+        self::assertNotNull($internalResponse);
+        self::assertSame(500, $internalResponse->getStatusCode());
+        self::assertStringNotContainsString('hunter2', (string) $internalResponse->getContent());
     }
 
     /**
@@ -193,8 +197,10 @@ final class ApiListenersTest extends TestCase
 
         self::assertNull($first->getResponse());
         self::assertNull($second->getResponse());
-        self::assertSame(429, $third->getResponse()?->getStatusCode());
-        self::assertTrue($third->getResponse()->headers->has('Retry-After'));
+        $limited = $third->getResponse();
+        self::assertNotNull($limited);
+        self::assertSame(429, $limited->getStatusCode());
+        self::assertTrue($limited->headers->has('Retry-After'));
         self::assertSame('rate_limited', $this->errorCode($third->getResponse()));
     }
 

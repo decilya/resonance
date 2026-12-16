@@ -48,6 +48,7 @@ final class DashboardAndAgentControllersTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->readModel = new FakeDashboardReadModel();
@@ -161,6 +162,7 @@ final class DashboardAndAgentControllersTest extends TestCase
              *
              * @return list<ConsumerLag> Отставания
              */
+            #[\Override]
             public function consumerLags(): array
             {
                 return [new ConsumerLag('letter-writer', 150)];
@@ -171,6 +173,7 @@ final class DashboardAndAgentControllersTest extends TestCase
              *
              * @return list<DeadLetterSize> Размеры
              */
+            #[\Override]
             public function deadLetterSizes(): array
             {
                 return [];
@@ -182,6 +185,7 @@ final class DashboardAndAgentControllersTest extends TestCase
              *
              * @return list<ProcessHeartbeat> Сердцебиения
              */
+            #[\Override]
             public function readAll(): array
             {
                 return [new ProcessHeartbeat('vacancy-parser', new DateTimeImmutable('2026-12-16T10:29:50+00:00'))];
@@ -194,6 +198,7 @@ final class DashboardAndAgentControllersTest extends TestCase
              * @param string $userId Владелец
              * @return int Число
              */
+            #[\Override]
             public function countSentToday(string $userId): int
             {
                 return 4;
@@ -205,6 +210,7 @@ final class DashboardAndAgentControllersTest extends TestCase
              *
              * @return int Ноль
              */
+            #[\Override]
             public function countUnpublished(): int
             {
                 return 0;
@@ -215,6 +221,7 @@ final class DashboardAndAgentControllersTest extends TestCase
              *
              * @return int Ноль
              */
+            #[\Override]
             public function countParked(): int
             {
                 return 0;
@@ -242,6 +249,7 @@ final class DashboardAndAgentControllersTest extends TestCase
              *
              * @return string Номер
              */
+            #[\Override]
             public function ownerId(): string
             {
                 return 'owner-1';

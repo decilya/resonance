@@ -36,6 +36,7 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      *
      * @return list<HhSession> Сессии hh.ru всех пользователей
      */
+    #[\Override]
     public function findAll(): array
     {
         $rows = $this->connection->fetchAllAssociative('SELECT ' . self::COLUMNS . ' FROM hh_sessions ORDER BY last_used_at, id');
@@ -50,6 +51,7 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      * @return HhSession Сессия владельца
      * @throws HhSessionNotFoundException Если у владельца нет сессии
      */
+    #[\Override]
     public function getByUserId(string $userId): HhSession
     {
         return $this->findByUserId($userId)
@@ -62,6 +64,7 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      * @param string $userId UUID владельца
      * @return HhSession|null Сессия либо null
      */
+    #[\Override]
     public function findByUserId(string $userId): ?HhSession
     {
         $row = $this->connection->fetchAssociative(
@@ -78,6 +81,7 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      * @param string $userId UUID владельца
      * @return void
      */
+    #[\Override]
     public function deleteByUserId(string $userId): void
     {
         $this->connection->executeStatement('DELETE FROM hh_sessions WHERE user_id = :userId', ['userId' => $userId]);
@@ -89,6 +93,7 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      * @param HhSession $session Сессия для сохранения
      * @return void
      */
+    #[\Override]
     public function save(HhSession $session): void
     {
         $this->connection->executeStatement(

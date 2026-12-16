@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Module\Auth\Application;
 
 use App\Module\Auth\Domain\BrowserStorageState;
-use App\Module\Auth\Domain\ContactType;
 use App\Module\Auth\Domain\HhSession;
 use App\Module\Auth\Domain\HhSessionRepositoryInterface;
 use App\Module\Auth\Domain\SessionCipherInterface;
@@ -26,6 +25,7 @@ final class ImportHhSessionHandler
      * @param HhSessionRepositoryInterface $sessions Хранилище сессий
      * @param SendingPauseInterface $sendingPause Пауза отправки
      * @param TransactionRunnerInterface $transactions Граница транзакции
+     * @param RiskConsentGuard $consentGuard Согласие с риском при первом подключении
      */
     public function __construct(
         private readonly HhAuthGatewayInterface $gateway,
@@ -33,6 +33,7 @@ final class ImportHhSessionHandler
         private readonly HhSessionRepositoryInterface $sessions,
         private readonly SendingPauseInterface $sendingPause,
         private readonly TransactionRunnerInterface $transactions,
+        private readonly RiskConsentGuard $consentGuard,
     ) {
     }
 
@@ -44,6 +45,10 @@ final class ImportHhSessionHandler
      */
     public function importSession(ImportHhSessionCommand $command): ImportHhSessionResult
     {
+        if (!$this->consentGuard->isSatisfied($command->userId, $command->riskAccepted)) {
+            return new ImportHhSessionResult(ImportHhSessionStatus::ConsentRequired);
+        }
+
         try {
             $storageState = BrowserStorageState::fromJson($command->storageStateJson);
         } catch (InvalidArgumentException) {
@@ -62,8 +67,8 @@ final class ImportHhSessionHandler
             Uuid::v7()->toRfc4122(),
             $command->userId,
             $this->cipher->encrypt($storageState->json),
-            ContactType::Email->value,
-            HhSession::IMPORTED_CONTACT_MARK,
+            HhSession::IMPORT_CONTACT_TYPE,
+            HhSession::IMPORT_CONTACT_VALUE,
         );
         $this->transactions->run(function () use ($session): void {
             $this->sessions->deleteByUserId($session->userId);

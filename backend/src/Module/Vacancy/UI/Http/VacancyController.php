@@ -42,7 +42,7 @@ final class VacancyController
      * GET /vacancies?filter=all|passed|rejected&page=1&perPage=20 — список вакансий.
      *
      * @param VacancyListParams $params Фильтр и страница
-     * @return JsonResponse {items, page, perPage, total, totalPages}
+     * @return JsonResponse (items, page, perPage, total, totalPages)
      */
     #[Route('/api/v1/vacancies', name: 'api_vacancies_list', methods: ['GET'])]
     public function list(#[MapQueryString] VacancyListParams $params = new VacancyListParams()): JsonResponse
@@ -81,7 +81,7 @@ final class VacancyController
      *
      * @param string $id UUID вакансии
      * @param CodeWordPayload $payload Новое слово
-     * @return JsonResponse {codeWord}
+     * @return JsonResponse (codeWord)
      */
     #[Route('/api/v1/vacancies/{id}/code-word', name: 'api_vacancies_code_word', requirements: ['id' => Requirement::UUID], methods: ['PUT'])]
     public function updateCodeWord(string $id, #[MapRequestPayload] CodeWordPayload $payload): JsonResponse

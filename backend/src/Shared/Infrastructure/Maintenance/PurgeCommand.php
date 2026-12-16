@@ -11,7 +11,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Ежедневная очистка: опубликованные исходящие события старше 7 дней и журнал действий старше 90 дней.
- * Пометки «плохое письмо» — это набор эталонов для ночного прогона, поэтому они не удаляются.
+ * Набор эталонов писем (letter_reference_samples) очисткой не затрагивается.
  */
 #[AsCommand(name: 'app:maintenance:purge', description: 'Удаляет устаревшие исходящие события и записи журнала')]
 final class PurgeCommand extends Command
@@ -37,6 +37,7 @@ final class PurgeCommand extends Command
      * @param OutputInterface $output Вывод в консоль
      * @return int Код завершения
      */
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $output->writeln(sprintf('Удалено исходящих событий: %d', $this->retention->purgePublishedOutbox(self::OUTBOX_RETENTION_DAYS)));

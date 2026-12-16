@@ -29,6 +29,7 @@ final class LeaseClaimRepositoryTest extends IntegrationTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -163,24 +164,24 @@ final class LeaseClaimRepositoryTest extends IntegrationTestCase
     }
 
     /**
-     * Очистка журнала удаляет старые записи, но хранит пометки плохих писем (набор эталонов).
+     * Очистка журнала удаляет записи старше срока и не трогает свежие.
      *
      * @return void
      */
-    public function testAgentLogPurgeKeepsBadLetterMarks(): void
+    public function testAgentLogPurgeRemovesOnlyOldRecords(): void
     {
         $userId = $this->insertUser();
-        foreach (['search_cycle', 'letter_marked_bad'] as $action) {
+        foreach ([100, 1] as $ageDays) {
             $this->connection->executeStatement(
-                "INSERT INTO agent_log (user_id, action, created_at) VALUES (:userId, :action, NOW() - INTERVAL '100 days')",
-                ['userId' => $userId, 'action' => $action],
+                "INSERT INTO agent_log (user_id, action, created_at) VALUES (:userId, 'search_cycle', NOW() - make_interval(days => :days))",
+                ['userId' => $userId, 'days' => $ageDays],
             );
         }
 
         $deleted = (new RetentionRepository($this->connection))->purgeAgentLog(90);
 
         self::assertSame(1, $deleted);
-        self::assertSame('letter_marked_bad', $this->fetchText("SELECT action FROM agent_log WHERE user_id = '" . $userId . "'"));
+        self::assertSame(1, $this->fetchInteger("SELECT COUNT(*) FROM agent_log WHERE user_id = '" . $userId . "'"));
     }
 
     /**

@@ -38,6 +38,7 @@ final class DecryptingHhSessionStateProvider implements HhSessionStateProviderIn
      * @return string Состояние браузера (JSON cookies)
      * @throws HhSessionUnavailableException Если сессии нет, ключа нужной версии нет или данные повреждены
      */
+    #[\Override]
     public function storageStateFor(string $userId): string
     {
         try {

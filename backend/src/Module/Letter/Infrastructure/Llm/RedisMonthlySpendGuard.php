@@ -73,6 +73,7 @@ LUA;
      * @throws InvalidArgumentException Если для источника не задана цена
      * @throws UnexpectedValueException Если Redis вернул неожиданный ответ
      */
+    #[\Override]
     public function reserve(string $providerName): BudgetReservation
     {
         $reservedKopecks = $this->costInKopecks($providerName, self::ESTIMATED_TOKENS_PER_CALL);
@@ -97,6 +98,7 @@ LUA;
      * @param int $tokensUsed Фактически израсходовано токенов
      * @return void
      */
+    #[\Override]
     public function settle(string $providerName, BudgetReservation $reservation, int $tokensUsed): void
     {
         $difference = $this->costInKopecks($providerName, $tokensUsed) - $reservation->reservedKopecks;
@@ -109,6 +111,7 @@ LUA;
      * @param BudgetReservation $reservation Резерв
      * @return void
      */
+    #[\Override]
     public function release(BudgetReservation $reservation): void
     {
         $this->redis->incrBy($this->monthKey(), -$reservation->reservedKopecks);

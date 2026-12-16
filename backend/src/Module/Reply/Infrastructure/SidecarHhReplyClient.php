@@ -47,6 +47,7 @@ final class SidecarHhReplyClient implements HhReplyClientInterface
      * @param HhReplyRequest $request Данные входа, вакансия, письмо
      * @return HhReplyOutcome Исход; сетевые сбои — TemporaryFailure
      */
+    #[\Override]
     public function send(HhReplyRequest $request): HhReplyOutcome
     {
         if (!$this->circuitBreaker->allows(self::BREAKER_SERVICE)) {

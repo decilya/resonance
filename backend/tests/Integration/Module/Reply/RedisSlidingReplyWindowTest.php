@@ -24,6 +24,7 @@ final class RedisSlidingReplyWindowTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $redisUrl = $_SERVER['REDIS_URL'] ?? null;
@@ -37,6 +38,7 @@ final class RedisSlidingReplyWindowTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function tearDown(): void
     {
         $this->redis->del(RedisSlidingReplyWindow::KEY_PREFIX . $this->userId);

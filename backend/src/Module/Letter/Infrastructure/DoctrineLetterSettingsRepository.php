@@ -31,6 +31,7 @@ final class DoctrineLetterSettingsRepository implements LetterSettingsRepository
      * @param string $userId UUID владельца
      * @return LetterSettings Настройки писем
      */
+    #[\Override]
     public function get(string $userId): LetterSettings
     {
         $row = $this->connection->fetchAssociative(
@@ -58,6 +59,7 @@ final class DoctrineLetterSettingsRepository implements LetterSettingsRepository
      * @param LetterSettings $settings Настройки писем
      * @return void
      */
+    #[\Override]
     public function save(string $userId, LetterSettings $settings): void
     {
         $this->connection->executeStatement(

@@ -61,6 +61,7 @@ LUA;
      * @param DateTimeImmutable $now Текущий момент
      * @return ReplyWindowReservation Место занято либо отказ с временем ожидания
      */
+    #[\Override]
     public function reserve(string $userId, DateTimeImmutable $now): ReplyWindowReservation
     {
         $reservationId = bin2hex(random_bytes(8));
@@ -90,6 +91,7 @@ LUA;
      * @param string $reservationId Номер резервации
      * @return void
      */
+    #[\Override]
     public function release(string $userId, string $reservationId): void
     {
         $this->redis->zRem(self::KEY_PREFIX . $userId, $reservationId);

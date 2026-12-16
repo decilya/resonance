@@ -33,6 +33,7 @@ final class RotateEncryptionKeyCommand extends Command
      * @param OutputInterface $output Вывод в консоль
      * @return int Код завершения команды
      */
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $output->writeln(sprintf('Перешифровано сессий: %d', $this->rotation->rotateAll()));

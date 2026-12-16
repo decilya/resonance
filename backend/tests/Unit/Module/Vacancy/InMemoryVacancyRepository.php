@@ -21,6 +21,7 @@ final class InMemoryVacancyRepository implements VacancyRepositoryInterface
      * @param Vacancy $vacancy Вакансия
      * @return bool true, если вакансия новая и сохранена
      */
+    #[\Override]
     public function insertIfNew(Vacancy $vacancy): bool
     {
         if (isset($this->vacanciesByHhId[$vacancy->hhVacancyId])) {
@@ -37,6 +38,7 @@ final class InMemoryVacancyRepository implements VacancyRepositoryInterface
      * @param list<string> $hhVacancyIds Номера вакансий на hh.ru
      * @return list<string> Неизвестные номера
      */
+    #[\Override]
     public function filterUnknownHhIds(array $hhVacancyIds): array
     {
         return array_values(array_filter(
@@ -52,6 +54,7 @@ final class InMemoryVacancyRepository implements VacancyRepositoryInterface
      * @return Vacancy Найденная вакансия
      * @throws \OutOfBoundsException Если вакансии нет
      */
+    #[\Override]
     public function getById(string $vacancyId): Vacancy
     {
         foreach ($this->vacanciesByHhId as $vacancy) {
@@ -80,6 +83,7 @@ final class InMemoryVacancyRepository implements VacancyRepositoryInterface
      * @return void
      * @throws \OutOfBoundsException Если вакансии нет
      */
+    #[\Override]
     public function updateCodeWord(string $vacancyId, ?string $codeWord): void
     {
         $vacancy = $this->getById($vacancyId);

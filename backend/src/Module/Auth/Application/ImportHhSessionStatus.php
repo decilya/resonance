@@ -9,6 +9,7 @@ namespace App\Module\Auth\Application;
  */
 enum ImportHhSessionStatus
 {
+    case ConsentRequired;
     case Connected;
     case InvalidFormat;
     case SessionRejected;

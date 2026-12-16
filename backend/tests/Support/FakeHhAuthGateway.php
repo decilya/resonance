@@ -39,6 +39,7 @@ final class FakeHhAuthGateway implements HhAuthGatewayInterface
      * @param string $contactValue Значение контакта
      * @return AuthStartOutcome Исход
      */
+    #[\Override]
     public function requestCode(ContactType $contactType, string $contactValue): AuthStartOutcome
     {
         return $this->startOutcome;
@@ -53,6 +54,7 @@ final class FakeHhAuthGateway implements HhAuthGatewayInterface
      * @param string $code Код
      * @return AuthVerifyOutcome Исход
      */
+    #[\Override]
     public function submitCode(ContactType $contactType, string $contactValue, string $loginState, string $code): AuthVerifyOutcome
     {
         $this->submittedCodes[] = $code;
@@ -67,6 +69,7 @@ final class FakeHhAuthGateway implements HhAuthGatewayInterface
      * @param string $storageState Состояние браузера
      * @return SessionCheckOutcome Исход
      */
+    #[\Override]
     public function checkSession(string $storageState): SessionCheckOutcome
     {
         return $this->checkOutcome;

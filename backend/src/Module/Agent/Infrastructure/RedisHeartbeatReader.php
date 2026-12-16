@@ -27,12 +27,14 @@ final class RedisHeartbeatReader implements HeartbeatReaderInterface
      *
      * @return list<ProcessHeartbeat> Сердцебиения процессов
      */
+    #[\Override]
     public function readAll(): array
     {
         $heartbeats = [];
         $prefixLength = strlen(RedisHeartbeatReporter::KEY_PREFIX);
 
-        foreach ($this->redis->keys(RedisHeartbeatReporter::KEY_PREFIX . '*') as $key) {
+        $keys = $this->redis->keys(RedisHeartbeatReporter::KEY_PREFIX . '*');
+        foreach (is_array($keys) ? $keys : [] as $key) {
             $storedTimestamp = $this->redis->get($key);
             // Ключ мог истечь между перечислением и чтением — такого процесса уже нет.
             if (is_string($storedTimestamp)) {

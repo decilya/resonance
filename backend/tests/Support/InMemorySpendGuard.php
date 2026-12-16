@@ -34,6 +34,7 @@ final class InMemorySpendGuard implements MonthlySpendGuardInterface
      * @param string $providerName Источник
      * @return BudgetReservation Резерв либо отказ
      */
+    #[\Override]
     public function reserve(string $providerName): BudgetReservation
     {
         if ($this->spent >= $this->budget) {
@@ -52,6 +53,7 @@ final class InMemorySpendGuard implements MonthlySpendGuardInterface
      * @param int $tokensUsed Токены
      * @return void
      */
+    #[\Override]
     public function settle(string $providerName, BudgetReservation $reservation, int $tokensUsed): void
     {
         $this->lastSettledTokens = $tokensUsed;
@@ -63,6 +65,7 @@ final class InMemorySpendGuard implements MonthlySpendGuardInterface
      * @param BudgetReservation $reservation Резерв
      * @return void
      */
+    #[\Override]
     public function release(BudgetReservation $reservation): void
     {
         --$this->spent;

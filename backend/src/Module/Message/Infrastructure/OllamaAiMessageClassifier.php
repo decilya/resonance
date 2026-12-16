@@ -38,6 +38,7 @@ final class OllamaAiMessageClassifier implements AiMessageClassifierInterface
      * @param string $messageText Текст сообщения
      * @return MessageType Тип; «прочее» при любом сбое
      */
+    #[\Override]
     public function classify(string $messageText): MessageType
     {
         try {

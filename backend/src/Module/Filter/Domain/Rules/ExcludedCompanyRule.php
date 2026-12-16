@@ -19,6 +19,7 @@ final class ExcludedCompanyRule implements HardFilterRuleInterface
      *
      * @return string Имя правила
      */
+    #[\Override]
     public function name(): string
     {
         return 'excluded_company';
@@ -29,6 +30,7 @@ final class ExcludedCompanyRule implements HardFilterRuleInterface
      *
      * @return int Приоритет
      */
+    #[\Override]
     public static function priority(): int
     {
         return 50;
@@ -41,6 +43,7 @@ final class ExcludedCompanyRule implements HardFilterRuleInterface
      * @param FilterSettings $settings Настройки отбора
      * @return RuleVerdict Подходит или отсеяна
      */
+    #[\Override]
     public function evaluate(Vacancy $vacancy, FilterSettings $settings): RuleVerdict
     {
         $isExcludedByName = $vacancy->companyName !== null

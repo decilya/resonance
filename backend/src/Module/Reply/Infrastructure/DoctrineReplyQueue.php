@@ -34,6 +34,7 @@ final class DoctrineReplyQueue implements ReplyQueueInterface
      * @param string $letterText Итоговый текст письма
      * @return QueuedReply Номер отклика и признак «создан сейчас»
      */
+    #[\Override]
     public function enqueue(string $userId, string $resumeId, string $vacancyId, string $letterText): QueuedReply
     {
         $inserted = $this->connection->fetchAssociative(

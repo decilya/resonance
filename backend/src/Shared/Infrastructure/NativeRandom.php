@@ -18,6 +18,7 @@ final class NativeRandom implements RandomIntegerSourceInterface
      * @param int $max Верхняя граница
      * @return int Число от $min до $max
      */
+    #[\Override]
     public function between(int $min, int $max): int
     {
         return random_int($min, $max);

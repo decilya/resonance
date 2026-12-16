@@ -6,9 +6,9 @@ namespace Tests\Unit\Module\Message\Infrastructure;
 
 use App\Module\Message\Infrastructure\TelegramNotifier;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Tests\Support\RecordingLogger;
 
 /**
  * Тесты Telegram-уведомителя: форма запроса, отключение без настроек и устойчивость к сбоям.
@@ -34,7 +34,7 @@ final class TelegramNotifierTest extends TestCase
             return new MockResponse('{"ok":true}');
         });
 
-        (new TelegramNotifier($httpClient, $this->recordingLogger(), '123:ABC', '555'))->notify('Привет');
+        (new TelegramNotifier($httpClient, new RecordingLogger(), '123:ABC', '555'))->notify('Привет');
 
         self::assertSame(1, $requestCount);
     }
@@ -52,7 +52,7 @@ final class TelegramNotifierTest extends TestCase
 
             return new MockResponse('{}');
         });
-        $logger = $this->recordingLogger();
+        $logger = new RecordingLogger();
 
         (new TelegramNotifier($httpClient, $logger, '', ''))->notify('Привет');
 
@@ -67,38 +67,12 @@ final class TelegramNotifierTest extends TestCase
      */
     public function testTelegramFailureIsSwallowedAndTokenNotLogged(): void
     {
-        $logger = $this->recordingLogger();
+        $logger = new RecordingLogger();
         $notifier = new TelegramNotifier(new MockHttpClient(new MockResponse('', ['http_code' => 500])), $logger, '123:SECRET', '555');
 
         $notifier->notify('Привет');
 
         self::assertNotSame([], $logger->records);
         self::assertStringNotContainsString('SECRET', json_encode($logger->records, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
-    }
-
-    /**
-     * Журнал, запоминающий записи.
-     *
-     * @return AbstractLogger&object{records: list<array{string, string}>}
-     */
-    private function recordingLogger(): AbstractLogger
-    {
-        return new class extends AbstractLogger {
-            /** @var list<array{string, string}> */
-            public array $records = [];
-
-            /**
-             * Запоминает запись.
-             *
-             * @param mixed $level Уровень
-             * @param string|\Stringable $message Сообщение
-             * @param array<array-key, mixed> $context Контекст
-             * @return void
-             */
-            public function log($level, string|\Stringable $message, array $context = []): void
-            {
-                $this->records[] = [is_string($level) ? $level : '', (string) $message];
-            }
-        };
     }
 }

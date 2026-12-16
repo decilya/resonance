@@ -39,6 +39,7 @@ final class VacancyControllerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->vacancies = new InMemoryVacancyRepository();
@@ -75,6 +76,7 @@ final class VacancyControllerTest extends TestCase
              * @param int $perPage Размер страницы
              * @return VacancyPage Страница
              */
+            #[\Override]
             public function list(string $userId, VacancyListFilter $filter, int $page, int $perPage): VacancyPage
             {
                 return new VacancyPage([$this->summary], 45);
@@ -87,6 +89,7 @@ final class VacancyControllerTest extends TestCase
              * @param string $vacancyId Вакансия
              * @return VacancyDetails Карточка
              */
+            #[\Override]
             public function get(string $userId, string $vacancyId): VacancyDetails
             {
                 return $vacancyId === $this->summary->id
@@ -101,6 +104,7 @@ final class VacancyControllerTest extends TestCase
              *
              * @return string Номер
              */
+            #[\Override]
             public function ownerId(): string
             {
                 return 'owner-1';

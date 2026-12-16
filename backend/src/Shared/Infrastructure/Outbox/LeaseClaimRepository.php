@@ -44,22 +44,24 @@ final class LeaseClaimRepository implements OutboxBacklogInterface
         // разрешённое исключение (ADR-003, Приложение Б п. 9): строки, которые прямо сейчас захватывает другая
         // копия отправителя, пропускаются, а не ждут, поэтому две копии не захватят одни и те же строки.
         // Припаркованные (attempts >= MAX) не берём: они ждут ручного разбора.
-        // CTE нужен, чтобы вернуть строки в порядке создания: RETURNING порядок не гарантирует.
+        // Кандидаты выбираются в MATERIALIZED CTE: иначе планировщик может пересчитывать подзапрос с LIMIT для каждой строки
+        // UPDATE и захватить больше строк, чем просили. Внешний SELECT возвращает строки в порядке создания: RETURNING порядок не гарантирует.
         $claimedRows = $this->connection->fetchAllAssociative(
-            "WITH claimed AS (
+            "WITH candidates AS MATERIALIZED (
+                 SELECT id FROM outbox_events
+                 WHERE published = FALSE
+                   AND attempts < :maxAttempts
+                   AND (locked_at IS NULL OR locked_at < NOW() - INTERVAL '30 seconds')
+                 ORDER BY created_at, id
+                 LIMIT :batchLimit
+                 FOR UPDATE SKIP LOCKED
+             ),
+             claimed AS (
                  UPDATE outbox_events
                  SET locked_at = NOW(),
                      locked_by = :instanceId,
                      attempts = attempts + 1
-                 WHERE id IN (
-                     SELECT id FROM outbox_events
-                     WHERE published = FALSE
-                       AND attempts < :maxAttempts
-                       AND (locked_at IS NULL OR locked_at < NOW() - INTERVAL '30 seconds')
-                     ORDER BY created_at, id
-                     LIMIT :batchLimit
-                     FOR UPDATE SKIP LOCKED
-                 )
+                 WHERE id IN (SELECT id FROM candidates)
                  RETURNING id, event_type, topic, payload, attempts, created_at
              )
              SELECT id, event_type, topic, payload, attempts FROM claimed ORDER BY created_at, id",
@@ -109,6 +111,7 @@ final class LeaseClaimRepository implements OutboxBacklogInterface
      *
      * @return int Число строк в очереди на отправку
      */
+    #[\Override]
     public function countUnpublished(): int
     {
         return $this->count('SELECT COUNT(*) AS total FROM outbox_events WHERE published = FALSE AND attempts < :maxAttempts');
@@ -119,6 +122,7 @@ final class LeaseClaimRepository implements OutboxBacklogInterface
      *
      * @return int Число припаркованных строк
      */
+    #[\Override]
     public function countParked(): int
     {
         return $this->count('SELECT COUNT(*) AS total FROM outbox_events WHERE published = FALSE AND attempts >= :maxAttempts');

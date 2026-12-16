@@ -25,6 +25,7 @@ final class DoctrineVacancyRepositoryTest extends IntegrationTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();

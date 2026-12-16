@@ -34,6 +34,7 @@ final class InMemoryHhSessionRepository implements HhSessionRepositoryInterface
      *
      * @return list<HhSession> Все сохранённые сессии
      */
+    #[\Override]
     public function findAll(): array
     {
         return array_values($this->sessionsById);
@@ -46,6 +47,7 @@ final class InMemoryHhSessionRepository implements HhSessionRepositoryInterface
      * @return HhSession Сессия владельца
      * @throws HhSessionNotFoundException Если у владельца нет сессии
      */
+    #[\Override]
     public function getByUserId(string $userId): HhSession
     {
         return $this->findByUserId($userId) ?? throw new HhSessionNotFoundException('Сессия не найдена');
@@ -57,6 +59,7 @@ final class InMemoryHhSessionRepository implements HhSessionRepositoryInterface
      * @param string $userId UUID владельца
      * @return HhSession|null Сессия либо null
      */
+    #[\Override]
     public function findByUserId(string $userId): ?HhSession
     {
         foreach ($this->sessionsById as $session) {
@@ -74,6 +77,7 @@ final class InMemoryHhSessionRepository implements HhSessionRepositoryInterface
      * @param string $userId UUID владельца
      * @return void
      */
+    #[\Override]
     public function deleteByUserId(string $userId): void
     {
         $this->sessionsById = array_filter($this->sessionsById, static fn (HhSession $session): bool => $session->userId !== $userId);
@@ -85,6 +89,7 @@ final class InMemoryHhSessionRepository implements HhSessionRepositoryInterface
      * @param HhSession $session Сессия для сохранения
      * @return void
      */
+    #[\Override]
     public function save(HhSession $session): void
     {
         $this->sessionsById[$session->id] = $session;

@@ -34,7 +34,7 @@ final class PacingSettingsController
     /**
      * GET /settings/pacing — настройки распределения.
      *
-     * @return JsonResponse {minGapSeconds, maxGapSeconds, nightPauseEnabled}
+     * @return JsonResponse (minGapSeconds, maxGapSeconds, nightPauseEnabled)
      */
     #[Route('/api/v1/settings/pacing', name: 'api_settings_pacing_get', methods: ['GET'])]
     public function get(): JsonResponse

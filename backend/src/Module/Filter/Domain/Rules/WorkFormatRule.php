@@ -20,6 +20,7 @@ final class WorkFormatRule implements HardFilterRuleInterface
      *
      * @return string Имя правила
      */
+    #[\Override]
     public function name(): string
     {
         return 'work_format';
@@ -30,6 +31,7 @@ final class WorkFormatRule implements HardFilterRuleInterface
      *
      * @return int Приоритет
      */
+    #[\Override]
     public static function priority(): int
     {
         return 80;
@@ -42,6 +44,7 @@ final class WorkFormatRule implements HardFilterRuleInterface
      * @param FilterSettings $settings Настройки отбора
      * @return RuleVerdict Подходит или отсеяна
      */
+    #[\Override]
     public function evaluate(Vacancy $vacancy, FilterSettings $settings): RuleVerdict
     {
         if ($settings->workFormats === [] || $vacancy->workFormat === null) {

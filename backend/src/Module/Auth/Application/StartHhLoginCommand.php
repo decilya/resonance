@@ -15,11 +15,13 @@ final class StartHhLoginCommand
      * @param string $userId UUID владельца
      * @param ContactType $contactType Телефон или почта
      * @param string $contactValue Значение контакта
+     * @param bool $riskAccepted Отметил ли владелец согласие с риском блокировки (нужно при первом подключении)
      */
     public function __construct(
         public readonly string $userId,
         public readonly ContactType $contactType,
         public readonly string $contactValue,
+        public readonly bool $riskAccepted = false,
     ) {
     }
 }

@@ -17,6 +17,7 @@ final class SystemClock implements ClockInterface
      *
      * @return DateTimeImmutable Текущий момент
      */
+    #[\Override]
     public function now(): DateTimeImmutable
     {
         return new DateTimeImmutable();

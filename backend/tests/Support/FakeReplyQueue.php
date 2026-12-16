@@ -24,6 +24,7 @@ final class FakeReplyQueue implements ReplyQueueInterface
      * @param string $letterText Итоговый текст письма
      * @return QueuedReply Номер отклика; повторная пара «владелец и вакансия» — тот же отклик без признака «создан»
      */
+    #[\Override]
     public function enqueue(string $userId, string $resumeId, string $vacancyId, string $letterText): QueuedReply
     {
         foreach ($this->queuedReplies as $index => $queuedReply) {

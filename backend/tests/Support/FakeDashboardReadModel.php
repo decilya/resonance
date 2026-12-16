@@ -48,6 +48,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param DateTimeImmutable $to Конец
      * @return int Число
      */
+    #[\Override]
     public function countSent(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         $this->requestedPeriods[] = [$from, $to];
@@ -63,6 +64,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param DateTimeImmutable $to Конец
      * @return int Число
      */
+    #[\Override]
     public function countInvitations(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         return $this->invitationsInPeriod;
@@ -76,6 +78,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param DateTimeImmutable $to Конец
      * @return int Число
      */
+    #[\Override]
     public function countRejectedByRules(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         return $this->hardRejectedInPeriod;
@@ -89,6 +92,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param DateTimeImmutable $to Конец
      * @return int Число
      */
+    #[\Override]
     public function countRejectedByModel(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         return $this->aiRejectedInPeriod;
@@ -101,6 +105,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param DateTimeImmutable $since С какого момента
      * @return int Число
      */
+    #[\Override]
     public function countSentSince(string $userId, DateTimeImmutable $since): int
     {
         return $this->sentInLast24Hours;
@@ -112,6 +117,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param string $userId Владелец
      * @return int Число
      */
+    #[\Override]
     public function countTotalSent(string $userId): int
     {
         return $this->totalSent;
@@ -123,6 +129,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param string $userId Владелец
      * @return int Число
      */
+    #[\Override]
     public function countTotalInvitations(string $userId): int
     {
         return $this->totalInvitations;
@@ -136,6 +143,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param DateTimeImmutable $to Конец
      * @return list<DailyCount> Числа по дням
      */
+    #[\Override]
     public function sentPerDay(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         return $this->sentByDay;
@@ -149,6 +157,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param DateTimeImmutable $to Конец
      * @return list<DailyCount> Числа по дням
      */
+    #[\Override]
     public function invitationsPerDay(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         return $this->invitationsByDay;
@@ -162,6 +171,7 @@ final class FakeDashboardReadModel implements DashboardReadModelInterface
      * @param DateTimeImmutable $to Конец
      * @return list<ReasonCount> Причины с количеством
      */
+    #[\Override]
     public function rejectionReasonCounts(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         return $this->rejectionReasons;

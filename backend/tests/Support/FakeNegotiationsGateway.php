@@ -34,6 +34,7 @@ final class FakeNegotiationsGateway implements NegotiationsGatewayInterface
      * @param string $hhNegotiationId Номер переписки
      * @return NegotiationFetchResult Результат
      */
+    #[\Override]
     public function fetchMessages(string $storageState, string $hhNegotiationId): NegotiationFetchResult
     {
         return $this->resultsByNegotiation[$hhNegotiationId] ?? NegotiationFetchResult::ok([]);

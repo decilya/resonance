@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Module\Reply;
 
+use App\Module\Reply\Domain\LimitReason;
 use App\Module\Reply\Domain\ReplyStatus;
 use App\Module\Reply\Infrastructure\DoctrineReplyQueue;
 use App\Module\Reply\Infrastructure\DoctrineReplyRepository;
@@ -34,6 +35,7 @@ final class DoctrineReplyRepositoryTest extends IntegrationTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -120,5 +122,24 @@ final class DoctrineReplyRepositoryTest extends IntegrationTestCase
         $this->replies->markStatus($replyId, ReplyStatus::Error, 'капча');
         self::assertSame('error', $this->fetchText("SELECT status FROM replies WHERE id = '" . $replyId . "'"));
         self::assertSame('капча', $this->fetchText("SELECT error_message FROM replies WHERE id = '" . $replyId . "'"));
+    }
+
+    /**
+     * Предел сохраняется с причиной и сроком; ручной повтор их очищает.
+     *
+     * @return void
+     */
+    public function testLimitReasonAndUntilAreStoredAndClearedOnRequeue(): void
+    {
+        $replyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо')->replyId;
+
+        $this->replies->markLimited($replyId, LimitReason::HhLimit, new DateTimeImmutable('2030-01-01T10:00:00+00:00'));
+        self::assertSame('limit', $this->fetchText("SELECT status FROM replies WHERE id = '" . $replyId . "'"));
+        self::assertSame('hh_limit', $this->fetchText("SELECT limit_reason FROM replies WHERE id = '" . $replyId . "'"));
+        self::assertStringStartsWith('2030-01-01', $this->fetchText("SELECT limit_until FROM replies WHERE id = '" . $replyId . "'"));
+
+        $this->replies->requeue($replyId);
+        self::assertSame('queued', $this->fetchText("SELECT status FROM replies WHERE id = '" . $replyId . "'"));
+        self::assertSame(0, $this->fetchInteger("SELECT COUNT(*) FROM replies WHERE id = '" . $replyId . "' AND (limit_reason IS NOT NULL OR limit_until IS NOT NULL)"));
     }
 }

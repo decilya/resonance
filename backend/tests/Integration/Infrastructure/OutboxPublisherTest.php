@@ -35,6 +35,7 @@ final class OutboxPublisherTest extends IntegrationTestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
@@ -70,7 +71,10 @@ final class OutboxPublisherTest extends IntegrationTestCase
         self::assertSame(0, $secondRun->publishedCount);
         $messages = $probe->collectByKey($hhVacancyId, 5000);
         self::assertCount(1, $messages);
-        self::assertSame(['hhVacancyId' => $hhVacancyId], json_decode((string) $messages[0]->payload, true, 512, JSON_THROW_ON_ERROR));
+        // Тип payload в стабах PHPStan — string|null, в стабах Psalm — string: проверка нужна одному из анализаторов.
+        /** @psalm-suppress RedundantCondition */
+        self::assertIsString($messages[0]->payload);
+        self::assertSame(['hhVacancyId' => $hhVacancyId], json_decode($messages[0]->payload, true, 512, JSON_THROW_ON_ERROR));
         self::assertSame($this->correlation->current(), $messages[0]->headers['correlation-id'] ?? null);
     }
 

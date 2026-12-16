@@ -46,6 +46,7 @@ final class DbalVacancyReadModel implements VacancyReadModelInterface
      * @param int $perPage Размер страницы
      * @return VacancyPage Страница и общее число
      */
+    #[\Override]
     public function list(string $userId, VacancyListFilter $filter, int $page, int $perPage): VacancyPage
     {
         $filterCondition = match ($filter) {
@@ -75,6 +76,7 @@ final class DbalVacancyReadModel implements VacancyReadModelInterface
      * @return VacancyDetails Вакансия с оценкой
      * @throws OutOfBoundsException Если вакансии нет
      */
+    #[\Override]
     public function get(string $userId, string $vacancyId): VacancyDetails
     {
         $row = $this->connection->fetchAssociative(

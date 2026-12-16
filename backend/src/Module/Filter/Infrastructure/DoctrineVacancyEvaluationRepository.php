@@ -29,6 +29,7 @@ final class DoctrineVacancyEvaluationRepository implements VacancyEvaluationRepo
      * @param VacancyEvaluation $evaluation Оценка
      * @return bool true, если строка вставлена
      */
+    #[\Override]
     public function insertIfNew(VacancyEvaluation $evaluation): bool
     {
         $insertedRows = $this->connection->executeStatement(
@@ -61,6 +62,7 @@ final class DoctrineVacancyEvaluationRepository implements VacancyEvaluationRepo
      * @param string $userId UUID пользователя
      * @return VacancyEvaluation|null Оценка либо null
      */
+    #[\Override]
     public function find(string $vacancyId, string $userId): ?VacancyEvaluation
     {
         $row = $this->connection->fetchAssociative(

@@ -20,6 +20,7 @@ final class CityRule implements HardFilterRuleInterface
      *
      * @return string Имя правила
      */
+    #[\Override]
     public function name(): string
     {
         return 'city';
@@ -30,6 +31,7 @@ final class CityRule implements HardFilterRuleInterface
      *
      * @return int Приоритет
      */
+    #[\Override]
     public static function priority(): int
     {
         return 90;
@@ -42,6 +44,7 @@ final class CityRule implements HardFilterRuleInterface
      * @param FilterSettings $settings Настройки отбора
      * @return RuleVerdict Подходит или отсеяна
      */
+    #[\Override]
     public function evaluate(Vacancy $vacancy, FilterSettings $settings): RuleVerdict
     {
         if ($settings->cities === [] || $vacancy->city === null) {

@@ -45,6 +45,7 @@ final class RedisPendingLoginStore implements PendingLoginStoreInterface
      * @param string $loginState Состояние входа
      * @return void
      */
+    #[\Override]
     public function remember(string $userId, ContactType $contactType, string $contactValue, string $loginState): void
     {
         $blob = $this->cipher->encrypt($loginState);
@@ -68,6 +69,7 @@ final class RedisPendingLoginStore implements PendingLoginStoreInterface
      * @return PendingLogin Начатый вход
      * @throws NoPendingLoginException Если записи нет, она истекла или не расшифровывается
      */
+    #[\Override]
     public function recall(string $userId): PendingLogin
     {
         $stored = $this->redis->get(self::KEY_PREFIX . $userId);
@@ -100,6 +102,7 @@ final class RedisPendingLoginStore implements PendingLoginStoreInterface
      * @param string $userId UUID владельца
      * @return void
      */
+    #[\Override]
     public function forget(string $userId): void
     {
         $this->redis->del(self::KEY_PREFIX . $userId);

@@ -25,6 +25,7 @@ final class FixedRandom implements RandomIntegerSourceInterface
      * @param int $max Верхняя граница
      * @return int Число от $min до $max
      */
+    #[\Override]
     public function between(int $min, int $max): int
     {
         return max($min, min($max, $this->value));

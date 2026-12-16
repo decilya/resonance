@@ -36,6 +36,7 @@ final class DbalReplyReadModel implements ReplyReadModelInterface
      * @param int $perPage Размер страницы
      * @return ReplyPage Страница и общее число
      */
+    #[\Override]
     public function list(string $userId, ReplyListTab $tab, int $page, int $perPage): ReplyPage
     {
         $tabCondition = match ($tab) {
@@ -79,6 +80,7 @@ final class DbalReplyReadModel implements ReplyReadModelInterface
      * @return list<ReplyMessageView> Сообщения, старые первыми
      * @throws OutOfBoundsException Если отклика нет у этого владельца
      */
+    #[\Override]
     public function messages(string $userId, string $replyId): array
     {
         $owned = $this->connection->fetchOne('SELECT 1 FROM replies WHERE id = :id AND user_id = :userId', ['id' => $replyId, 'userId' => $userId]);

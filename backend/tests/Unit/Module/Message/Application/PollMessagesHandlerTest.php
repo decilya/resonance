@@ -48,6 +48,7 @@ final class PollMessagesHandlerTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->gateway = new FakeNegotiationsGateway();
@@ -291,6 +292,7 @@ final class PollMessagesHandlerTest extends TestCase
              * @return string JSON
              * @throws HhSessionUnavailableException Если данных входа «нет»
              */
+            #[\Override]
             public function storageStateFor(string $userId): string
             {
                 return $this->unavailable ? throw new HhSessionUnavailableException('нет') : '{"cookies":[]}';

@@ -52,6 +52,7 @@ final class OllamaAiVacancyFilter implements AiVacancyFilterInterface
      * @throws AiFilterUnavailableException Если Ollama недоступна или ответила ошибкой
      * @throws AiFilterResponseInvalidException Если модель дважды нарушила форму ответа
      */
+    #[\Override]
     public function evaluate(Vacancy $vacancy, string $rulesPrompt): AiDecision
     {
         $requestBody = [

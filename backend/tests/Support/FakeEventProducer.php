@@ -32,6 +32,7 @@ final class FakeEventProducer implements EventProducerInterface
      * @return void
      * @throws EventPublishFailedException Если брокер «недоступен»
      */
+    #[\Override]
     public function send(string $topic, string $key, string $body, array $headers): void
     {
         if (!$this->brokerAvailable) {

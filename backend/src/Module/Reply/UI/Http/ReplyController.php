@@ -46,7 +46,7 @@ final class ReplyController
      * GET /replies?tab=...&page=1&perPage=20 — список откликов.
      *
      * @param ReplyListParams $params Вкладка и страница
-     * @return JsonResponse {items, page, perPage, total, totalPages}
+     * @return JsonResponse (items, page, perPage, total, totalPages)
      */
     #[Route('/api/v1/replies', name: 'api_replies_list', methods: ['GET'])]
     public function list(#[MapQueryString] ReplyListParams $params = new ReplyListParams()): JsonResponse
@@ -74,7 +74,7 @@ final class ReplyController
      * GET /replies/{id}/messages — переписка по отклику.
      *
      * @param string $id UUID отклика
-     * @return JsonResponse {messages}
+     * @return JsonResponse (messages)
      */
     #[Route('/api/v1/replies/{id}/messages', name: 'api_replies_messages', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
     public function messages(string $id): JsonResponse
@@ -94,7 +94,7 @@ final class ReplyController
      * POST /replies/{id}/retry — повторяет отклик в состоянии «ошибка» или «предел».
      *
      * @param string $id UUID отклика
-     * @return JsonResponse {status: "requeued"} либо 409 reply_not_retryable
+     * @return JsonResponse (status: "requeued") либо 409 reply_not_retryable
      */
     #[Route('/api/v1/replies/{id}/retry', name: 'api_replies_retry', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
     public function retry(string $id): JsonResponse
@@ -111,7 +111,7 @@ final class ReplyController
      * POST /replies/{id}/mark-bad-letter — помечает письмо плохим для набора эталонов.
      *
      * @param string $id UUID отклика
-     * @return JsonResponse {status: "marked"}
+     * @return JsonResponse (status: "marked")
      */
     #[Route('/api/v1/replies/{id}/mark-bad-letter', name: 'api_replies_mark_bad_letter', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
     public function markBadLetter(string $id): JsonResponse

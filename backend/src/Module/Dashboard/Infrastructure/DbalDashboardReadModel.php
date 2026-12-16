@@ -36,6 +36,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param DateTimeImmutable $to Конец периода (не включая)
      * @return int Число откликов
      */
+    #[\Override]
     public function countSent(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         return $this->count(
@@ -52,6 +53,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param DateTimeImmutable $to Конец периода (не включая)
      * @return int Число откликов
      */
+    #[\Override]
     public function countInvitations(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         return $this->count(
@@ -70,6 +72,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param DateTimeImmutable $to Конец периода (не включая)
      * @return int Число вакансий
      */
+    #[\Override]
     public function countRejectedByRules(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         return $this->count(
@@ -87,6 +90,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param DateTimeImmutable $to Конец периода (не включая)
      * @return int Число вакансий
      */
+    #[\Override]
     public function countRejectedByModel(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         return $this->count(
@@ -103,6 +107,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param DateTimeImmutable $since Начало окна
      * @return int Число откликов
      */
+    #[\Override]
     public function countSentSince(string $userId, DateTimeImmutable $since): int
     {
         return $this->count(
@@ -117,6 +122,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param string $userId UUID владельца
      * @return int Число откликов
      */
+    #[\Override]
     public function countSentToday(string $userId): int
     {
         return $this->count(
@@ -132,6 +138,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param string $userId UUID владельца
      * @return int Число откликов
      */
+    #[\Override]
     public function countTotalSent(string $userId): int
     {
         return $this->count('SELECT COUNT(*) AS total FROM replies WHERE user_id = :userId AND sent_at IS NOT NULL', ['userId' => $userId]);
@@ -143,6 +150,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param string $userId UUID владельца
      * @return int Число откликов
      */
+    #[\Override]
     public function countTotalInvitations(string $userId): int
     {
         return $this->count(
@@ -161,6 +169,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param DateTimeImmutable $to Конец периода (не включая)
      * @return list<DailyCount> Числа по дням
      */
+    #[\Override]
     public function sentPerDay(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         return $this->dailyCounts(
@@ -181,6 +190,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param DateTimeImmutable $to Конец периода (не включая)
      * @return list<DailyCount> Числа по дням
      */
+    #[\Override]
     public function invitationsPerDay(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         return $this->dailyCounts(
@@ -202,6 +212,7 @@ final class DbalDashboardReadModel implements DashboardReadModelInterface, SentT
      * @param DateTimeImmutable $to Конец периода (не включая)
      * @return list<ReasonCount> Причины с количеством
      */
+    #[\Override]
     public function rejectionReasonCounts(string $userId, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $rows = $this->connection->fetchAllAssociative(

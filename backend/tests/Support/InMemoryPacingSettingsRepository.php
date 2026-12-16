@@ -28,6 +28,7 @@ final class InMemoryPacingSettingsRepository implements PacingSettingsRepository
      * @param string $userId Владелец
      * @return PacingSettings Настройки
      */
+    #[\Override]
     public function get(string $userId): PacingSettings
     {
         return $this->stored;
@@ -40,6 +41,7 @@ final class InMemoryPacingSettingsRepository implements PacingSettingsRepository
      * @param PacingSettings $settings Настройки
      * @return void
      */
+    #[\Override]
     public function save(string $userId, PacingSettings $settings): void
     {
         $this->stored = $settings;

@@ -24,6 +24,7 @@ final class FixedClock implements ClockInterface
      *
      * @return DateTimeImmutable Текущий момент часов
      */
+    #[\Override]
     public function now(): DateTimeImmutable
     {
         return $this->currentMoment;

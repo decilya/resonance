@@ -41,6 +41,16 @@ interface ReplyRepositoryInterface
     public function markStatus(string $replyId, ReplyStatus $status, string $errorMessage): void;
 
     /**
+     * Переводит отклик в состояние «предел» с причиной и моментом, до которого ждать.
+     *
+     * @param string $replyId UUID отклика
+     * @param LimitReason $reason Чей предел исчерпан
+     * @param DateTimeImmutable $until Когда имеет смысл попробовать снова
+     * @return void
+     */
+    public function markLimited(string $replyId, LimitReason $reason, DateTimeImmutable $until): void;
+
+    /**
      * Откладывает отправку всех откликов владельца в очереди не раньше указанного момента.
      *
      * @param string $userId UUID владельца

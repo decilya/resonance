@@ -28,6 +28,7 @@ final class RedisHeartbeatReporterTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function setUp(): void
     {
         $this->redis = (new RedisConnectionFactory())->connect(self::redisUrl());
@@ -52,6 +53,7 @@ final class RedisHeartbeatReporterTest extends TestCase
      *
      * @return void
      */
+    #[\Override]
     protected function tearDown(): void
     {
         $this->redis->del(RedisHeartbeatReporter::KEY_PREFIX . $this->processName);
