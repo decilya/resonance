@@ -31,4 +31,11 @@ interface SendingPauseInterface
      * @return bool true, если отправка приостановлена
      */
     public function isPaused(): bool;
+
+    /**
+     * Причина действующей паузы.
+     *
+     * @return string Причина; пустая строка, если паузы нет
+     */
+    public function reason(): string;
 }

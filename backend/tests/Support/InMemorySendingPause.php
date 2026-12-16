@@ -47,4 +47,14 @@ final class InMemorySendingPause implements SendingPauseInterface
     {
         return $this->paused;
     }
+
+    /**
+     * Причина паузы.
+     *
+     * @return string Причина
+     */
+    public function reason(): string
+    {
+        return $this->reason;
+    }
 }

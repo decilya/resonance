@@ -52,4 +52,16 @@ final class RedisSendingPause implements SendingPauseInterface
     {
         return $this->redis->exists(self::KEY) > 0;
     }
+
+    /**
+     * Читает причину паузы.
+     *
+     * @return string Причина; пустая строка, если паузы нет
+     */
+    public function reason(): string
+    {
+        $storedReason = $this->redis->get(self::KEY);
+
+        return is_string($storedReason) ? $storedReason : '';
+    }
 }

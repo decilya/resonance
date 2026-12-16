@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Outbox;
 
+use App\Shared\Domain\OutboxBacklogInterface;
 use App\Shared\Infrastructure\Persistence\TypedRow;
 use Doctrine\DBAL\Connection;
 
@@ -15,7 +16,7 @@ use Doctrine\DBAL\Connection;
  * протухшей, и строка подхватывается снова — так событие не теряется, если отправитель упал.
  * Это единственное место с блокирующим поведением, и оно ограничено слоем обеспечения (Приложение Б, п. 9).
  */
-final class LeaseClaimRepository
+final class LeaseClaimRepository implements OutboxBacklogInterface
 {
     /** Сколько попыток отправки допускается, прежде чем событие будет припарковано. */
     public const MAX_ATTEMPTS = 5;

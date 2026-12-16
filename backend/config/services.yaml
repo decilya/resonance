@@ -1,4 +1,6 @@
 parameters:
+    # Суточный предел откликов за скользящие 24 часа: один источник для окна и сводки.
+    app.daily_reply_limit: 200
     app.hh_encryption_key: '%env(HH_ENCRYPTION_KEY)%'
     app.hh_encryption_key_version: '%env(int:HH_ENCRYPTION_KEY_VERSION)%'
     app.hh_legacy_keys_json: '%env(HH_ENCRYPTION_LEGACY_KEYS_JSON)%'
@@ -171,7 +173,7 @@ services:
 
     App\Module\Reply\Infrastructure\RedisSlidingReplyWindow:
         arguments:
-            $dailyLimit: 200
+            $dailyLimit: '%app.daily_reply_limit%'
 
     App\Module\Reply\Application\HhSessionStateProviderInterface:
         alias: App\Module\Auth\Infrastructure\DecryptingHhSessionStateProvider
@@ -202,6 +204,41 @@ services:
         arguments:
             $ollamaBaseUrl: '%env(OLLAMA_BASE_URL)%'
             $model: 'qwen2.5:7b-instruct-q4_K_M'
+
+    App\Shared\Domain\OutboxBacklogInterface:
+        alias: App\Shared\Infrastructure\Outbox\LeaseClaimRepository
+
+    App\Module\Dashboard\Application\DashboardReadModelInterface:
+        alias: App\Module\Dashboard\Infrastructure\DbalDashboardReadModel
+
+    App\Module\Agent\Application\SentTodayCounterInterface:
+        alias: App\Module\Dashboard\Infrastructure\DbalDashboardReadModel
+
+    App\Module\Dashboard\Application\StatsQueryHandler:
+        arguments:
+            $dailyReplyLimit: '%app.daily_reply_limit%'
+
+    App\Module\Agent\Application\AgentStateInterface:
+        alias: App\Module\Agent\Infrastructure\RedisAgentState
+
+    App\Module\Agent\Application\HeartbeatReaderInterface:
+        alias: App\Module\Agent\Infrastructure\RedisHeartbeatReader
+
+    App\Module\Agent\Application\KafkaLagReporterInterface:
+        alias: App\Module\Agent\Infrastructure\KafkaLagReporter
+
+    # Группы получателей и их топики — для показа отставания; очереди необработанных — для тревоги.
+    App\Module\Agent\Infrastructure\KafkaLagReporter:
+        arguments:
+            $brokers: '%env(KAFKA_BROKERS)%'
+            $topicsByGroup:
+                vacancy-parser: ['vacancy.search.request']
+                vacancy-filter: ['vacancy.parsed']
+                letter-writer: ['vacancy.filtered']
+                reply-sender: ['letter.generated', 'reply.send.retry']
+                message-poller: ['reply.sent']
+                notifier: ['message.received']
+            $deadLetterTopics: ['dlq.reply.send', 'dlq.letter.generate']
 
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
