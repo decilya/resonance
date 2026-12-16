@@ -18,7 +18,7 @@ services:
 
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
-            $key: '%app.hh_encryption_key%'
+            $base64Key: '%app.hh_encryption_key%'
             $keyVersion: '%app.hh_encryption_key_version%'
 
     App\Module\Auth\Domain\SessionCipherInterface:
@@ -27,6 +27,9 @@ services:
     App\Module\Auth\Infrastructure\LegacyCiphersProvider:
         arguments:
             $keyByVersionJson: '%app.hh_legacy_keys_json%'
+
+    App\Module\Auth\Domain\LegacyCiphersProviderInterface:
+        alias: App\Module\Auth\Infrastructure\LegacyCiphersProvider
 
     App\Module\Auth\Domain\HhSessionRepositoryInterface:
         alias: App\Module\Auth\Infrastructure\DoctrineHhSessionRepository

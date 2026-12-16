@@ -5,48 +5,36 @@ declare(strict_types=1);
 namespace App\Module\Auth\Domain;
 
 /**
- * Сессия hh.ru: кому принадлежит, чем зашифрована, как связаться.
+ * Сессия hh.ru: чья она, чем зашифрована и какой контакт использован для входа.
+ *
+ * Неизменяемая: смена шифртекста при ротации ключа даёт новый объект (withBlob).
  */
 final class HhSession
 {
-    public readonly string $id;
-    public readonly string $userId;
-    public readonly EncryptedSessionBlob $blob;
-    public readonly string $contactType;
-    public readonly string $contactValue;
-
+    /**
+     * @param string $id Идентификатор сессии (UUID)
+     * @param string $userId Идентификатор владельца (UUID)
+     * @param EncryptedSessionBlob $blob Зашифрованные cookies сессии
+     * @param string $contactType Тип контакта входа: phone или email
+     * @param string $contactValue Значение контакта входа
+     */
     public function __construct(
-        string $id,
-        string $userId,
-        EncryptedSessionBlob $blob,
-        string $contactType,
-        string $contactValue
+        public readonly string $id,
+        public readonly string $userId,
+        public readonly EncryptedSessionBlob $blob,
+        public readonly string $contactType,
+        public readonly string $contactValue,
     ) {
-        $this->id = $id;
-        $this->userId = $userId;
-        $this->blob = $blob;
-        $this->contactType = $contactType;
-        $this->contactValue = $contactValue;
     }
 
     /**
-     * Восстанавливает сессию из хранилища.
+     * Возвращает копию сессии с новым зашифрованным блобом (при ротации ключа).
+     *
+     * @param EncryptedSessionBlob $reencryptedBlob Блоб, зашифрованный актуальным ключом
+     * @return self Новая сессия с теми же идентификаторами и контактом
      */
-    public static function restore(
-        string $id,
-        string $userId,
-        EncryptedSessionBlob $blob,
-        string $contactType,
-        string $contactValue
-    ): self {
-        return new self($id, $userId, $blob, $contactType, $contactValue);
-    }
-
-    /**
-     * Возвращает копию с новым зашифрованным блобом (для ротации ключа).
-     */
-    public function withBlob(EncryptedSessionBlob $newBlob): self
+    public function withBlob(EncryptedSessionBlob $reencryptedBlob): self
     {
-        return new self($this->id, $this->userId, $newBlob, $this->contactType, $this->contactValue);
+        return new self($this->id, $this->userId, $reencryptedBlob, $this->contactType, $this->contactValue);
     }
 }

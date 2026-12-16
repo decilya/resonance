@@ -10,47 +10,42 @@ use App\Module\Auth\Domain\HhSessionRepositoryInterface;
 /**
  * In-memory реализация репозитория сессий для unit-тестов.
  *
- * Хранит сессии в ассоциативном массиве по ID. Не требует базы данных,
- * поэтому подходит для быстрых unit-тестов обработчиков.
- *
- * Используется в тестах RotateEncryptionKeyHandler и других,
- * где нужна изоляция от инфраструктуры.
+ * Хранит сессии в массиве по id, без базы данных, поэтому подходит
+ * для быстрых тестов обработчиков.
  */
 final class InMemoryHhSessionRepository implements HhSessionRepositoryInterface
 {
-    /** @var array<string, HhSession> Хранилище сессий: ID => сессия */
-    private array $items = [];
+    /** @var array<string, HhSession> Хранилище сессий: id => сессия */
+    private array $sessionsById = [];
 
     /**
-     * Конструктор: инициализирует хранилище переданными сессиями.
-     *
-     * @param list<HhSession> $items Начальный набор сессий (по умолчанию пустой)
+     * @param list<HhSession> $initialSessions Начальный набор сессий
      */
-    public function __construct(array $items = [])
+    public function __construct(array $initialSessions = [])
     {
-        foreach ($items as $item) {
-            $this->items[$item->id] = $item;
+        foreach ($initialSessions as $session) {
+            $this->sessionsById[$session->id] = $session;
         }
     }
 
     /**
-     * Возвращает все сессии в виде нумерованного списка.
+     * Возвращает все сессии списком.
      *
-     * @return list<HhSession> Список всех сессий
+     * @return list<HhSession> Все сохранённые сессии
      */
     public function findAll(): array
     {
-        return array_values($this->items);
+        return array_values($this->sessionsById);
     }
 
     /**
-     * Сохраняет сессию в хранилище (создание или обновление по ID).
+     * Сохраняет сессию (создание или обновление по id).
      *
      * @param HhSession $session Сессия для сохранения
      * @return void
      */
     public function save(HhSession $session): void
     {
-        $this->items[$session->id] = $session;
+        $this->sessionsById[$session->id] = $session;
     }
 }

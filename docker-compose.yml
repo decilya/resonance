@@ -10,7 +10,7 @@ services:
 
   php:
     build: ./backend
-    volumes: ["./backend:/var/www"]
+    volumes: ["./backend:/var/www", "./docs:/var/docs:ro"]
     env_file: [.env]
     depends_on:
       postgres: {condition: service_healthy}

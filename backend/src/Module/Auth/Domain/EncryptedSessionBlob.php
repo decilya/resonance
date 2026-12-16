@@ -7,17 +7,24 @@ namespace App\Module\Auth\Domain;
 use InvalidArgumentException;
 
 /**
- * Зашифрованный блоб сессии: шифртекст, nonce и версия ключа.
- * Неизменяемый объект-значение, проверяет себя при создании.
+ * Зашифрованная сессия hh.ru: шифртекст, nonce и версия ключа.
+ *
+ * Неизменяемый объект-значение. Проверяет себя при создании, поэтому
+ * в системе не может появиться блоб, который заведомо нельзя расшифровать.
  */
 final class EncryptedSessionBlob
 {
-    public readonly string $ciphertext;
-    public readonly string $nonce;
-    public readonly int $keyVersion;
-
-    public function __construct(string $ciphertext, string $nonce, int $keyVersion)
-    {
+    /**
+     * @param string $ciphertext Шифртекст (непустой)
+     * @param string $nonce Одноразовое число secretbox ровно в 24 байта
+     * @param int $keyVersion Версия ключа, которым зашифровано (от 1)
+     * @throws InvalidArgumentException Если любое из значений некорректно
+     */
+    public function __construct(
+        public readonly string $ciphertext,
+        public readonly string $nonce,
+        public readonly int $keyVersion,
+    ) {
         if ($ciphertext === '') {
             throw new InvalidArgumentException('Шифртекст не может быть пустым');
         }
@@ -27,8 +34,5 @@ final class EncryptedSessionBlob
         if ($keyVersion < 1) {
             throw new InvalidArgumentException('Версия ключа должна быть не меньше 1');
         }
-        $this->ciphertext = $ciphertext;
-        $this->nonce = $nonce;
-        $this->keyVersion = $keyVersion;
     }
 }

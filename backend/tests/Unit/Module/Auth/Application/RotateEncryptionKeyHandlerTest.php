@@ -40,7 +40,7 @@ final class RotateEncryptionKeyHandlerTest extends TestCase
         $newCipher = new SodiumSessionCipher($newKey, 2);
 
         $plain = 'cookies-payload';
-        $session = HhSession::restore(
+        $session = new HhSession(
             's1',
             'u1',
             $oldCipher->encrypt($plain),
@@ -50,11 +50,11 @@ final class RotateEncryptionKeyHandlerTest extends TestCase
         $repo = new InMemoryHhSessionRepository([$session]);
 
         // LegacyCiphersProvider читает старые ключи из JSON-карты {версия => ключ}
-        $legacyProvider = new LegacyCiphersProvider(json_encode([1 => $oldKey]));
+        $legacyProvider = new LegacyCiphersProvider(json_encode([1 => $oldKey], JSON_THROW_ON_ERROR));
 
         // Act: запускаем обработчик ротации
         $handler = new RotateEncryptionKeyHandler($newCipher, $repo, $legacyProvider);
-        $rotated = $handler->handle();
+        $rotated = $handler->rotateAll();
 
         // Assert: одна сессия перешифрована, версия ключа обновлена до 2, текст сохранён
         self::assertSame(1, $rotated);
@@ -75,7 +75,7 @@ final class RotateEncryptionKeyHandlerTest extends TestCase
         $newKey = base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
         $newCipher = new SodiumSessionCipher($newKey, 2);
 
-        $session = HhSession::restore(
+        $session = new HhSession(
             's1',
             'u1',
             new EncryptedSessionBlob('x', str_repeat('n', 24), 99),
@@ -85,11 +85,11 @@ final class RotateEncryptionKeyHandlerTest extends TestCase
         $repo = new InMemoryHhSessionRepository([$session]);
 
         // Карта содержит только версию 1, версия 99 неизвестна
-        $legacyProvider = new LegacyCiphersProvider(json_encode([1 => base64_encode(random_bytes(32))]));
+        $legacyProvider = new LegacyCiphersProvider(json_encode([1 => base64_encode(random_bytes(32))], JSON_THROW_ON_ERROR));
 
         // Act: запускаем обработчик
         $handler = new RotateEncryptionKeyHandler($newCipher, $repo, $legacyProvider);
-        $rotated = $handler->handle();
+        $rotated = $handler->rotateAll();
 
         // Assert: ноль сессий перешифровано (неизвестная версия пропущена)
         self::assertSame(0, $rotated);

@@ -7,7 +7,7 @@ namespace App\Module\Auth\Infrastructure;
 use RuntimeException;
 
 /**
- * Сессия не расшифрована: повреждённые данные или другой ключ.
+ * Сессию не удалось расшифровать: данные повреждены или блоб зашифрован другим ключом.
  */
 final class SessionDecryptionFailedException extends RuntimeException
 {

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Kernel;
-use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 
 require dirname(__DIR__).'/vendor/autoload.php';
 
@@ -14,4 +14,7 @@ require dirname(__DIR__).'/vendor/autoload.php';
 $kernel = new Kernel('test', false);
 $kernel->boot();
 
-return $kernel->getContainer()->get('doctrine')->getManager();
+$doctrine = $kernel->getContainer()->get('doctrine');
+assert($doctrine instanceof ManagerRegistry);
+
+return $doctrine->getManager();

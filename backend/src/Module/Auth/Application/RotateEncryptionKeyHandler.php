@@ -5,44 +5,53 @@ declare(strict_types=1);
 namespace App\Module\Auth\Application;
 
 use App\Module\Auth\Domain\HhSessionRepositoryInterface;
+use App\Module\Auth\Domain\LegacyCiphersProviderInterface;
 use App\Module\Auth\Domain\SessionCipherInterface;
-use App\Module\Auth\Infrastructure\LegacyCiphersProvider;
 
 /**
- * Перешифровывает сессии со старых ключей на новый.
- * Возвращает число перешифрованных сессий.
+ * Перешифровывает сессии hh.ru со старых версий ключа на текущую.
+ *
+ * Нужен при смене HH_ENCRYPTION_KEY: старый ключ переносится в карту legacy-ключей,
+ * а все сессии переписываются под новый, после чего старый ключ можно удалить.
+ * Операция идемпотентна: сессии, уже зашифрованные текущим ключом, не затрагиваются.
  */
 final class RotateEncryptionKeyHandler
 {
-    private SessionCipherInterface $newCipher;
-    private HhSessionRepositoryInterface $sessions;
-    private LegacyCiphersProvider $legacyCiphers;
-
+    /**
+     * @param SessionCipherInterface $currentCipher Шифратор актуальной версии ключа
+     * @param HhSessionRepositoryInterface $sessions Хранилище сессий
+     * @param LegacyCiphersProviderInterface $legacyCiphers Шифраторы прежних версий ключа
+     */
     public function __construct(
-        SessionCipherInterface $newCipher,
-        HhSessionRepositoryInterface $sessions,
-        LegacyCiphersProvider $legacyCiphers
+        private readonly SessionCipherInterface $currentCipher,
+        private readonly HhSessionRepositoryInterface $sessions,
+        private readonly LegacyCiphersProviderInterface $legacyCiphers,
     ) {
-        $this->newCipher = $newCipher;
-        $this->sessions = $sessions;
-        $this->legacyCiphers = $legacyCiphers;
     }
 
-    public function handle(): int
+    /**
+     * Перешифровывает каждую сессию, чья версия ключа есть среди legacy-ключей.
+     *
+     * @return int Сколько сессий перешифровано
+     */
+    public function rotateAll(): int
     {
-        $rotated = 0;
-        $oldCiphers = $this->legacyCiphers->all();
+        $rotatedCount = 0;
+        $cipherByVersion = $this->legacyCiphers->all();
 
         foreach ($this->sessions->findAll() as $session) {
-            $old = $oldCiphers[$session->blob->keyVersion] ?? null;
-            if ($old === null) {
+            // Версии нет среди legacy-ключей: сессия уже на текущем ключе
+            // (или ключ утерян) — трогать нечем, пропускаем.
+            $legacyCipher = $cipherByVersion[$session->blob->keyVersion] ?? null;
+            if ($legacyCipher === null) {
                 continue;
             }
-            $plain = $old->decrypt($session->blob);
-            $this->sessions->save($session->withBlob($this->newCipher->encrypt($plain)));
-            $rotated++;
+
+            $cookiesPayload = $legacyCipher->decrypt($session->blob);
+            $this->sessions->save($session->withBlob($this->currentCipher->encrypt($cookiesPayload)));
+            ++$rotatedCount;
         }
 
-        return $rotated;
+        return $rotatedCount;
     }
 }

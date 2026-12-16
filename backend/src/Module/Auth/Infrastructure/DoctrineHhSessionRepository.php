@@ -11,33 +11,53 @@ use App\Module\Auth\Infrastructure\Persistence\Entity\HhSessionRecord;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Хранилище сессий поверх Doctrine. Превращает записи в доменные объекты.
+ * Хранилище сессий hh.ru поверх Doctrine.
+ *
+ * Превращает записи БД в доменные объекты и обратно, чтобы Domain
+ * не зависел от ORM.
  */
 final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
 {
-    private EntityManagerInterface $em;
-
-    public function __construct(EntityManagerInterface $em)
+    /**
+     * @param EntityManagerInterface $entityManager Менеджер сущностей Doctrine
+     */
+    public function __construct(private readonly EntityManagerInterface $entityManager)
     {
-        $this->em = $em;
     }
 
-    /** @return list<HhSession> */
+    /**
+     * Возвращает все сессии.
+     *
+     * @return list<HhSession> Сессии hh.ru всех пользователей
+     */
     public function findAll(): array
     {
-        $records = $this->em->getRepository(HhSessionRecord::class)->findAll();
         $sessions = [];
-        foreach ($records as $record) {
-            $sessions[] = $this->toDomain($record);
+        foreach ($this->entityManager->getRepository(HhSessionRecord::class)->findAll() as $record) {
+            $sessions[] = new HhSession(
+                $record->id,
+                $record->userId,
+                new EncryptedSessionBlob($record->encryptedCookies, $record->nonce, $record->keyVersion),
+                $record->contactType,
+                $record->contactValue,
+            );
         }
 
         return $sessions;
     }
 
+    /**
+     * Создаёт запись сессии или обновляет существующую по id.
+     *
+     * @param HhSession $session Сессия для сохранения
+     * @return void
+     */
     public function save(HhSession $session): void
     {
-        $record = $this->em->getRepository(HhSessionRecord::class)->find($session->id);
+        $record = $this->entityManager->find(HhSessionRecord::class, $session->id);
         if ($record === null) {
+            // Новая сессия: lastUsedAt выставляется конструктором записи.
+            // У существующей его не трогаем — ротация ключа не означает использование сессии.
             $record = new HhSessionRecord();
             $record->id = $session->id;
             $record->userId = $session->userId;
@@ -47,31 +67,8 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
         $record->keyVersion = $session->blob->keyVersion;
         $record->contactType = $session->contactType;
         $record->contactValue = $session->contactValue;
-        $record->lastUsedAt = new \DateTimeImmutable();
 
-        $this->em->persist($record);
-        $this->em->flush();
-    }
-
-    /**
-     * Превращает запись в доменную сессию. Бинарные поля драйвер может
-     * вернуть ресурсом — читаем поток, не мутируя запись.
-     */
-    private function toDomain(HhSessionRecord $record): HhSession
-    {
-        $ciphertext = is_resource($record->encryptedCookies)
-            ? (string) stream_get_contents($record->encryptedCookies)
-            : $record->encryptedCookies;
-        $nonce = is_resource($record->nonce)
-            ? (string) stream_get_contents($record->nonce)
-            : $record->nonce;
-
-        return HhSession::restore(
-            $record->id,
-            $record->userId,
-            new EncryptedSessionBlob($ciphertext, $nonce, $record->keyVersion),
-            $record->contactType,
-            $record->contactValue
-        );
+        $this->entityManager->persist($record);
+        $this->entityManager->flush();
     }
 }

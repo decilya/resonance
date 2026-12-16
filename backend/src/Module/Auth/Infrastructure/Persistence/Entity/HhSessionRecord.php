@@ -7,7 +7,9 @@ namespace App\Module\Auth\Infrastructure\Persistence\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Doctrine-запись сессии hh.ru. Домен о ней не знает.
+ * Doctrine-запись сессии hh.ru (таблица hh_sessions).
+ *
+ * Только отображение на БД: домен работает с HhSession и об этой записи не знает.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'hh_sessions')]
@@ -50,6 +52,9 @@ final class HhSessionRecord
     #[ORM\Column(name: 'last_used_at', type: 'datetime_immutable')]
     public \DateTimeImmutable $lastUsedAt;
 
+    /**
+     * Создаёт пустую запись; время последнего использования — момент создания.
+     */
     public function __construct()
     {
         $this->lastUsedAt = new \DateTimeImmutable();
