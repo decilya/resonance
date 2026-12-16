@@ -17,8 +17,8 @@ use App\Module\Vacancy\Domain\Vacancy;
  */
 final class MinimumSalaryRule implements HardFilterRuleInterface
 {
-    /** Валюта, в которой задан порог владельца. */
-    private const THRESHOLD_CURRENCY = 'RUB';
+    /** Валюта, в которой задан порог владельца: вакансии в другой валюте по зарплате не отсеиваются. */
+    public const THRESHOLD_CURRENCY = 'RUB';
 
     /**
      * Имя правила для причины отсева и сводки.
@@ -50,8 +50,9 @@ final class MinimumSalaryRule implements HardFilterRuleInterface
     public function evaluate(Vacancy $vacancy, FilterSettings $settings): RuleVerdict
     {
         $salary = $vacancy->salary;
+        $offeredAmount = $salary->effectiveAmount();
 
-        if ($salary->isUnspecified()) {
+        if ($offeredAmount === null) {
             return $settings->allowUnspecifiedSalary
                 ? RuleVerdict::pass()
                 : RuleVerdict::reject('Зарплата не указана, а отклики на такие вакансии запрещены');
@@ -59,14 +60,9 @@ final class MinimumSalaryRule implements HardFilterRuleInterface
         if ($settings->minSalary === null || $salary->currency !== self::THRESHOLD_CURRENCY) {
             return RuleVerdict::pass();
         }
-        if ($salary->meetsMinimum($settings->minSalary)) {
-            return RuleVerdict::pass();
-        }
 
-        return RuleVerdict::reject(sprintf(
-            'Зарплата %d ниже порога %d',
-            $salary->from ?? $salary->to ?? 0,
-            $settings->minSalary,
-        ));
+        return $offeredAmount >= $settings->minSalary
+            ? RuleVerdict::pass()
+            : RuleVerdict::reject(sprintf('Зарплата %d ниже порога %d', $offeredAmount, $settings->minSalary));
     }
 }

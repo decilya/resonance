@@ -40,7 +40,7 @@ final class MessageStorageTest extends IntegrationTestCase
         $this->connection->insert('resumes', ['id' => $resumeId, 'user_id' => $this->userId, 'title' => 'PHP', 'content_json' => '{}']);
         $vacancy = VacancyFactory::create('ms-' . bin2hex(random_bytes(4)));
         (new DoctrineVacancyRepository($this->connection))->insertIfNew($vacancy);
-        $this->replyId = (new DoctrineReplyQueue($this->connection))->enqueue($this->userId, $resumeId, $vacancy->id, 'Письмо');
+        $this->replyId = (new DoctrineReplyQueue($this->connection))->enqueue($this->userId, $resumeId, $vacancy->id, 'Письмо')->replyId;
         (new DoctrineReplyRepository($this->connection))->markSent($this->replyId, 'neg-' . bin2hex(random_bytes(3)), new DateTimeImmutable('2026-12-16T10:00:00+00:00'));
     }
 

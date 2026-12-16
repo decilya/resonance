@@ -12,6 +12,7 @@ use App\Shared\Domain\ClockInterface;
 use App\Shared\Domain\OperatorNotifierInterface;
 use App\Shared\Domain\OutboxEvent;
 use App\Shared\Domain\OutboxRecorderInterface;
+use App\Shared\Domain\RetrySchedule;
 use App\Shared\Domain\SendingPauseInterface;
 use App\Shared\Domain\TransactionRunnerInterface;
 
@@ -24,12 +25,6 @@ use App\Shared\Domain\TransactionRunnerInterface;
  */
 final class SendReplyHandler
 {
-    /** Мягкий предел откликов за 24 часа: приходит уведомление «осталось 20». */
-    public const SOFT_DAILY_LIMIT = 180;
-
-    /** Жёсткий предел откликов за 24 часа: отправка ставится на паузу до освобождения окна. */
-    public const HARD_DAILY_LIMIT = 200;
-
     /** Через сколько секунд вернуться к отклику, пока отправка на паузе (ждём переподключения). */
     private const PAUSED_RECHECK_SECONDS = 300;
 
@@ -47,6 +42,9 @@ final class SendReplyHandler
      * @param OutboxRecorderInterface $outbox Запись исходящих событий
      * @param TransactionRunnerInterface $transactions Граница транзакции
      * @param ClockInterface $clock Часы
+     * @param RetrySchedule $retrySchedule Паузы повторных попыток после временных неудач
+     * @param int $softDailyLimit Мягкий предел откликов за 24 часа: на нём приходит уведомление «осталось N»
+     * @param int $hardDailyLimit Жёсткий предел откликов за 24 часа (тот же, что у окна): отправка ждёт освобождения места
      */
     public function __construct(
         private readonly ReplyRepositoryInterface $replies,
@@ -59,6 +57,9 @@ final class SendReplyHandler
         private readonly OutboxRecorderInterface $outbox,
         private readonly TransactionRunnerInterface $transactions,
         private readonly ClockInterface $clock,
+        private readonly RetrySchedule $retrySchedule,
+        private readonly int $softDailyLimit,
+        private readonly int $hardDailyLimit,
     ) {
     }
 
@@ -83,6 +84,13 @@ final class SendReplyHandler
             return $postponement;
         }
 
+        // Данные входа берём до резервирования места в окне: если их нет, место не должно оказаться занятым.
+        try {
+            $storageState = $this->sessionState->storageStateFor($reply->userId);
+        } catch (HhSessionUnavailableException) {
+            return $this->stopWithoutAttempt($reply, 'hh.ru не подключён или ключ шифрования утерян: подключите hh.ru заново');
+        }
+
         $reservation = $this->window->reserve($reply->userId, $now);
         if (!$reservation->granted) {
             $this->replies->markStatus($reply->replyId, ReplyStatus::Limit, 'Суточный предел откликов');
@@ -91,7 +99,7 @@ final class SendReplyHandler
         }
 
         $outcome = $this->hhClient->send(new HhReplyRequest(
-            $this->sessionState->storageStateFor($reply->userId),
+            $storageState,
             $reply->vacancyUrl,
             $reply->letterText,
             $reply->hhResumeId,
@@ -100,11 +108,27 @@ final class SendReplyHandler
         return match ($outcome->status) {
             HhReplyStatus::Sent => $this->completeSent($reply, $command, $outcome, $reservation, $now),
             HhReplyStatus::Duplicate => $this->completeDuplicate($reply, $reservation, $outcome),
-            HhReplyStatus::LimitReached => $this->completeHhLimit($reply, $outcome),
+            HhReplyStatus::LimitReached => $this->completeHhLimit($reply, $reservation, $outcome),
             HhReplyStatus::Captcha => $this->stopSending($reply, $reservation, 'hh.ru показал проверку на робота', $outcome),
             HhReplyStatus::AuthExpired => $this->stopSending($reply, $reservation, 'Данные входа в hh.ru устарели: откройте страницу подключения и введите новый код', $outcome),
-            HhReplyStatus::TemporaryFailure => $this->completeTemporaryFailure($reply, $reservation, $outcome),
+            HhReplyStatus::TemporaryFailure => $this->completeTemporaryFailure($reply, $reservation, $outcome, $command->attemptNumber),
         };
+    }
+
+    /**
+     * Останавливает отправку до обращения к hh.ru (нет данных входа): пауза, уведомление, состояние «ошибка».
+     *
+     * @param ReplyToSend $reply Отклик
+     * @param string $ownerMessage Сообщение владельцу и причина паузы
+     * @return SendReplyResult Итог «остановлено»
+     */
+    private function stopWithoutAttempt(ReplyToSend $reply, string $ownerMessage): SendReplyResult
+    {
+        $this->replies->markStatus($reply->replyId, ReplyStatus::Error, $ownerMessage);
+        $this->sendingPause->pause($ownerMessage);
+        $this->operatorNotifier->notify($ownerMessage);
+
+        return new SendReplyResult(SendReplyOutcome::Failed, 0, $ownerMessage);
     }
 
     /**
@@ -148,7 +172,8 @@ final class SendReplyHandler
         ReplyWindowReservation $reservation,
         \DateTimeImmutable $now,
     ): SendReplyResult {
-        $negotiationId = $outcome->negotiationId ?? '';
+        // Номер переписки может отсутствовать: отклик всё равно ушёл, и повторять его нельзя.
+        $negotiationId = $outcome->negotiationId;
         $nextAvailableAt = $now->modify('+' . $this->pacing->chooseGapSeconds($command->pacing) . ' seconds');
 
         $this->transactions->run(function () use ($reply, $negotiationId, $now, $nextAvailableAt): void {
@@ -164,8 +189,8 @@ final class SendReplyHandler
             $this->replies->delayQueuedUntil($reply->userId, $nextAvailableAt);
         });
 
-        if ($reservation->usedCount === self::SOFT_DAILY_LIMIT) {
-            $this->operatorNotifier->notify(sprintf('Осталось %d откликов за 24 часа', self::HARD_DAILY_LIMIT - self::SOFT_DAILY_LIMIT));
+        if ($reservation->usedCount === $this->softDailyLimit) {
+            $this->operatorNotifier->notify(sprintf('Осталось %d откликов за 24 часа', $this->hardDailyLimit - $this->softDailyLimit));
         }
 
         return new SendReplyResult(SendReplyOutcome::Sent, 0, 'Отклик отправлен');
@@ -188,14 +213,17 @@ final class SendReplyHandler
     }
 
     /**
-     * Отказ hh.ru по его собственному пределу: состояние «предел», вернёмся позже.
+     * Отказ hh.ru по его собственному пределу: состояние «предел», место в окне возвращается
+     * (отклик не ушёл, а занятое место иначе висело бы 24 часа), вернёмся позже.
      *
      * @param ReplyToSend $reply Отклик
+     * @param ReplyWindowReservation $reservation Занятое место (возвращается)
      * @param HhReplyOutcome $outcome Исход от hh.ru
      * @return SendReplyResult Итог «отложено»
      */
-    private function completeHhLimit(ReplyToSend $reply, HhReplyOutcome $outcome): SendReplyResult
+    private function completeHhLimit(ReplyToSend $reply, ReplyWindowReservation $reservation, HhReplyOutcome $outcome): SendReplyResult
     {
+        $this->window->release($reply->userId, $reservation->reservationId);
         $this->replies->markStatus($reply->replyId, ReplyStatus::Limit, $outcome->message);
 
         return new SendReplyResult(SendReplyOutcome::Postponed, self::HH_LIMIT_RECHECK_SECONDS, 'hh.ru отказал по своему пределу');
@@ -221,17 +249,28 @@ final class SendReplyHandler
     }
 
     /**
-     * Временная неудача: место в окне возвращается, отклик остаётся в очереди.
+     * Временная неудача: место в окне возвращается. Пока повторы не исчерпаны, отклик остаётся в очереди
+     * и вызывающему сообщается пауза до повтора; после последней неудачи отклик получает состояние «ошибка»,
+     * владелец уведомляется, а сообщение нужно отправить в очередь необработанных.
      *
      * @param ReplyToSend $reply Отклик
      * @param ReplyWindowReservation $reservation Занятое место (возвращается)
      * @param HhReplyOutcome $outcome Исход от hh.ru
-     * @return SendReplyResult Итог «повторить»
+     * @param int $attemptNumber Номер только что неудачной попытки, от 1
+     * @return SendReplyResult Итог «повторить» либо «в очередь необработанных»
      */
-    private function completeTemporaryFailure(ReplyToSend $reply, ReplyWindowReservation $reservation, HhReplyOutcome $outcome): SendReplyResult
+    private function completeTemporaryFailure(ReplyToSend $reply, ReplyWindowReservation $reservation, HhReplyOutcome $outcome, int $attemptNumber): SendReplyResult
     {
         $this->window->release($reply->userId, $reservation->reservationId);
 
-        return new SendReplyResult(SendReplyOutcome::RetryLater, 0, $outcome->message);
+        if ($this->retrySchedule->hasRetryLeft($attemptNumber)) {
+            return new SendReplyResult(SendReplyOutcome::RetryLater, $this->retrySchedule->delayAfterFailure($attemptNumber), $outcome->message);
+        }
+
+        $failureText = sprintf('Повторы исчерпаны после %d попыток: %s', $attemptNumber, $outcome->message);
+        $this->replies->markStatus($reply->replyId, ReplyStatus::Error, $failureText);
+        $this->operatorNotifier->notify(sprintf('Отклик %s не отправлен: %s', $reply->replyId, $failureText));
+
+        return new SendReplyResult(SendReplyOutcome::DeadLettered, 0, $failureText);
     }
 }

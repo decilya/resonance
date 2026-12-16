@@ -7,7 +7,9 @@ namespace App\Module\Auth\Infrastructure;
 use App\Module\Auth\Domain\HhSessionRepositoryInterface;
 use App\Module\Auth\Domain\LegacyCiphersProviderInterface;
 use App\Module\Auth\Domain\SessionCipherInterface;
+use App\Module\Auth\Domain\HhSessionNotFoundException;
 use App\Module\Reply\Application\HhSessionStateProviderInterface;
+use App\Module\Reply\Application\HhSessionUnavailableException;
 
 /**
  * Отдаёт модулю откликов расшифрованное состояние браузера владельца.
@@ -34,20 +36,23 @@ final class DecryptingHhSessionStateProvider implements HhSessionStateProviderIn
      *
      * @param string $userId UUID владельца
      * @return string Состояние браузера (JSON cookies)
-     * @throws \App\Module\Auth\Domain\HhSessionNotFoundException Если сессии нет
-     * @throws SessionDecryptionFailedException Если ключа нужной версии нет или данные повреждены
+     * @throws HhSessionUnavailableException Если сессии нет, ключа нужной версии нет или данные повреждены
      */
     public function storageStateFor(string $userId): string
     {
-        $session = $this->sessions->getByUserId($userId);
+        try {
+            $session = $this->sessions->getByUserId($userId);
+            $cipher = $session->blob->keyVersion === $this->currentCipher->keyVersion()
+                ? $this->currentCipher
+                : ($this->legacyCiphers->all()[$session->blob->keyVersion] ?? null);
+            if ($cipher === null) {
+                throw new SessionDecryptionFailedException(sprintf('Нет ключа версии %d для расшифровки сессии', $session->blob->keyVersion));
+            }
 
-        $cipher = $session->blob->keyVersion === $this->currentCipher->keyVersion()
-            ? $this->currentCipher
-            : ($this->legacyCiphers->all()[$session->blob->keyVersion] ?? null);
-        if ($cipher === null) {
-            throw new SessionDecryptionFailedException(sprintf('Нет ключа версии %d для расшифровки сессии', $session->blob->keyVersion));
+            return $cipher->decrypt($session->blob);
+        } catch (HhSessionNotFoundException | SessionDecryptionFailedException $failure) {
+            // Для модуля откликов важно лишь «входа нет»: причина сохраняется в цепочке исключений.
+            throw new HhSessionUnavailableException('Данные входа в hh.ru недоступны', 0, $failure);
         }
-
-        return $cipher->decrypt($session->blob);
     }
 }

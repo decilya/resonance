@@ -209,6 +209,16 @@ final class DashboardAndAgentControllersTest extends TestCase
             {
                 return 0;
             }
+
+            /**
+             * Припаркованных событий нет.
+             *
+             * @return int Ноль
+             */
+            public function countParked(): int
+            {
+                return 0;
+            }
         };
 
         return new AgentController(

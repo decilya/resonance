@@ -45,9 +45,11 @@ final class KafkaEventProducer implements EventProducerInterface
     public function send(string $topic, string $key, string $body, array $headers): void
     {
         $producer = $this->connectedProducer();
-        $this->deliveries->expectReport();
+        // Метка связывает отчёт о доставке с этим сообщением: после таймаута прошлой отправки чужой отчёт не примется за наш.
+        $opaque = bin2hex(random_bytes(8));
+        $this->deliveries->expectReport($opaque);
 
-        $producer->newTopic($topic)->producev(RD_KAFKA_PARTITION_UA, 0, $body, $key, $headers);
+        $producer->newTopic($topic)->producev(RD_KAFKA_PARTITION_UA, 0, $body, $key, $headers, (int) floor(microtime(true) * 1000), $opaque);
         $producer->poll(0);
         $producer->flush(self::DELIVERY_TIMEOUT_MS);
 

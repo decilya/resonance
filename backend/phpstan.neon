@@ -3,6 +3,9 @@ includes:
     - vendor/phpstan/phpstan-strict-rules/rules.neon
 
 parameters:
+    # Контейнер php ограничен 512 МБ: несколько параллельных процессов анализа убивались по памяти.
+    parallel:
+        maximumNumberOfProcesses: 1
     level: max
     paths:
         - src

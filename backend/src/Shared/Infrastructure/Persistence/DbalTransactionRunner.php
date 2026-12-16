@@ -24,19 +24,22 @@ final class DbalTransactionRunner implements TransactionRunnerInterface
     /**
      * Выполняет работу в транзакции.
      *
-     * @param callable(): void $work Работа внутри транзакции
-     * @return void
+     * @template TResult
+     * @param callable(): TResult $work Работа внутри транзакции
+     * @return TResult Значение, которое вернула работа
      * @throws Throwable Исключение из работы, после отката
      */
-    public function run(callable $work): void
+    public function run(callable $work): mixed
     {
         $this->connection->beginTransaction();
         try {
-            $work();
+            $workResult = $work();
             $this->connection->commit();
         } catch (Throwable $failure) {
             $this->connection->rollBack();
             throw $failure;
         }
+
+        return $workResult;
     }
 }

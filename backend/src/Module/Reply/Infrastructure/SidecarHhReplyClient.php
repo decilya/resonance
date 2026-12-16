@@ -72,7 +72,7 @@ final class SidecarHhReplyClient implements HhReplyClientInterface
         } catch (TransportException | JsonException $failure) {
             $this->circuitBreaker->recordFailure(self::BREAKER_SERVICE);
 
-            return new HhReplyOutcome(HhReplyStatus::TemporaryFailure, null, 'Браузерный процесс недоступен: ' . $failure->getMessage());
+            return new HhReplyOutcome(HhReplyStatus::TemporaryFailure, null, 'Браузерный процесс недоступен (' . $failure::class . ')');
         }
 
         $this->circuitBreaker->recordSuccess(self::BREAKER_SERVICE);

@@ -48,6 +48,13 @@ final class FilterVacancyHandler
     public function filterVacancy(FilterVacancyCommand $command): FilterVacancyResult
     {
         $vacancyId = $command->vacancy->id;
+
+        // Повторная доставка: оценка пары уже есть — второй раз ни правила, ни дорогую модель не гоняем.
+        $storedEvaluation = $this->evaluations->find($vacancyId, $command->userId);
+        if ($storedEvaluation !== null) {
+            return $this->resultFromStored($storedEvaluation);
+        }
+
         $evaluationId = Uuid::v7()->toRfc4122();
 
         foreach ($this->hardRules as $rule) {
@@ -81,6 +88,27 @@ final class FilterVacancyHandler
                 $decision->score,
             ),
         );
+    }
+
+    /**
+     * Восстанавливает итог отбора по сохранённой оценке.
+     *
+     * @param VacancyEvaluation $evaluation Сохранённая оценка
+     * @return FilterVacancyResult Итог, каким он был при первой обработке
+     */
+    private function resultFromStored(VacancyEvaluation $evaluation): FilterVacancyResult
+    {
+        if (!$evaluation->hardFilterPassed) {
+            // Причина простого отсева хранится как «имя_правила: причина».
+            [$ruleName, $reason] = array_pad(explode(': ', $evaluation->hardFilterReason ?? '', 2), 2, '');
+
+            return new FilterVacancyResult(false, FilterVacancyResult::STAGE_HARD_PREFIX . $ruleName, $reason, null);
+        }
+        if ($evaluation->aiMatch === false) {
+            return new FilterVacancyResult(false, FilterVacancyResult::STAGE_AI_FILTER, $evaluation->aiReason ?? '', $evaluation->aiScore);
+        }
+
+        return new FilterVacancyResult(true, FilterVacancyResult::STAGE_PASSED, $evaluation->aiReason ?? 'Прошла простые правила', $evaluation->aiScore);
     }
 
     /**

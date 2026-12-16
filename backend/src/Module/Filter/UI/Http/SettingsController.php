@@ -9,6 +9,7 @@ use App\Module\Filter\Application\GetFilterSettingsQueryHandler;
 use App\Module\Filter\Application\UpdateFilterSettingsCommand;
 use App\Module\Filter\Application\UpdateFilterSettingsHandler;
 use App\Module\Filter\Domain\FilterSettings;
+use App\Module\Filter\Domain\Rules\MinimumSalaryRule;
 use App\Shared\Domain\OwnerProviderInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -77,6 +78,8 @@ final class SettingsController
     {
         return [
             'minSalary' => $settings->minSalary,
+            // Порог действует только для зарплат в этой валюте; вакансии в другой по зарплате не отсеиваются.
+            'minSalaryCurrency' => MinimumSalaryRule::THRESHOLD_CURRENCY,
             'allowUnspecifiedSalary' => $settings->allowUnspecifiedSalary,
             'cities' => $settings->cities,
             'workFormats' => $settings->workFormats,

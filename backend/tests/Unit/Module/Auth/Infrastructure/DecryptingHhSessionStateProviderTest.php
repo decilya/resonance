@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Module\Auth\Infrastructure;
 
 use App\Module\Auth\Domain\HhSession;
-use App\Module\Auth\Domain\HhSessionNotFoundException;
 use App\Module\Auth\Infrastructure\DecryptingHhSessionStateProvider;
 use App\Module\Auth\Infrastructure\LegacyCiphersProvider;
-use App\Module\Auth\Infrastructure\SessionDecryptionFailedException;
 use App\Module\Auth\Infrastructure\SodiumSessionCipher;
+use App\Module\Reply\Application\HhSessionUnavailableException;
 use PHPUnit\Framework\TestCase;
 use Tests\Unit\Module\Auth\InMemoryHhSessionRepository;
 
@@ -63,7 +62,7 @@ final class DecryptingHhSessionStateProviderTest extends TestCase
         $currentCipher = new SodiumSessionCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), 2);
         $repository = new InMemoryHhSessionRepository([$this->session('u1', $lostCipher->encrypt('state'))]);
 
-        $this->expectException(SessionDecryptionFailedException::class);
+        $this->expectException(HhSessionUnavailableException::class);
 
         (new DecryptingHhSessionStateProvider($repository, $currentCipher, new LegacyCiphersProvider('{}')))->storageStateFor('u1');
     }
@@ -77,7 +76,7 @@ final class DecryptingHhSessionStateProviderTest extends TestCase
     {
         $currentCipher = new SodiumSessionCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), 1);
 
-        $this->expectException(HhSessionNotFoundException::class);
+        $this->expectException(HhSessionUnavailableException::class);
 
         (new DecryptingHhSessionStateProvider(new InMemoryHhSessionRepository(), $currentCipher, new LegacyCiphersProvider('{}')))->storageStateFor('u-none');
     }

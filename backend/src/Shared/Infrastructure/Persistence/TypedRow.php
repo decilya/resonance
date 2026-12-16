@@ -145,4 +145,24 @@ final class TypedRow
 
         return array_values(array_filter($jsonList, is_string(...)));
     }
+
+    /**
+     * Читает двоичный столбец (BYTEA): драйвер PostgreSQL отдаёт его либо строкой, либо потоком.
+     *
+     * @param string $column Имя столбца
+     * @return string Байты значения
+     * @throws UnexpectedValueException Если значение не двоичное
+     */
+    public function binary(string $column): string
+    {
+        $value = $this->columns[$column] ?? null;
+        if (is_resource($value)) {
+            $value = stream_get_contents($value);
+        }
+        if (!is_string($value)) {
+            throw new UnexpectedValueException(sprintf('Столбец %s ожидался двоичным значением', $column));
+        }
+
+        return $value;
+    }
 }

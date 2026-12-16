@@ -60,10 +60,13 @@ final class DoctrineReplyRepositoryTest extends IntegrationTestCase
      */
     public function testEnqueueIsIdempotentPerUserAndVacancy(): void
     {
-        $firstReplyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо');
-        $secondReplyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Другое письмо');
+        $first = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо');
+        $second = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Другое письмо');
+        $firstReplyId = $first->replyId;
 
-        self::assertSame($firstReplyId, $secondReplyId);
+        self::assertSame($firstReplyId, $second->replyId);
+        self::assertTrue($first->wasCreated);
+        self::assertFalse($second->wasCreated);
         self::assertSame(1, $this->fetchInteger("SELECT COUNT(*) FROM replies WHERE user_id = '" . $this->userId . "'"));
         self::assertSame('Письмо', $this->fetchText("SELECT cover_letter_text FROM replies WHERE id = '" . $firstReplyId . "'"));
     }
@@ -75,7 +78,7 @@ final class DoctrineReplyRepositoryTest extends IntegrationTestCase
      */
     public function testGetToSendJoinsVacancyUrlAndHhResume(): void
     {
-        $replyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо');
+        $replyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо')->replyId;
 
         $reply = $this->replies->getToSend($replyId);
 
@@ -93,7 +96,7 @@ final class DoctrineReplyRepositoryTest extends IntegrationTestCase
      */
     public function testMarkSentStoresNegotiationAndIsNotOverwritten(): void
     {
-        $replyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо');
+        $replyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо')->replyId;
 
         $this->replies->markSent($replyId, 'neg-1', new DateTimeImmutable('2026-12-16T10:00:00+00:00'));
         $this->replies->markSent($replyId, 'neg-2', new DateTimeImmutable('2026-12-16T11:00:00+00:00'));
@@ -109,7 +112,7 @@ final class DoctrineReplyRepositoryTest extends IntegrationTestCase
      */
     public function testMarkStatusAndDelayQueued(): void
     {
-        $replyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо');
+        $replyId = $this->queue->enqueue($this->userId, $this->resumeId, $this->vacancyId, 'Письмо')->replyId;
 
         $this->replies->delayQueuedUntil($this->userId, new DateTimeImmutable('2030-01-01T00:00:00+00:00'));
         self::assertStringStartsWith('2030-01-01', $this->fetchText("SELECT available_at FROM replies WHERE id = '" . $replyId . "'"));

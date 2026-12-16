@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Auth\Application;
 
+use App\Module\Auth\Domain\ConnectionMethod;
 use App\Module\Auth\Domain\HhSessionRepositoryInterface;
 
 /**
@@ -28,8 +29,12 @@ final class HhConnectionStatusQueryHandler
     {
         $session = $this->sessions->findByUserId($query->userId);
 
-        return $session === null
-            ? new HhConnectionStatusResult(false, null, null)
-            : new HhConnectionStatusResult(true, $session->contactType, $session->expiresAt);
+        if ($session === null) {
+            return new HhConnectionStatusResult(false, null, null, null);
+        }
+        $method = $session->connectionMethod();
+
+        // У вручную вставленной сессии контакта нет: условный тип не показываем, чтобы не выдавать его за настоящий.
+        return new HhConnectionStatusResult(true, $method === ConnectionMethod::Code ? $session->contactType : null, $session->expiresAt, $method);
     }
 }

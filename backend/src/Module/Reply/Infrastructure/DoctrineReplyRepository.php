@@ -62,11 +62,11 @@ final class DoctrineReplyRepository implements ReplyRepositoryInterface
      * Помечает отклик отправленным, если он ещё не отправлен.
      *
      * @param string $replyId UUID отклика
-     * @param string $negotiationId Номер переписки на hh.ru
+     * @param string|null $negotiationId Номер переписки на hh.ru; null, если процесс его не сообщил
      * @param DateTimeImmutable $sentAt Момент отправки
      * @return void
      */
-    public function markSent(string $replyId, string $negotiationId, DateTimeImmutable $sentAt): void
+    public function markSent(string $replyId, ?string $negotiationId, DateTimeImmutable $sentAt): void
     {
         $this->connection->executeStatement(
             "UPDATE replies

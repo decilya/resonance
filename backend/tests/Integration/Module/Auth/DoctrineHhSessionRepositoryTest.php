@@ -31,7 +31,7 @@ final class DoctrineHhSessionRepositoryTest extends IntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repository = new DoctrineHhSessionRepository($this->entityManager);
+        $this->repository = new DoctrineHhSessionRepository($this->connection);
     }
 
     /**
@@ -44,7 +44,6 @@ final class DoctrineHhSessionRepositoryTest extends IntegrationTestCase
         $session = $this->createSession(keyVersion: 1);
 
         $this->repository->save($session);
-        $this->entityManager->clear();
         $stored = $this->repository->findAll();
 
         self::assertCount(1, $stored);
@@ -68,7 +67,6 @@ final class DoctrineHhSessionRepositoryTest extends IntegrationTestCase
             "UPDATE hh_sessions SET last_used_at = '2020-01-01 00:00:00+00' WHERE id = :id",
             ['id' => $session->id],
         );
-        $this->entityManager->clear();
 
         $cipher = new SodiumSessionCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), 2);
         $this->repository->save($session->withBlob($cipher->encrypt('new-cookies')));
@@ -92,7 +90,6 @@ final class DoctrineHhSessionRepositoryTest extends IntegrationTestCase
         $newCipher = new SodiumSessionCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), 2);
         $oldCipher = new SodiumSessionCipher($oldKey, 1);
         $this->repository->save($this->createSession(keyVersion: 1, blob: $oldCipher->encrypt('cookies-payload')));
-        $this->entityManager->clear();
 
         $rotation = new RotateEncryptionKeyHandler(
             $newCipher,
@@ -100,7 +97,6 @@ final class DoctrineHhSessionRepositoryTest extends IntegrationTestCase
             new LegacyCiphersProvider(json_encode([1 => $oldKey], JSON_THROW_ON_ERROR)),
         );
         $rotatedCount = $rotation->rotateAll();
-        $this->entityManager->clear();
 
         self::assertSame(1, $rotatedCount);
         $stored = $this->repository->findAll()[0];
@@ -109,13 +105,38 @@ final class DoctrineHhSessionRepositoryTest extends IntegrationTestCase
     }
 
     /**
+     * Поиск по владельцу, срок сессии и удаление: чужие сессии не затрагиваются.
+     *
+     * @return void
+     */
+    public function testFindByUserAndDeleteAreScopedToOwner(): void
+    {
+        $withExpiry = $this->createSession(keyVersion: 1, expiresAt: new \DateTimeImmutable('2027-01-15T00:00:00+00:00'));
+        $other = $this->createSession(keyVersion: 1);
+        $this->repository->save($withExpiry);
+        $this->repository->save($other);
+
+        $found = $this->repository->findByUserId($withExpiry->userId);
+        self::assertNotNull($found);
+        self::assertSame($withExpiry->id, $found->id);
+        self::assertSame('2027-01-15T00:00:00+00:00', $found->expiresAt?->setTimezone(new \DateTimeZone('UTC'))->format(DATE_ATOM));
+        self::assertNull($this->repository->findByUserId('018f0000-0000-7000-8000-0000000000ff'));
+
+        $this->repository->deleteByUserId($withExpiry->userId);
+
+        self::assertNull($this->repository->findByUserId($withExpiry->userId));
+        self::assertNotNull($this->repository->findByUserId($other->userId));
+    }
+
+    /**
      * Собирает сессию нового пользователя с заданным блобом.
      *
      * @param int $keyVersion Версия ключа, если блоб не передан
      * @param EncryptedSessionBlob|null $blob Готовый блоб; по умолчанию шифруется случайным ключом
+     * @param \DateTimeImmutable|null $expiresAt Срок сессии
      * @return HhSession Сессия, готовая к сохранению
      */
-    private function createSession(int $keyVersion, ?EncryptedSessionBlob $blob = null): HhSession
+    private function createSession(int $keyVersion, ?EncryptedSessionBlob $blob = null, ?\DateTimeImmutable $expiresAt = null): HhSession
     {
         $cipher = new SodiumSessionCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), $keyVersion);
 
@@ -125,6 +146,7 @@ final class DoctrineHhSessionRepositoryTest extends IntegrationTestCase
             $blob ?? $cipher->encrypt('cookies-payload'),
             'phone',
             '+79119947871',
+            $expiresAt,
         );
     }
 }

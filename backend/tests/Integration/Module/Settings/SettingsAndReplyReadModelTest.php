@@ -160,7 +160,7 @@ final class SettingsAndReplyReadModelTest extends IntegrationTestCase
         $this->connection->insert('resumes', ['id' => $resumeId, 'user_id' => $userId, 'title' => 'PHP', 'content_json' => '{}']);
         $vacancy = VacancyFactory::create('ui-' . bin2hex(random_bytes(4)));
         (new DoctrineVacancyRepository($this->connection))->insertIfNew($vacancy);
-        $replyId = (new DoctrineReplyQueue($this->connection))->enqueue($userId, $resumeId, $vacancy->id, 'Письмо');
+        $replyId = (new DoctrineReplyQueue($this->connection))->enqueue($userId, $resumeId, $vacancy->id, 'Письмо')->replyId;
         $this->connection->executeStatement(
             'UPDATE replies SET status = :status, sent_at = :sentAt WHERE id = :id',
             ['status' => $status, 'sentAt' => (new DateTimeImmutable())->format('Y-m-d H:i:sP'), 'id' => $replyId],

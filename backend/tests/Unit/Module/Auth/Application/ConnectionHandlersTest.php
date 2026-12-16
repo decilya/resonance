@@ -22,6 +22,7 @@ use App\Module\Auth\Application\StartHhLoginStatus;
 use App\Module\Auth\Application\VerifyHhLoginCommand;
 use App\Module\Auth\Application\VerifyHhLoginHandler;
 use App\Module\Auth\Application\VerifyHhLoginStatus;
+use App\Module\Auth\Domain\ConnectionMethod;
 use App\Module\Auth\Domain\ContactType;
 use App\Module\Auth\Infrastructure\SodiumSessionCipher;
 use DateTimeImmutable;
@@ -242,6 +243,22 @@ final class ConnectionHandlersTest extends TestCase
         self::assertTrue($status->connected);
         self::assertSame('email', $status->contactType);
         self::assertSame('2027-01-15T00:00:00+00:00', $status->expiresAt?->format(DATE_ATOM));
+    }
+
+    /**
+     * Вручную вставленная сессия показывается как «импорт» без выдуманного типа контакта.
+     *
+     * @return void
+     */
+    public function testImportedSessionIsReportedAsImportWithoutContactType(): void
+    {
+        $this->importHandler($this->gateway())->importSession(new ImportHhSessionCommand(self::USER_ID, self::STORAGE_STATE));
+
+        $status = (new HhConnectionStatusQueryHandler($this->sessions))->getStatus(new HhConnectionStatusQuery(self::USER_ID));
+
+        self::assertTrue($status->connected);
+        self::assertNull($status->contactType);
+        self::assertSame(ConnectionMethod::Import, $status->connectionMethod);
     }
 
     /**

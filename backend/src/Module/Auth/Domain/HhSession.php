@@ -12,6 +12,13 @@ namespace App\Module\Auth\Domain;
 final class HhSession
 {
     /**
+     * Значение контакта у сессии, подключённой ручной вставкой данных браузера. Колонка контакта обязательна,
+     * а контакта при импорте нет, поэтому ставится явная пометка. Тип контакта у такой сессии условный
+     * (CHECK базы допускает только phone и email); способ подключения определяется методом connectionMethod().
+     */
+    public const IMPORTED_CONTACT_MARK = 'manual-import';
+
+    /**
      * @param string $id Идентификатор сессии (UUID)
      * @param string $userId Идентификатор владельца (UUID)
      * @param EncryptedSessionBlob $blob Зашифрованные cookies сессии
@@ -38,5 +45,15 @@ final class HhSession
     public function withBlob(EncryptedSessionBlob $reencryptedBlob): self
     {
         return new self($this->id, $this->userId, $reencryptedBlob, $this->contactType, $this->contactValue, $this->expiresAt);
+    }
+
+    /**
+     * Способ, которым подключена сессия: по коду или ручной вставкой.
+     *
+     * @return ConnectionMethod Способ подключения
+     */
+    public function connectionMethod(): ConnectionMethod
+    {
+        return $this->contactValue === self::IMPORTED_CONTACT_MARK ? ConnectionMethod::Import : ConnectionMethod::Code;
     }
 }

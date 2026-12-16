@@ -134,6 +134,26 @@ final class GenerateLetterHandlerTest extends TestCase
     }
 
     /**
+     * Повторная доставка того же задания: отклик для пары «владелец и вакансия» уже есть — второго события нет.
+     *
+     * @return void
+     */
+    public function testRepeatedDeliveryDoesNotWriteSecondEvent(): void
+    {
+        $handler = $this->createHandler(new FakeLlmProvider('ollama', [self::GOOD_LETTER]));
+        $command = $this->command();
+
+        $first = $handler->generateLetter($command);
+        $second = $handler->generateLetter($command);
+
+        self::assertFalse($first->wasAlreadyQueued);
+        self::assertTrue($second->wasAlreadyQueued);
+        self::assertSame($first->replyId, $second->replyId);
+        self::assertCount(1, $this->replyQueue->queuedReplies);
+        self::assertCount(1, $this->outbox->events);
+    }
+
+    /**
      * Собирает обработчик с заданной моделью.
      *
      * @param FakeLlmProvider $model Заготовка модели

@@ -48,6 +48,7 @@ final class StatsQueryHandler
             $this->readModel->countRejectedByRules($query->userId, $todayStart, $todayEnd),
             $this->readModel->countRejectedByModel($query->userId, $todayStart, $todayEnd),
             $this->readModel->countInvitations($query->userId, $todayStart, $todayEnd),
+            $sentInWindow,
             max(0, $this->dailyReplyLimit - $sentInWindow),
             $totalSent,
             $totalInvitations,

@@ -106,15 +106,20 @@ final class RedisPendingLoginStore implements PendingLoginStoreInterface
     }
 
     /**
-     * Декодирует base64; испорченная строка даёт пустую, и блоб отвергнет её при создании.
+     * Декодирует base64 строго.
      *
      * @param string $encoded Строка в base64
-     * @return string Исходные байты либо пустая строка
+     * @return string Исходные байты
+     * @throws \InvalidArgumentException Если строка не base64
      */
     private function decodeBase64(string $encoded): string
     {
         $binaryValue = base64_decode($encoded, true);
 
-        return $binaryValue === false ? '' : $binaryValue;
+        if ($binaryValue === false) {
+            throw new \InvalidArgumentException('Запись начатого входа содержит не base64');
+        }
+
+        return $binaryValue;
     }
 }

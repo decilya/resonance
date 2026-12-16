@@ -80,11 +80,14 @@ final class GenerateLetterHandler
                     ? $validation->text
                     : $validation->text . "\n\n" . trim($settings->contacts);
 
+                $queuedReply = $this->saveReplyWithEvent($command, $finalLetter);
+
                 return new GenerateLetterResult(
-                    $this->saveReplyWithEvent($command, $finalLetter),
+                    $queuedReply->replyId,
                     $finalLetter,
                     $attempt,
                     $response->providerName,
+                    !$queuedReply->wasCreated,
                 );
             }
             $remarks = $validation->violations;
@@ -94,27 +97,29 @@ final class GenerateLetterHandler
     }
 
     /**
-     * Ставит отклик в очередь и пишет событие одной транзакцией.
+     * Ставит отклик в очередь и пишет событие одной транзакцией. Если отклик для пары «владелец и вакансия»
+     * уже был (повторная доставка), событие не пишется: оно уже записано вместе с первым откликом.
      *
      * @param GenerateLetterCommand $command Исходное задание
      * @param string $finalLetter Итоговый текст письма
-     * @return string UUID созданного отклика
+     * @return QueuedReply Отклик и признак «создан сейчас»
      */
-    private function saveReplyWithEvent(GenerateLetterCommand $command, string $finalLetter): string
+    private function saveReplyWithEvent(GenerateLetterCommand $command, string $finalLetter): QueuedReply
     {
-        $replyId = '';
-        $this->transactions->run(function () use ($command, $finalLetter, &$replyId): void {
-            $replyId = $this->replyQueue->enqueue($command->userId, $command->resumeId, $command->vacancy->id, $finalLetter);
-            $this->outbox->record(new OutboxEvent(
-                'reply',
-                $replyId,
-                'letter.generated',
-                'letter.generated',
-                $replyId,
-                ['replyId' => $replyId, 'vacancyId' => $command->vacancy->id, 'userId' => $command->userId],
-            ));
-        });
+        return $this->transactions->run(function () use ($command, $finalLetter): QueuedReply {
+            $queuedReply = $this->replyQueue->enqueue($command->userId, $command->resumeId, $command->vacancy->id, $finalLetter);
+            if ($queuedReply->wasCreated) {
+                $this->outbox->record(new OutboxEvent(
+                    'reply',
+                    $queuedReply->replyId,
+                    'letter.generated',
+                    'letter.generated',
+                    $queuedReply->replyId,
+                    ['replyId' => $queuedReply->replyId, 'vacancyId' => $command->vacancy->id, 'userId' => $command->userId],
+                ));
+            }
 
-        return $replyId;
+            return $queuedReply;
+        });
     }
 }

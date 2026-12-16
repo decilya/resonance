@@ -10,6 +10,7 @@ use App\Module\Message\Domain\MessageRepositoryInterface;
 use App\Module\Message\Domain\MessageSender;
 use App\Module\Message\Domain\MessageType;
 use App\Module\Reply\Application\HhSessionStateProviderInterface;
+use App\Module\Reply\Application\HhSessionUnavailableException;
 use App\Module\Reply\Domain\ReplyStatus;
 use App\Shared\Domain\OperatorNotifierInterface;
 use App\Shared\Domain\OutboxEvent;
@@ -69,10 +70,14 @@ final class PollMessagesHandler
 
         foreach ($this->trackedReplies->findRepliesToPoll() as $reply) {
             ++$checkedReplies;
-            $fetchResult = $this->negotiations->fetchMessages(
-                $this->sessionState->storageStateFor($reply->userId),
-                $reply->hhNegotiationId,
-            );
+            try {
+                $storageState = $this->sessionState->storageStateFor($reply->userId);
+            } catch (HhSessionUnavailableException) {
+                // Без данных входа опрашивать нечем: просим владельца подключиться и ждём.
+                $this->pauseAndNotify('hh.ru не подключён или ключ шифрования утерян: подключите hh.ru заново');
+                break;
+            }
+            $fetchResult = $this->negotiations->fetchMessages($storageState, $reply->hhNegotiationId);
 
             if ($fetchResult->status === NegotiationFetchStatus::AuthExpired || $fetchResult->status === NegotiationFetchStatus::Captcha) {
                 // Без входа опрашивать остальных бессмысленно: ставим отправку на паузу и ждём переподключения.
@@ -118,11 +123,9 @@ final class PollMessagesHandler
             $negotiationMessage->receivedAt,
         );
 
-        $isNew = false;
-        $this->transactions->run(function () use ($message, $reply, &$isNew): void {
-            $isNew = $this->messages->insertIfNew($message);
-            if (!$isNew) {
-                return;
+        $isNew = $this->transactions->run(function () use ($message, $reply): bool {
+            if (!$this->messages->insertIfNew($message)) {
+                return false;
             }
             $this->outbox->record(new OutboxEvent(
                 'message',
@@ -133,6 +136,8 @@ final class PollMessagesHandler
                 ['messageId' => $message->id, 'replyId' => $reply->replyId, 'type' => $message->type->value],
             ));
             $this->statusUpdater->moveTo($reply->replyId, $this->replyStatusAfter($message->type));
+
+            return true;
         });
 
         if ($isNew) {
@@ -174,6 +179,17 @@ final class PollMessagesHandler
             ? 'Данные входа в hh.ru устарели: откройте страницу подключения и введите новый код'
             : 'hh.ru показал проверку на робота при чтении переписки';
 
+        $this->pauseAndNotify($ownerMessage);
+    }
+
+    /**
+     * Ставит отправку на паузу и сообщает владельцу причину.
+     *
+     * @param string $ownerMessage Сообщение владельцу и причина паузы
+     * @return void
+     */
+    private function pauseAndNotify(string $ownerMessage): void
+    {
         $this->sendingPause->pause($ownerMessage);
         $this->operatorNotifier->notify($ownerMessage);
     }

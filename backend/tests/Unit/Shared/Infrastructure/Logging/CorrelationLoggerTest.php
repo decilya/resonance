@@ -104,6 +104,37 @@ final class CorrelationLoggerTest extends TestCase
     }
 
     /**
+     * Маска узкая: codeWord и statusCode нужны при разборе и не скрываются, а accessToken и dbPassword скрываются.
+     *
+     * @return void
+     */
+    public function testMaskIsNarrow(): void
+    {
+        $this->logger->info('Проверка', ['codeWord' => 'Радуга', 'statusCode' => 429, 'accessToken' => 'abc', 'dbPassword' => 'pw']);
+
+        $entry = $this->readSingleEntry();
+        self::assertSame(['codeWord' => 'Радуга', 'statusCode' => 429, 'accessToken' => '***', 'dbPassword' => '***'], $entry['context']);
+    }
+
+    /**
+     * Токен в тексте исключения (адрес Telegram, Bearer, параметр адреса, пароль в адресе) вычищается.
+     *
+     * @return void
+     */
+    public function testSecretsInExceptionMessageAreScrubbed(): void
+    {
+        $failure = new RuntimeException('POST https://api.telegram.org/bot123456:SECRET-token_1/sendMessage failed; Authorization: Bearer abc.def; https://u:p4ss@host/x?api_key=KEY123&a=1');
+
+        $this->logger->error('Сбой', ['exception' => $failure]);
+
+        $rawLine = (string) file_get_contents($this->logFile);
+        foreach (['SECRET-token_1', 'abc.def', 'p4ss', 'KEY123'] as $secret) {
+            self::assertStringNotContainsString($secret, $rawLine);
+        }
+        self::assertStringContainsString('/bot***/sendMessage', $rawLine);
+    }
+
+    /**
      * Читает единственную запись журнала как массив.
      *
      * @return array{time: string, level: string, correlationId: string, message: string, context: array<array-key, mixed>} Разобранная JSON-запись

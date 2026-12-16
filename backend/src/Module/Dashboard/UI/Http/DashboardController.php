@@ -49,6 +49,7 @@ final class DashboardController
             'rejectedByRulesToday' => $stats->rejectedByRulesToday,
             'rejectedByModelToday' => $stats->rejectedByModelToday,
             'invitationsToday' => $stats->invitationsToday,
+            'sentLast24Hours' => $stats->sentLast24Hours,
             'remainingToLimit' => $stats->remainingToLimit,
             'totalSent' => $stats->totalSent,
             'totalInvitations' => $stats->totalInvitations,

@@ -17,7 +17,7 @@ interface ReplyQueueInterface
      * @param string $resumeId UUID резюме
      * @param string $vacancyId UUID вакансии
      * @param string $letterText Итоговый текст письма с контактами
-     * @return string UUID созданного отклика
+     * @return QueuedReply Номер отклика и признак «создан сейчас» (повторная постановка той же пары не создаёт второй)
      */
-    public function enqueue(string $userId, string $resumeId, string $vacancyId, string $letterText): string;
+    public function enqueue(string $userId, string $resumeId, string $vacancyId, string $letterText): QueuedReply;
 }

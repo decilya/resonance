@@ -16,4 +16,14 @@ interface VacancyEvaluationRepositoryInterface
      * @return bool true, если оценка новая и сохранена; false, если уже была (повторная обработка)
      */
     public function insertIfNew(VacancyEvaluation $evaluation): bool;
+
+    /**
+     * Ищет сохранённую оценку пары «вакансия и пользователь».
+     * Нужна обработчику, чтобы при повторной доставке не гонять дорогую модель заново.
+     *
+     * @param string $vacancyId UUID вакансии
+     * @param string $userId UUID пользователя
+     * @return VacancyEvaluation|null Оценка либо null, если пара ещё не оценивалась (осмысленное «нет»)
+     */
+    public function find(string $vacancyId, string $userId): ?VacancyEvaluation;
 }

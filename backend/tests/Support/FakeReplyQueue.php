@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Module\Letter\Application\QueuedReply;
 use App\Module\Letter\Application\ReplyQueueInterface;
 
 /**
@@ -21,12 +22,17 @@ final class FakeReplyQueue implements ReplyQueueInterface
      * @param string $resumeId UUID резюме
      * @param string $vacancyId UUID вакансии
      * @param string $letterText Итоговый текст письма
-     * @return string Номер отклика
+     * @return QueuedReply Номер отклика; повторная пара «владелец и вакансия» — тот же отклик без признака «создан»
      */
-    public function enqueue(string $userId, string $resumeId, string $vacancyId, string $letterText): string
+    public function enqueue(string $userId, string $resumeId, string $vacancyId, string $letterText): QueuedReply
     {
+        foreach ($this->queuedReplies as $index => $queuedReply) {
+            if ($queuedReply['userId'] === $userId && $queuedReply['vacancyId'] === $vacancyId) {
+                return new QueuedReply('reply-' . ($index + 1), false);
+            }
+        }
         $this->queuedReplies[] = ['userId' => $userId, 'resumeId' => $resumeId, 'vacancyId' => $vacancyId, 'letterText' => $letterText];
 
-        return 'reply-' . count($this->queuedReplies);
+        return new QueuedReply('reply-' . count($this->queuedReplies), true);
     }
 }

@@ -80,6 +80,7 @@ final class AgentController
                 'stale' => $heartbeat->stale,
             ], $status->heartbeats),
             'outboxBacklog' => $status->outboxBacklog,
+            'parkedOutboxEvents' => $status->parkedOutboxEvents,
             'sendingPaused' => $status->sendingPaused,
             'sendingPauseReason' => $status->sendingPauseReason,
             'alerts' => $status->alerts,

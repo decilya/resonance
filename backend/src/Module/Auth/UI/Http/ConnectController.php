@@ -108,6 +108,7 @@ final class ConnectController
         return new JsonResponse([
             'connected' => $connection->connected,
             'contactType' => $connection->contactType,
+            'connectionMethod' => $connection->connectionMethod?->value,
             'expiresAt' => $connection->expiresAt?->format(DateTimeInterface::ATOM),
         ]);
     }

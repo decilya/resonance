@@ -76,7 +76,7 @@ final class OllamaLlmProvider implements LlmProviderInterface
             }
             $answer = $response->toArray();
         } catch (TransportException | JsonException $failure) {
-            throw new LlmUnavailableException('Ollama недоступна: ' . $failure->getMessage(), 0, $failure);
+            throw new LlmUnavailableException('Ollama недоступна', 0, $failure);
         }
 
         $message = $answer['message'] ?? null;

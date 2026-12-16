@@ -91,11 +91,9 @@ final class ParseSearchHandler
      */
     private function saveWithEvent(Vacancy $vacancy): bool
     {
-        $wasInserted = false;
-        $this->transactions->run(function () use ($vacancy, &$wasInserted): void {
-            $wasInserted = $this->vacancies->insertIfNew($vacancy);
-            if (!$wasInserted) {
-                return;
+        return $this->transactions->run(function () use ($vacancy): bool {
+            if (!$this->vacancies->insertIfNew($vacancy)) {
+                return false;
             }
             $this->outbox->record(new OutboxEvent(
                 'vacancy',
@@ -105,8 +103,9 @@ final class ParseSearchHandler
                 $vacancy->hhVacancyId,
                 ['vacancyId' => $vacancy->id, 'hhVacancyId' => $vacancy->hhVacancyId],
             ));
+
+            return true;
         });
 
-        return $wasInserted;
     }
 }

@@ -31,4 +31,16 @@ final class InMemoryVacancyEvaluationRepository implements VacancyEvaluationRepo
 
         return true;
     }
+
+    /**
+     * Ищет оценку пары.
+     *
+     * @param string $vacancyId Вакансия
+     * @param string $userId Пользователь
+     * @return VacancyEvaluation|null Оценка либо null
+     */
+    public function find(string $vacancyId, string $userId): ?VacancyEvaluation
+    {
+        return $this->evaluations[$vacancyId . ':' . $userId] ?? null;
+    }
 }

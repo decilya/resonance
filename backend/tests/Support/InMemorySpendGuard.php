@@ -4,41 +4,68 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Module\Letter\Application\BudgetReservation;
 use App\Module\Letter\Application\MonthlySpendGuardInterface;
 
 /**
- * Ограничитель расходов для тестов: бюджет задаётся числом токенов.
+ * Ограничитель расходов для тестов: бюджет задаётся числом токенов, каждый резерв стоит одну «единицу».
  */
 final class InMemorySpendGuard implements MonthlySpendGuardInterface
 {
-    public int $spentTokens = 0;
+    /** Сколько единиц бюджета потрачено или зарезервировано. */
+    public int $spent = 0;
+
+    /** Сколько резервов возвращено без вызова. */
+    public int $releasedCount = 0;
+
+    /** Токены, которыми закрыт последний вызов. */
+    public int $lastSettledTokens = 0;
 
     /**
-     * @param int $tokenBudget Сколько токенов можно потратить на платных источниках
+     * @param int $budget Сколько единиц бюджета доступно
      */
-    public function __construct(private readonly int $tokenBudget)
+    public function __construct(private readonly int $budget)
     {
     }
 
     /**
-     * Можно ли обращаться к платным источникам.
-     *
-     * @return bool true, пока бюджет не исчерпан
-     */
-    public function allowsPaidCall(): bool
-    {
-        return $this->spentTokens < $this->tokenBudget;
-    }
-
-    /**
-     * Записывает потраченные токены.
+     * Резервирует единицу бюджета, пока он не исчерпан.
      *
      * @param string $providerName Источник
+     * @return BudgetReservation Резерв либо отказ
+     */
+    public function reserve(string $providerName): BudgetReservation
+    {
+        if ($this->spent >= $this->budget) {
+            return new BudgetReservation(false, 0);
+        }
+        ++$this->spent;
+
+        return new BudgetReservation(true, 1);
+    }
+
+    /**
+     * Запоминает фактический расход.
+     *
+     * @param string $providerName Источник
+     * @param BudgetReservation $reservation Резерв
      * @param int $tokensUsed Токены
      * @return void
      */
-    public function recordSpend(string $providerName, int $tokensUsed): void
+    public function settle(string $providerName, BudgetReservation $reservation, int $tokensUsed): void
     {
-        $this->spentTokens += $tokensUsed;
+        $this->lastSettledTokens = $tokensUsed;
+    }
+
+    /**
+     * Возвращает резерв.
+     *
+     * @param BudgetReservation $reservation Резерв
+     * @return void
+     */
+    public function release(BudgetReservation $reservation): void
+    {
+        --$this->spent;
+        ++$this->releasedCount;
     }
 }

@@ -48,7 +48,7 @@ final class FallbackLlmProviderTest extends TestCase
 
         self::assertSame('локальное письмо', $response->text);
         self::assertSame([], $paid->receivedRequests);
-        self::assertSame(0, $this->spendGuard->spentTokens);
+        self::assertSame(0, $this->spendGuard->spent);
         self::assertSame(1, $this->breaker->successes['ollama']);
     }
 
@@ -66,7 +66,7 @@ final class FallbackLlmProviderTest extends TestCase
 
         self::assertSame('платное письмо', $response->text);
         self::assertSame('deepseek', $response->providerName);
-        self::assertSame(100, $this->spendGuard->spentTokens);
+        self::assertSame(100, $this->spendGuard->lastSettledTokens);
         self::assertSame(1, $this->breaker->failures['ollama']);
     }
 
@@ -96,7 +96,7 @@ final class FallbackLlmProviderTest extends TestCase
     {
         $local = new FakeLlmProvider('ollama', ['x'], available: false);
         $paid = new FakeLlmProvider('deepseek', ['платное']);
-        $this->spendGuard->spentTokens = 1000;
+        $this->spendGuard->spent = 1000;
 
         try {
             $this->createFallback($local, [$paid])->complete($this->request());
@@ -104,6 +104,26 @@ final class FallbackLlmProviderTest extends TestCase
         } catch (LlmSpendLimitReachedException) {
             self::assertSame([], $paid->receivedRequests);
         }
+    }
+
+    /**
+     * Платный источник не ответил: резерв бюджета возвращается, расход не записывается.
+     *
+     * @return void
+     */
+    public function testFailedPaidCallReleasesReservation(): void
+    {
+        $local = new FakeLlmProvider('ollama', ['x'], available: false);
+        $paid = new FakeLlmProvider('deepseek', ['x'], available: false);
+
+        try {
+            $this->createFallback($local, [$paid])->complete($this->request());
+        } catch (LlmUnavailableException) {
+            // Ожидаемо: недоступны все источники.
+        }
+
+        self::assertSame(1, $this->spendGuard->releasedCount);
+        self::assertSame(0, $this->spendGuard->spent);
     }
 
     /**

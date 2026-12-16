@@ -12,6 +12,7 @@ use App\Module\Message\Domain\MessageClassifier;
 use App\Module\Message\Domain\MessageSender;
 use App\Module\Message\Domain\MessageType;
 use App\Module\Reply\Application\HhSessionStateProviderInterface;
+use App\Module\Reply\Application\HhSessionUnavailableException;
 use App\Module\Reply\Domain\ReplyStatus;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
@@ -223,6 +224,27 @@ final class PollMessagesHandlerTest extends TestCase
     }
 
     /**
+     * Нет данных входа: опрос останавливается, отправка на паузе, владелец уведомлён, hh.ru не тревожим.
+     *
+     * @return void
+     */
+    public function testMissingHhSessionPausesAndStops(): void
+    {
+        $replies = new FakeConversationReplies([
+            new TrackedReply('reply-1', 'user-1', 'neg-1', 'https://hh.ru/vacancy/1'),
+            new TrackedReply('reply-2', 'user-1', 'neg-2', 'https://hh.ru/vacancy/2'),
+        ]);
+        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Какой у вас опыт?')]));
+
+        $result = $this->createHandler($replies, sessionUnavailable: true)->pollMessages();
+
+        self::assertSame(1, $result->checkedReplies);
+        self::assertSame(0, $result->newMessages);
+        self::assertTrue($this->pause->isPaused());
+        self::assertCount(1, $this->notifier->notifications);
+    }
+
+    /**
      * Собирает отклики под наблюдением: один отклик.
      *
      * @return FakeConversationReplies Заготовка
@@ -249,20 +271,29 @@ final class PollMessagesHandlerTest extends TestCase
      *
      * @param FakeConversationReplies $replies Отклики под наблюдением
      * @param FakeAiMessageClassifier|null $aiClassifier Классификатор моделью; по умолчанию с ответом «вопрос»
+     * @param bool $sessionUnavailable true — данных входа владельца «нет»
      * @return PollMessagesHandler Обработчик
      */
-    private function createHandler(FakeConversationReplies $replies, ?FakeAiMessageClassifier $aiClassifier = null): PollMessagesHandler
+    private function createHandler(FakeConversationReplies $replies, ?FakeAiMessageClassifier $aiClassifier = null, bool $sessionUnavailable = false): PollMessagesHandler
     {
-        $sessionState = new class implements HhSessionStateProviderInterface {
+        $sessionState = new class ($sessionUnavailable) implements HhSessionStateProviderInterface {
             /**
-             * Условное состояние браузера.
+             * @param bool $unavailable true — данных входа «нет»
+             */
+            public function __construct(private readonly bool $unavailable)
+            {
+            }
+
+            /**
+             * Условное состояние браузера либо «данных входа нет».
              *
              * @param string $userId Владелец
              * @return string JSON
+             * @throws HhSessionUnavailableException Если данных входа «нет»
              */
             public function storageStateFor(string $userId): string
             {
-                return '{"cookies":[]}';
+                return $this->unavailable ? throw new HhSessionUnavailableException('нет') : '{"cookies":[]}';
             }
         };
 

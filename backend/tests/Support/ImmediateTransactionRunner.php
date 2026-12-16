@@ -14,11 +14,12 @@ final class ImmediateTransactionRunner implements TransactionRunnerInterface
     /**
      * Выполняет работу сразу.
      *
-     * @param callable(): void $work Работа внутри «транзакции»
-     * @return void
+     * @template TResult
+     * @param callable(): TResult $work Работа внутри «транзакции»
+     * @return TResult Результат работы
      */
-    public function run(callable $work): void
+    public function run(callable $work): mixed
     {
-        $work();
+        return $work();
     }
 }

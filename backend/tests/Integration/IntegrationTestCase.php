@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Uuid;
@@ -19,8 +18,6 @@ use Symfony\Component\Uid\Uuid;
  */
 abstract class IntegrationTestCase extends KernelTestCase
 {
-    protected EntityManagerInterface $entityManager;
-
     protected Connection $connection;
 
     /**
@@ -33,11 +30,10 @@ abstract class IntegrationTestCase extends KernelTestCase
         self::bootKernel();
         $doctrine = self::getContainer()->get('doctrine');
         self::assertInstanceOf(ManagerRegistry::class, $doctrine);
-        $entityManager = $doctrine->getManager();
-        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $connection = $doctrine->getConnection();
+        self::assertInstanceOf(Connection::class, $connection);
 
-        $this->entityManager = $entityManager;
-        $this->connection = $entityManager->getConnection();
+        $this->connection = $connection;
         $this->connection->beginTransaction();
     }
 
@@ -48,7 +44,6 @@ abstract class IntegrationTestCase extends KernelTestCase
      */
     protected function tearDown(): void
     {
-        $this->entityManager->clear();
         if ($this->connection->isTransactionActive()) {
             $this->connection->rollBack();
         }

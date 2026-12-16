@@ -8,21 +8,26 @@ use App\Module\Auth\Domain\EncryptedSessionBlob;
 use App\Module\Auth\Domain\HhSession;
 use App\Module\Auth\Domain\HhSessionNotFoundException;
 use App\Module\Auth\Domain\HhSessionRepositoryInterface;
-use App\Module\Auth\Infrastructure\Persistence\Entity\HhSessionRecord;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Shared\Infrastructure\Persistence\TypedRow;
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 
 /**
- * Хранилище сессий hh.ru поверх Doctrine.
+ * Хранилище сессий hh.ru на PostgreSQL через DBAL — тот же стиль, что у остальных модулей (ADR-007).
  *
- * Превращает записи БД в доменные объекты и обратно, чтобы Domain
- * не зависел от ORM.
+ * Превращает строки БД в доменные объекты и обратно, чтобы Domain не зависел от хранилища.
+ * Время последнего использования при обновлении не трогается: ротация ключа не означает использование сессии.
  */
 final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
 {
+    /** Столбцы сессии, которые читает репозиторий. */
+    private const COLUMNS = 'id, user_id, encrypted_cookies, nonce, key_version, contact_type, contact_value, expires_at';
+
     /**
-     * @param EntityManagerInterface $entityManager Менеджер сущностей Doctrine
+     * @param Connection $connection Подключение к базе
      */
-    public function __construct(private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly Connection $connection)
     {
     }
 
@@ -33,10 +38,9 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      */
     public function findAll(): array
     {
-        return array_map(
-            $this->toDomain(...),
-            $this->entityManager->getRepository(HhSessionRecord::class)->findAll(),
-        );
+        $rows = $this->connection->fetchAllAssociative('SELECT ' . self::COLUMNS . ' FROM hh_sessions ORDER BY last_used_at, id');
+
+        return array_map(fn (array $row): HhSession => $this->toDomain(new TypedRow($row)), $rows);
     }
 
     /**
@@ -60,9 +64,12 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      */
     public function findByUserId(string $userId): ?HhSession
     {
-        $record = $this->entityManager->getRepository(HhSessionRecord::class)->findOneBy(['userId' => $userId], ['lastUsedAt' => 'DESC']);
+        $row = $this->connection->fetchAssociative(
+            'SELECT ' . self::COLUMNS . ' FROM hh_sessions WHERE user_id = :userId ORDER BY last_used_at DESC, id LIMIT 1',
+            ['userId' => $userId],
+        );
 
-        return $record === null ? null : $this->toDomain($record);
+        return $row === false ? null : $this->toDomain(new TypedRow($row));
     }
 
     /**
@@ -73,55 +80,58 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      */
     public function deleteByUserId(string $userId): void
     {
-        $this->entityManager->createQuery('DELETE FROM ' . HhSessionRecord::class . ' record WHERE record.userId = :userId')
-            ->setParameter('userId', $userId)
-            ->execute();
-        // Загруженные ранее записи этого владельца больше не соответствуют базе.
-        $this->entityManager->clear();
+        $this->connection->executeStatement('DELETE FROM hh_sessions WHERE user_id = :userId', ['userId' => $userId]);
     }
 
     /**
-     * Создаёт запись сессии или обновляет существующую по id.
+     * Создаёт сессию или обновляет существующую по id.
      *
      * @param HhSession $session Сессия для сохранения
      * @return void
      */
     public function save(HhSession $session): void
     {
-        $record = $this->entityManager->find(HhSessionRecord::class, $session->id);
-        if ($record === null) {
-            // Новая сессия: lastUsedAt выставляется конструктором записи.
-            // У существующей его не трогаем — ротация ключа не означает использование сессии.
-            $record = new HhSessionRecord();
-            $record->id = $session->id;
-            $record->userId = $session->userId;
-        }
-        $record->encryptedCookies = $session->blob->ciphertext;
-        $record->nonce = $session->blob->nonce;
-        $record->keyVersion = $session->blob->keyVersion;
-        $record->contactType = $session->contactType;
-        $record->contactValue = $session->contactValue;
-        $record->expiresAt = $session->expiresAt;
-
-        $this->entityManager->persist($record);
-        $this->entityManager->flush();
+        $this->connection->executeStatement(
+            'INSERT INTO hh_sessions (id, user_id, encrypted_cookies, nonce, key_version, contact_type, contact_value, expires_at)
+             VALUES (:id, :userId, :ciphertext, :nonce, :keyVersion, :contactType, :contactValue, :expiresAt)
+             ON CONFLICT (id) DO UPDATE SET
+                 encrypted_cookies = EXCLUDED.encrypted_cookies,
+                 nonce = EXCLUDED.nonce,
+                 key_version = EXCLUDED.key_version,
+                 contact_type = EXCLUDED.contact_type,
+                 contact_value = EXCLUDED.contact_value,
+                 expires_at = EXCLUDED.expires_at',
+            [
+                'id' => $session->id,
+                'userId' => $session->userId,
+                'ciphertext' => $session->blob->ciphertext,
+                'nonce' => $session->blob->nonce,
+                'keyVersion' => $session->blob->keyVersion,
+                'contactType' => $session->contactType,
+                'contactValue' => $session->contactValue,
+                'expiresAt' => $session->expiresAt?->format('Y-m-d H:i:sP'),
+            ],
+            ['ciphertext' => ParameterType::LARGE_OBJECT, 'nonce' => ParameterType::LARGE_OBJECT],
+        );
     }
 
     /**
-     * Превращает запись БД в доменную сессию.
+     * Превращает строку БД в доменную сессию.
      *
-     * @param HhSessionRecord $record Запись таблицы hh_sessions
+     * @param TypedRow $row Строка таблицы hh_sessions
      * @return HhSession Доменная сессия
      */
-    private function toDomain(HhSessionRecord $record): HhSession
+    private function toDomain(TypedRow $row): HhSession
     {
+        $expiresAt = $row->nullableString('expires_at');
+
         return new HhSession(
-            $record->id,
-            $record->userId,
-            new EncryptedSessionBlob($record->encryptedCookies, $record->nonce, $record->keyVersion),
-            $record->contactType,
-            $record->contactValue,
-            $record->expiresAt,
+            $row->string('id'),
+            $row->string('user_id'),
+            new EncryptedSessionBlob($row->binary('encrypted_cookies'), $row->binary('nonce'), $row->int('key_version')),
+            $row->string('contact_type'),
+            $row->string('contact_value'),
+            $expiresAt === null ? null : new DateTimeImmutable($expiresAt),
         );
     }
 }

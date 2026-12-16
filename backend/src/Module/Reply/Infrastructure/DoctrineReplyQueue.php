@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Reply\Infrastructure;
 
+use App\Module\Letter\Application\QueuedReply;
 use App\Module\Letter\Application\ReplyQueueInterface;
 use App\Shared\Infrastructure\Persistence\TypedRow;
 use Doctrine\DBAL\Connection;
@@ -31,9 +32,9 @@ final class DoctrineReplyQueue implements ReplyQueueInterface
      * @param string $resumeId UUID резюме
      * @param string $vacancyId UUID вакансии
      * @param string $letterText Итоговый текст письма
-     * @return string UUID отклика
+     * @return QueuedReply Номер отклика и признак «создан сейчас»
      */
-    public function enqueue(string $userId, string $resumeId, string $vacancyId, string $letterText): string
+    public function enqueue(string $userId, string $resumeId, string $vacancyId, string $letterText): QueuedReply
     {
         $inserted = $this->connection->fetchAssociative(
             'INSERT INTO replies (id, user_id, resume_id, vacancy_id, cover_letter_text)
@@ -43,7 +44,7 @@ final class DoctrineReplyQueue implements ReplyQueueInterface
             ['id' => Uuid::v7()->toRfc4122(), 'userId' => $userId, 'resumeId' => $resumeId, 'vacancyId' => $vacancyId, 'letterText' => $letterText],
         );
         if ($inserted !== false) {
-            return (new TypedRow($inserted))->string('id');
+            return new QueuedReply((new TypedRow($inserted))->string('id'), true);
         }
 
         // Пара уже была (повторная доставка): отдаём существующий отклик.
@@ -52,6 +53,6 @@ final class DoctrineReplyQueue implements ReplyQueueInterface
             ['userId' => $userId, 'vacancyId' => $vacancyId],
         );
 
-        return (new TypedRow($existing === false ? [] : $existing))->string('id');
+        return new QueuedReply((new TypedRow($existing === false ? [] : $existing))->string('id'), false);
     }
 }

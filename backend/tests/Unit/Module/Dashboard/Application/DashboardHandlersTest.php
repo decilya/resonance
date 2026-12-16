@@ -59,6 +59,7 @@ final class DashboardHandlersTest extends TestCase
         self::assertSame(40, $stats->rejectedByRulesToday);
         self::assertSame(7, $stats->rejectedByModelToday);
         self::assertSame(2, $stats->invitationsToday);
+        self::assertSame(150, $stats->sentLast24Hours);
         self::assertSame(50, $stats->remainingToLimit);
         self::assertSame(80, $stats->totalSent);
         self::assertSame(12, $stats->totalInvitations);

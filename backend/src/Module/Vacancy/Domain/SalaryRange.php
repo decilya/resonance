@@ -45,10 +45,19 @@ final class SalaryRange
         if ($minimum === null) {
             return true;
         }
-        // Если указана только верхняя граница, сравниваем с ней (TZ 6.1).
-        $effectiveSalary = $this->from ?? $this->to;
+        $effectiveSalary = $this->effectiveAmount();
 
         return $effectiveSalary !== null && $effectiveSalary >= $minimum;
+    }
+
+    /**
+     * Сумма для сравнения с порогом: нижняя граница, а если указана только верхняя — она (TZ 6.1).
+     *
+     * @return int|null Сумма; null, если зарплата не указана
+     */
+    public function effectiveAmount(): ?int
+    {
+        return $this->from ?? $this->to;
     }
 
     /**

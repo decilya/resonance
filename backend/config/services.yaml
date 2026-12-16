@@ -1,6 +1,8 @@
 parameters:
     # Суточный предел откликов за скользящие 24 часа: один источник для окна и сводки.
     app.daily_reply_limit: 200
+    # Мягкий предел: на нём владельцу приходит уведомление «осталось N откликов».
+    app.soft_daily_reply_limit: 180
     app.hh_encryption_key: '%env(HH_ENCRYPTION_KEY)%'
     app.hh_encryption_key_version: '%env(int:HH_ENCRYPTION_KEY_VERSION)%'
     app.hh_legacy_keys_json: '%env(HH_ENCRYPTION_LEGACY_KEYS_JSON)%'
@@ -125,7 +127,8 @@ services:
     App\Module\Letter\Infrastructure\Llm\RedisMonthlySpendGuard:
         arguments:
             $monthlyLimitRubles: '%env(int:LLM_FALLBACK_MONTHLY_LIMIT_RUB)%'
-            $kopecksPerThousandTokens: 20
+            # Цена тысячи токенов по платным источникам, копеек; у нового источника цену нужно добавить здесь.
+            $kopecksPerThousandTokens: {deepseek: 20}
 
     App\Module\Letter\Application\MonthlySpendGuardInterface:
         alias: App\Module\Letter\Infrastructure\Llm\RedisMonthlySpendGuard
@@ -145,6 +148,13 @@ services:
         alias: App\Shared\Infrastructure\Redis\RedisSendingPause
 
     App\Module\Reply\Domain\PacingStrategy: ~
+
+    App\Shared\Domain\RetrySchedule: ~
+
+    App\Module\Reply\Application\SendReplyHandler:
+        arguments:
+            $softDailyLimit: '%app.soft_daily_reply_limit%'
+            $hardDailyLimit: '%app.daily_reply_limit%'
 
     App\Module\Reply\Domain\ReplyRepositoryInterface:
         alias: App\Module\Reply\Infrastructure\DoctrineReplyRepository

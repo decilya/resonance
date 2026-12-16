@@ -94,7 +94,7 @@ final class OllamaAiVacancyFilter implements AiVacancyFilterInterface
             }
             $answer = $response->toArray();
         } catch (TransportException | JsonException $failure) {
-            throw new AiFilterUnavailableException('Ollama недоступна: ' . $failure->getMessage(), 0, $failure);
+            throw new AiFilterUnavailableException('Ollama недоступна', 0, $failure);
         }
 
         $message = $answer['message'] ?? null;

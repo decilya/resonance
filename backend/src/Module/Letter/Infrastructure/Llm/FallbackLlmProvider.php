@@ -79,17 +79,22 @@ final class FallbackLlmProvider implements LlmProviderInterface
             if (!$this->circuitBreaker->allows($paidProvider->name())) {
                 continue;
             }
-            if (!$this->spendGuard->allowsPaidCall()) {
+            // Резерв занимается до вызова одной неделимой операцией: два параллельных письма не проскочат предел вместе.
+            $reservation = $this->spendGuard->reserve($paidProvider->name());
+            if (!$reservation->granted) {
                 $skippedByBudget = true;
                 continue;
             }
-            $paidResponse = $this->tryProvider($paidProvider, $request);
-            if ($paidResponse !== null) {
-                $this->spendGuard->recordSpend($paidProvider->name(), $paidResponse->tokensUsed);
-                $this->logger->warning('Письмо написано запасным источником', ['provider' => $paidProvider->name()]);
 
-                return $paidResponse;
+            $paidResponse = $this->tryProvider($paidProvider, $request);
+            if ($paidResponse === null) {
+                $this->spendGuard->release($reservation);
+                continue;
             }
+            $this->spendGuard->settle($paidProvider->name(), $reservation, $paidResponse->tokensUsed);
+            $this->logger->warning('Письмо написано запасным источником', ['provider' => $paidProvider->name()]);
+
+            return $paidResponse;
         }
 
         throw $skippedByBudget

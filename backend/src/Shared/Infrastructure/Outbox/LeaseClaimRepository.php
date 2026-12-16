@@ -40,32 +40,35 @@ final class LeaseClaimRepository implements OutboxBacklogInterface
      */
     public function claimBatch(string $instanceId, int $limit = self::DEFAULT_BATCH_SIZE): array
     {
-        // Подзапрос выбирает кандидатов, внешний UPDATE помечает их атомарно.
+        // Подзапрос выбирает кандидатов, внешний UPDATE помечает их атомарно. FOR UPDATE SKIP LOCKED — единственное
+        // разрешённое исключение (ADR-003, Приложение Б п. 9): строки, которые прямо сейчас захватывает другая
+        // копия отправителя, пропускаются, а не ждут, поэтому две копии не захватят одни и те же строки.
         // Припаркованные (attempts >= MAX) не берём: они ждут ручного разбора.
+        // CTE нужен, чтобы вернуть строки в порядке создания: RETURNING порядок не гарантирует.
         $claimedRows = $this->connection->fetchAllAssociative(
-            "UPDATE outbox_events
-             SET locked_at = NOW(),
-                 locked_by = :instanceId,
-                 attempts = attempts + 1
-             WHERE id IN (
-                 SELECT id FROM outbox_events
-                 WHERE published = FALSE
-                   AND attempts < :maxAttempts
-                   AND (locked_at IS NULL OR locked_at < NOW() - INTERVAL '30 seconds')
-                 ORDER BY created_at
-                 LIMIT :batchLimit
+            "WITH claimed AS (
+                 UPDATE outbox_events
+                 SET locked_at = NOW(),
+                     locked_by = :instanceId,
+                     attempts = attempts + 1
+                 WHERE id IN (
+                     SELECT id FROM outbox_events
+                     WHERE published = FALSE
+                       AND attempts < :maxAttempts
+                       AND (locked_at IS NULL OR locked_at < NOW() - INTERVAL '30 seconds')
+                     ORDER BY created_at, id
+                     LIMIT :batchLimit
+                     FOR UPDATE SKIP LOCKED
+                 )
+                 RETURNING id, event_type, topic, payload, attempts, created_at
              )
-             RETURNING id, event_type, topic, payload, attempts, created_at",
+             SELECT id, event_type, topic, payload, attempts FROM claimed ORDER BY created_at, id",
             ['instanceId' => $instanceId, 'maxAttempts' => self::MAX_ATTEMPTS, 'batchLimit' => $limit],
         );
 
-        // RETURNING не гарантирует порядок строк — восстанавливаем порядок создания.
-        $claimedRows = array_map(static fn (array $row): TypedRow => new TypedRow($row), $claimedRows);
-        usort($claimedRows, static fn (TypedRow $left, TypedRow $right): int => strcmp($left->string('created_at'), $right->string('created_at')));
-
         $claimedEvents = [];
         foreach ($claimedRows as $row) {
-            $claimedEvents[] = $this->toClaimedEvent($row);
+            $claimedEvents[] = $this->toClaimedEvent(new TypedRow($row));
         }
 
         return $claimedEvents;
@@ -102,21 +105,56 @@ final class LeaseClaimRepository implements OutboxBacklogInterface
     }
 
     /**
-     * Считает неотправленные события, включая припаркованные (отставание публикации, TZ 5.5).
+     * Считает события, которые ещё будут отправлены: неотправленные и не припаркованные (отставание публикации, TZ 5.5).
      *
-     * @return int Число неотправленных строк
+     * @return int Число строк в очереди на отправку
      */
     public function countUnpublished(): int
     {
-        $totalRow = $this->connection->fetchAssociative('SELECT COUNT(*) AS total FROM outbox_events WHERE published = FALSE');
+        return $this->count('SELECT COUNT(*) AS total FROM outbox_events WHERE published = FALSE AND attempts < :maxAttempts');
+    }
 
-        return (new TypedRow($totalRow === false ? [] : $totalRow))->int('total');
+    /**
+     * Считает припаркованные события: исчерпали попытки и ждут ручного разбора.
+     *
+     * @return int Число припаркованных строк
+     */
+    public function countParked(): int
+    {
+        return $this->count('SELECT COUNT(*) AS total FROM outbox_events WHERE published = FALSE AND attempts >= :maxAttempts');
+    }
+
+    /**
+     * Возвращает припаркованные события в очередь на отправку: сбрасывает счётчик попыток и аренду.
+     * Вызывается вручную после устранения причины сбоя (команда app:outbox:requeue-parked).
+     *
+     * @return int Сколько событий возвращено в очередь
+     */
+    public function requeueParked(): int
+    {
+        return (int) $this->connection->executeStatement(
+            'UPDATE outbox_events SET attempts = 0, locked_at = NULL, locked_by = NULL WHERE published = FALSE AND attempts >= :maxAttempts',
+            ['maxAttempts' => self::MAX_ATTEMPTS],
+        );
+    }
+
+    /**
+     * Выполняет запрос с одним числом в столбце total и параметром :maxAttempts.
+     *
+     * @param string $sql Запрос
+     * @return int Число
+     */
+    private function count(string $sql): int
+    {
+        $row = $this->connection->fetchAssociative($sql, ['maxAttempts' => self::MAX_ATTEMPTS]);
+
+        return (new TypedRow($row === false ? [] : $row))->int('total');
     }
 
     /**
      * Превращает строку результата в объект события, распаковывая конверт payload.
      *
-     * @param TypedRow $row Строка из RETURNING
+     * @param TypedRow $row Строка захваченного события
      * @return ClaimedOutboxEvent Событие для отправки
      */
     private function toClaimedEvent(TypedRow $row): ClaimedOutboxEvent

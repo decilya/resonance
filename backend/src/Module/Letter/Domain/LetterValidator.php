@@ -111,14 +111,16 @@ final class LetterValidator
     }
 
     /**
-     * Считает предложения: части текста, разделённые . ! ? … с пробелом после.
+     * Считает предложения: части текста, разделённые знаком конца (. ! ? …), пробелом и заглавной буквой.
      *
      * @param string $text Текст письма
      * @return int Число предложений
      */
     private function countSentences(string $text): int
     {
-        $sentences = preg_split('/(?<=[.!?…])\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+        // Конец предложения — знак конца, пробел и заглавная буква (или открывающая кавычка). Так «т.д. и т.п.»,
+        // «5 млн. руб.» и «3.5» (после точки строчная буква или нет пробела) не режут письмо на ложные предложения.
+        $sentences = preg_split('/(?<=[.!?…])\s+(?=[\p{Lu}«"“])/u', $text, -1, PREG_SPLIT_NO_EMPTY);
 
         return $sentences === false ? 0 : count($sentences);
     }

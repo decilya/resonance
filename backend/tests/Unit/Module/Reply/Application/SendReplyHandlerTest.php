@@ -7,6 +7,7 @@ namespace Tests\Unit\Module\Reply\Application;
 use App\Module\Reply\Application\HhReplyOutcome;
 use App\Module\Reply\Application\HhReplyStatus;
 use App\Module\Reply\Application\HhSessionStateProviderInterface;
+use App\Module\Reply\Application\HhSessionUnavailableException;
 use App\Module\Reply\Application\SendReplyCommand;
 use App\Module\Reply\Application\SendReplyHandler;
 use App\Module\Reply\Application\SendReplyOutcome;
@@ -14,6 +15,7 @@ use App\Module\Reply\Domain\PacingSettings;
 use App\Module\Reply\Domain\PacingStrategy;
 use App\Module\Reply\Domain\ReplyStatus;
 use App\Module\Reply\Domain\ReplyToSend;
+use App\Shared\Domain\RetrySchedule;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\TestCase;
@@ -214,6 +216,99 @@ final class SendReplyHandlerTest extends TestCase
     }
 
     /**
+     * Паузы повторов: после первой неудачи 30 секунд, после второй 5 минут (в тесте без разброса).
+     *
+     * @return void
+     */
+    public function testRetryDelaysFollowSchedule(): void
+    {
+        $client = new FakeHhReplyClient(new HhReplyOutcome(HhReplyStatus::TemporaryFailure, null, 'таймаут'));
+        $handler = $this->createHandler($client);
+
+        $afterFirst = $handler->sendReply($this->command(attemptNumber: 1));
+        $afterSecond = $handler->sendReply($this->command(attemptNumber: 2));
+
+        self::assertSame([SendReplyOutcome::RetryLater, 30], [$afterFirst->outcome, $afterFirst->delaySeconds]);
+        self::assertSame([SendReplyOutcome::RetryLater, 300], [$afterSecond->outcome, $afterSecond->delaySeconds]);
+    }
+
+    /**
+     * Третья неудача подряд: повторов нет, отклик в состоянии «ошибка», владелец уведомлён, сообщение — в очередь необработанных.
+     *
+     * @return void
+     */
+    public function testExhaustedRetriesGoToDeadLetter(): void
+    {
+        $client = new FakeHhReplyClient(new HhReplyOutcome(HhReplyStatus::TemporaryFailure, null, 'таймаут'));
+
+        $result = $this->createHandler($client)->sendReply($this->command(attemptNumber: 3));
+
+        self::assertSame(SendReplyOutcome::DeadLettered, $result->outcome);
+        self::assertSame(ReplyStatus::Error, $this->replies->getToSend(self::REPLY_ID)->status);
+        self::assertCount(1, $this->notifier->notifications);
+        self::assertSame([], $this->window->reservations);
+    }
+
+    /**
+     * Отправлено, но номер переписки не сообщён: отклик помечается отправленным (повторять нельзя), номер остаётся пустым.
+     *
+     * @return void
+     */
+    public function testSentWithoutNegotiationIdIsStillSent(): void
+    {
+        $client = new FakeHhReplyClient(new HhReplyOutcome(HhReplyStatus::Sent, null, ''));
+
+        $result = $this->createHandler($client)->sendReply($this->command());
+
+        self::assertSame(SendReplyOutcome::Sent, $result->outcome);
+        self::assertArrayNotHasKey(self::REPLY_ID, $this->replies->negotiationIds);
+        self::assertNull($this->outbox->events[0]->payload['negotiationId']);
+    }
+
+    /**
+     * Мягкий предел берётся из настройки, а не зашит: при пределах 10 и 12 уведомление говорит «осталось 2».
+     *
+     * @return void
+     */
+    public function testSoftLimitComesFromConfiguration(): void
+    {
+        $client = new FakeHhReplyClient(new HhReplyOutcome(HhReplyStatus::Sent, 'n', ''));
+        for ($used = 1; $used < 10; ++$used) {
+            $this->window->reserve(self::USER_ID, $this->clock->now());
+        }
+        $handler = new SendReplyHandler(
+            $this->replies,
+            $client,
+            $this->window,
+            new PacingStrategy(new FixedRandom(0)),
+            new class implements HhSessionStateProviderInterface {
+                /**
+                 * Условное состояние браузера.
+                 *
+                 * @param string $userId Владелец
+                 * @return string JSON
+                 */
+                public function storageStateFor(string $userId): string
+                {
+                    return '{}';
+                }
+            },
+            $this->pause,
+            $this->notifier,
+            $this->outbox,
+            new ImmediateTransactionRunner(),
+            $this->clock,
+            new RetrySchedule(new FixedRandom(0)),
+            10,
+            12,
+        );
+
+        $handler->sendReply($this->command());
+
+        self::assertSame(['Осталось 2 откликов за 24 часа'], $this->notifier->notifications);
+    }
+
+    /**
      * Лимит самого hh.ru: состояние «предел», отправка откладывается на час.
      *
      * @return void
@@ -227,6 +322,8 @@ final class SendReplyHandlerTest extends TestCase
         self::assertSame(SendReplyOutcome::Postponed, $result->outcome);
         self::assertSame(3600, $result->delaySeconds);
         self::assertSame(ReplyStatus::Limit, $this->replies->getToSend(self::REPLY_ID)->status);
+        // Отклик не ушёл: место в окне возвращено, иначе серия отказов hh.ru выбрала бы окно впустую.
+        self::assertSame([], $this->window->reservations);
     }
 
     /**
@@ -244,6 +341,26 @@ final class SendReplyHandlerTest extends TestCase
         self::assertSame(SendReplyOutcome::AlreadyProcessed, $result->outcome);
         self::assertSame(0, $client->callCount);
         self::assertSame([], $this->outbox->events);
+    }
+
+    /**
+     * Нет данных входа: место в окне не занимается, hh.ru не тревожим, отправка на паузе, владелец уведомлён.
+     *
+     * @return void
+     */
+    public function testMissingHhSessionStopsWithoutReservingWindow(): void
+    {
+        $client = new FakeHhReplyClient(new HhReplyOutcome(HhReplyStatus::Sent, 'x', ''));
+        $handler = $this->createHandler($client, sessionStateFailure: true);
+
+        $result = $handler->sendReply($this->command());
+
+        self::assertSame(SendReplyOutcome::Failed, $result->outcome);
+        self::assertSame([], $this->window->reservations);
+        self::assertSame([], $this->window->released);
+        self::assertSame(0, $client->callCount);
+        self::assertTrue($this->pause->isPaused());
+        self::assertSame(ReplyStatus::Error, $this->replies->getToSend(self::REPLY_ID)->status);
     }
 
     /**
@@ -284,20 +401,29 @@ final class SendReplyHandlerTest extends TestCase
      *
      * @param FakeHhReplyClient $client Заготовка hh.ru
      * @param InMemoryReplyWindow|null $window Окно предела; по умолчанию с пределом 200
+     * @param bool $sessionStateFailure true — данных входа владельца «нет»
      * @return SendReplyHandler Обработчик для проверки
      */
-    private function createHandler(FakeHhReplyClient $client, ?InMemoryReplyWindow $window = null): SendReplyHandler
+    private function createHandler(FakeHhReplyClient $client, ?InMemoryReplyWindow $window = null, bool $sessionStateFailure = false): SendReplyHandler
     {
-        $sessionState = new class implements HhSessionStateProviderInterface {
+        $sessionState = new class ($sessionStateFailure) implements HhSessionStateProviderInterface {
             /**
-             * Отдаёт условное состояние браузера.
+             * @param bool $unavailable true — данных входа «нет»
+             */
+            public function __construct(private readonly bool $unavailable)
+            {
+            }
+
+            /**
+             * Отдаёт условное состояние браузера либо сообщает, что данных входа нет.
              *
              * @param string $userId Владелец
              * @return string JSON состояния
+             * @throws HhSessionUnavailableException Если данных входа «нет»
              */
             public function storageStateFor(string $userId): string
             {
-                return '{"cookies":[]}';
+                return $this->unavailable ? throw new HhSessionUnavailableException('нет') : '{"cookies":[]}';
             }
         };
 
@@ -312,17 +438,21 @@ final class SendReplyHandlerTest extends TestCase
             $this->outbox,
             new ImmediateTransactionRunner(),
             $this->clock,
+            new RetrySchedule(new FixedRandom(0)),
+            180,
+            200,
         );
     }
 
     /**
      * Задание на отправку с настройками по умолчанию (промежуток 30–180 с, ночная пауза включена).
      *
+     * @param int $attemptNumber Номер попытки отправки
      * @return SendReplyCommand Задание
      */
-    private function command(): SendReplyCommand
+    private function command(int $attemptNumber = 1): SendReplyCommand
     {
-        return new SendReplyCommand(self::REPLY_ID, new PacingSettings(30, 180, true));
+        return new SendReplyCommand(self::REPLY_ID, new PacingSettings(30, 180, true), $attemptNumber);
     }
 
     /**

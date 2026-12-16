@@ -86,7 +86,7 @@ final class DeepSeekLlmProvider implements LlmProviderInterface
             }
             $answer = $response->toArray();
         } catch (TransportException | JsonException $failure) {
-            throw new LlmUnavailableException('DeepSeek недоступен: ' . $failure->getMessage(), 0, $failure);
+            throw new LlmUnavailableException('DeepSeek недоступен', 0, $failure);
         }
 
         $choices = $answer['choices'] ?? null;

@@ -23,17 +23,18 @@ final class DbalTransactionRunnerTest extends IntegrationTestCase
         $runner = new DbalTransactionRunner($this->connection);
         $email = 'rollback-' . bin2hex(random_bytes(4)) . '@test.local';
 
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('сбой посреди работы');
+
         try {
             $runner->run(function () use ($email): void {
                 $this->connection->insert('users', ['email' => $email]);
                 throw new RuntimeException('сбой посреди работы');
             });
-            self::fail('Исключение должно долететь до вызывающего');
-        } catch (RuntimeException $failure) {
-            self::assertSame('сбой посреди работы', $failure->getMessage());
+        } finally {
+            // К этому моменту транзакция откатана, а исключение ещё летит наверх.
+            self::assertSame(0, $this->fetchInteger("SELECT COUNT(*) FROM users WHERE email = '" . $email . "'"));
         }
-
-        self::assertSame(0, $this->fetchInteger("SELECT COUNT(*) FROM users WHERE email = '" . $email . "'"));
     }
 
     /**
@@ -51,5 +52,17 @@ final class DbalTransactionRunnerTest extends IntegrationTestCase
         });
 
         self::assertSame(1, $this->fetchInteger("SELECT COUNT(*) FROM users WHERE email = '" . $email . "'"));
+    }
+
+    /**
+     * Транзакция возвращает результат работы: вызывающему не нужны переменные по ссылке.
+     *
+     * @return void
+     */
+    public function testReturnsWorkResult(): void
+    {
+        $runner = new DbalTransactionRunner($this->connection);
+
+        self::assertSame(42, $runner->run(static fn (): int => 42));
     }
 }

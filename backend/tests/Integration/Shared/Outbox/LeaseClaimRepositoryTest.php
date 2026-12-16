@@ -6,6 +6,7 @@ namespace Tests\Integration\Shared\Outbox;
 
 use App\Shared\Domain\OutboxEvent;
 use App\Shared\Infrastructure\Logging\CorrelationContext;
+use App\Shared\Infrastructure\Maintenance\RetentionRepository;
 use App\Shared\Infrastructure\Outbox\LeaseClaimRepository;
 use App\Shared\Infrastructure\Outbox\OutboxRecorder;
 use Symfony\Component\Uid\Uuid;
@@ -120,7 +121,66 @@ final class LeaseClaimRepositoryTest extends IntegrationTestCase
         );
 
         self::assertSame([], $this->claims->claimBatch('publisher-a', 10));
-        self::assertSame(1, $this->claims->countUnpublished());
+        // Припаркованное не раздувает отставание публикации, а считается отдельно.
+        self::assertSame(0, $this->claims->countUnpublished());
+        self::assertSame(1, $this->claims->countParked());
+    }
+
+    /**
+     * Ручной разбор возвращает припаркованные события в очередь: они снова захватываются с нуля попыток.
+     *
+     * @return void
+     */
+    public function testRequeueParkedMakesEventsClaimableAgain(): void
+    {
+        $this->recordEvents(2);
+        $this->connection->executeStatement('UPDATE outbox_events SET attempts = :attempts', ['attempts' => LeaseClaimRepository::MAX_ATTEMPTS]);
+
+        self::assertSame(2, $this->claims->requeueParked());
+
+        self::assertSame(0, $this->claims->countParked());
+        $claimed = $this->claims->claimBatch('publisher-a', 10);
+        self::assertCount(2, $claimed);
+        self::assertSame(1, $claimed[0]->attempts);
+    }
+
+    /**
+     * Очистка удаляет опубликованные события старше срока и не трогает неотправленные и свежие.
+     *
+     * @return void
+     */
+    public function testPurgeRemovesOnlyOldPublishedEvents(): void
+    {
+        $this->recordEvents(3);
+        $this->connection->executeStatement("UPDATE outbox_events SET published = TRUE, created_at = NOW() - INTERVAL '8 days' WHERE payload->>'messageKey' = 'key-0'");
+        $this->connection->executeStatement("UPDATE outbox_events SET published = TRUE WHERE payload->>'messageKey' = 'key-1'");
+        $this->connection->executeStatement("UPDATE outbox_events SET created_at = NOW() - INTERVAL '30 days' WHERE payload->>'messageKey' = 'key-2'");
+
+        $deleted = (new RetentionRepository($this->connection))->purgePublishedOutbox(7);
+
+        self::assertSame(1, $deleted);
+        self::assertSame(2, $this->fetchInteger('SELECT COUNT(*) FROM outbox_events'));
+    }
+
+    /**
+     * Очистка журнала удаляет старые записи, но хранит пометки плохих писем (набор эталонов).
+     *
+     * @return void
+     */
+    public function testAgentLogPurgeKeepsBadLetterMarks(): void
+    {
+        $userId = $this->insertUser();
+        foreach (['search_cycle', 'letter_marked_bad'] as $action) {
+            $this->connection->executeStatement(
+                "INSERT INTO agent_log (user_id, action, created_at) VALUES (:userId, :action, NOW() - INTERVAL '100 days')",
+                ['userId' => $userId, 'action' => $action],
+            );
+        }
+
+        $deleted = (new RetentionRepository($this->connection))->purgeAgentLog(90);
+
+        self::assertSame(1, $deleted);
+        self::assertSame('letter_marked_bad', $this->fetchText("SELECT action FROM agent_log WHERE user_id = '" . $userId . "'"));
     }
 
     /**

@@ -141,7 +141,7 @@ final class HhPublicApiClient implements VacancySearchGatewayInterface
             ]);
             $statusCode = $response->getStatusCode();
         } catch (TransportException $networkFailure) {
-            throw new HhApiUnavailableException('hh.ru недоступен: ' . $networkFailure->getMessage(), 0, $networkFailure);
+            throw new HhApiUnavailableException('hh.ru недоступен', 0, $networkFailure);
         }
 
         $this->failOnErrorStatus($statusCode, $response);

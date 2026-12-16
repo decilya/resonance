@@ -14,7 +14,7 @@ interface HhSessionStateProviderInterface
      *
      * @param string $userId UUID владельца
      * @return string Состояние браузера (JSON cookies)
-     * @throws \RuntimeException Если сессии нет или её не удалось расшифровать
+     * @throws HhSessionUnavailableException Если сессии нет или её не удалось расшифровать
      */
     public function storageStateFor(string $userId): string;
 }

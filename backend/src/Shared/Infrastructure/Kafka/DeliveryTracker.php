@@ -14,29 +14,37 @@ use RdKafka\Message;
  */
 final class DeliveryTracker
 {
+    /** Метка ожидаемого сообщения: отчёты о других сообщениях (например, о прошлом, не дождавшемся отправки) игнорируются. */
+    private string $expectedOpaque = '';
+
     private bool $reportReceived = false;
 
     private ?string $failureText = null;
 
     /**
-     * Сбрасывает состояние перед отправкой нового сообщения.
+     * Сбрасывает состояние перед отправкой нового сообщения и запоминает его метку.
      *
+     * @param string $opaque Уникальная метка сообщения, передаваемая брокеру вместе с ним
      * @return void
      */
-    public function expectReport(): void
+    public function expectReport(string $opaque): void
     {
+        $this->expectedOpaque = $opaque;
         $this->reportReceived = false;
         $this->failureText = null;
     }
 
     /**
-     * Принимает отчёт о доставке из колбэка librdkafka.
+     * Принимает отчёт о доставке из колбэка librdkafka. Отчёт чужого сообщения (с другой меткой) игнорируется.
      *
-     * @param Message $report Отчёт: err — код ошибки или NO_ERROR
+     * @param Message $report Отчёт: err — код ошибки или NO_ERROR, opaque — метка сообщения
      * @return void
      */
     public function recordReport(Message $report): void
     {
+        if ($report->opaque !== $this->expectedOpaque) {
+            return;
+        }
         $this->reportReceived = true;
         $this->failureText = $report->err === RD_KAFKA_RESP_ERR_NO_ERROR ? null : $report->errstr();
     }

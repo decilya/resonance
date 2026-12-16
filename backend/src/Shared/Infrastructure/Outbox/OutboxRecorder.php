@@ -9,6 +9,7 @@ use App\Shared\Domain\OutboxRecorderInterface;
 use App\Shared\Infrastructure\Logging\CorrelationContext;
 use Doctrine\DBAL\Connection;
 use LogicException;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Записывает исходящее событие в таблицу outbox_events.
@@ -51,9 +52,11 @@ final class OutboxRecorder implements OutboxRecorderInterface
         ];
 
         $this->connection->executeStatement(
-            'INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, topic, payload)
-             VALUES (:aggregateType, :aggregateId, :eventType, :topic, CAST(:payload AS jsonb))',
+            'INSERT INTO outbox_events (id, aggregate_type, aggregate_id, event_type, topic, payload)
+             VALUES (:id, :aggregateType, :aggregateId, :eventType, :topic, CAST(:payload AS jsonb))',
             [
+                // UUID v7 растёт со временем: при равных created_at порядок отправки определяет id.
+                'id' => Uuid::v7()->toRfc4122(),
                 'aggregateType' => $event->aggregateType,
                 'aggregateId' => $event->aggregateId,
                 'eventType' => $event->eventType,

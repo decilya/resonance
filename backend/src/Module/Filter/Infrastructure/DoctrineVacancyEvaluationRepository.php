@@ -6,6 +6,7 @@ namespace App\Module\Filter\Infrastructure;
 
 use App\Module\Filter\Domain\VacancyEvaluation;
 use App\Module\Filter\Domain\VacancyEvaluationRepositoryInterface;
+use App\Shared\Infrastructure\Persistence\TypedRow;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
@@ -51,5 +52,36 @@ final class DoctrineVacancyEvaluationRepository implements VacancyEvaluationRepo
         );
 
         return $insertedRows === 1;
+    }
+
+    /**
+     * Ищет оценку пары.
+     *
+     * @param string $vacancyId UUID вакансии
+     * @param string $userId UUID пользователя
+     * @return VacancyEvaluation|null Оценка либо null
+     */
+    public function find(string $vacancyId, string $userId): ?VacancyEvaluation
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT id, vacancy_id, user_id, hard_filter_passed, hard_filter_reason, ai_match, ai_score, ai_reason
+             FROM vacancy_evaluations WHERE vacancy_id = :vacancyId AND user_id = :userId',
+            ['vacancyId' => $vacancyId, 'userId' => $userId],
+        );
+        if ($row === false) {
+            return null;
+        }
+        $evaluationRow = new TypedRow($row);
+
+        return new VacancyEvaluation(
+            $evaluationRow->string('id'),
+            $evaluationRow->string('vacancy_id'),
+            $evaluationRow->string('user_id'),
+            $evaluationRow->bool('hard_filter_passed'),
+            $evaluationRow->nullableString('hard_filter_reason'),
+            $evaluationRow->nullableBool('ai_match'),
+            $evaluationRow->nullableInt('ai_score'),
+            $evaluationRow->nullableString('ai_reason'),
+        );
     }
 }

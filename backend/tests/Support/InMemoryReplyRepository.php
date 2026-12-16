@@ -53,14 +53,16 @@ final class InMemoryReplyRepository implements ReplyRepositoryInterface
      * Помечает отклик отправленным.
      *
      * @param string $replyId Номер отклика
-     * @param string $negotiationId Номер переписки hh.ru
+     * @param string|null $negotiationId Номер переписки hh.ru; null, если не сообщён
      * @param DateTimeImmutable $sentAt Момент отправки
      * @return void
      */
-    public function markSent(string $replyId, string $negotiationId, DateTimeImmutable $sentAt): void
+    public function markSent(string $replyId, ?string $negotiationId, DateTimeImmutable $sentAt): void
     {
         $this->setStatus($replyId, ReplyStatus::Sent);
-        $this->negotiationIds[$replyId] = $negotiationId;
+        if ($negotiationId !== null) {
+            $this->negotiationIds[$replyId] = $negotiationId;
+        }
     }
 
     /**

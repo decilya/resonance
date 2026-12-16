@@ -151,6 +151,92 @@ final class AgentHandlersTest extends TestCase
     }
 
     /**
+     * Припаркованные исходящие события дают отдельную тревогу и не входят в отставание публикации.
+     *
+     * @return void
+     */
+    public function testParkedOutboxEventsRaiseSeparateAlert(): void
+    {
+        $handler = new AgentStatusQueryHandler(
+            $this->state,
+            $this->pause,
+            new class implements KafkaLagReporterInterface {
+                /**
+                 * Отставаний нет.
+                 *
+                 * @return list<ConsumerLag> Пусто
+                 */
+                public function consumerLags(): array
+                {
+                    return [];
+                }
+
+                /**
+                 * Очереди необработанных пусты.
+                 *
+                 * @return list<DeadLetterSize> Пусто
+                 */
+                public function deadLetterSizes(): array
+                {
+                    return [];
+                }
+            },
+            new class implements HeartbeatReaderInterface {
+                /**
+                 * Сердцебиений нет.
+                 *
+                 * @return list<ProcessHeartbeat> Пусто
+                 */
+                public function readAll(): array
+                {
+                    return [];
+                }
+            },
+            new class implements SentTodayCounterInterface {
+                /**
+                 * Сегодня ничего не отправлено.
+                 *
+                 * @param string $userId Владелец
+                 * @return int Ноль
+                 */
+                public function countSentToday(string $userId): int
+                {
+                    return 0;
+                }
+            },
+            new class implements OutboxBacklogInterface {
+                /**
+                 * В очереди на отправку пусто.
+                 *
+                 * @return int Ноль
+                 */
+                public function countUnpublished(): int
+                {
+                    return 0;
+                }
+
+                /**
+                 * Три припаркованных события.
+                 *
+                 * @return int Три
+                 */
+                public function countParked(): int
+                {
+                    return 3;
+                }
+            },
+            $this->clock,
+        );
+
+        $status = $handler->getStatus(new AgentStatusQuery('user-1'));
+
+        self::assertSame(0, $status->outboxBacklog);
+        self::assertSame(3, $status->parkedOutboxEvents);
+        self::assertCount(1, $status->alerts);
+        self::assertStringContainsString('app:outbox:requeue-parked', $status->alerts[0]);
+    }
+
+    /**
      * Циклов ещё не было — момент последнего цикла отсутствует, а не подменяется нулевой датой.
      *
      * @return void
@@ -250,6 +336,16 @@ final class AgentHandlersTest extends TestCase
             public function countUnpublished(): int
             {
                 return $this->count;
+            }
+
+            /**
+             * Припаркованных событий нет.
+             *
+             * @return int Ноль
+             */
+            public function countParked(): int
+            {
+                return 0;
             }
         };
 

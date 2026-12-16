@@ -20,9 +20,6 @@ use Symfony\Component\Uid\Uuid;
  */
 final class ImportHhSessionHandler
 {
-    /** Контакт у импортированной сессии неизвестен (колонка обязательна): пометка вместо выдуманного значения. */
-    private const IMPORTED_CONTACT_MARK = 'manual-import';
-
     /**
      * @param HhAuthGatewayInterface $gateway Вход в hh.ru (для пробного запроса)
      * @param SessionCipherInterface $cipher Шифратор текущей версии ключа
@@ -66,7 +63,7 @@ final class ImportHhSessionHandler
             $command->userId,
             $this->cipher->encrypt($storageState->json),
             ContactType::Email->value,
-            self::IMPORTED_CONTACT_MARK,
+            HhSession::IMPORTED_CONTACT_MARK,
         );
         $this->transactions->run(function () use ($session): void {
             $this->sessions->deleteByUserId($session->userId);

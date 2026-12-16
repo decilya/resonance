@@ -121,11 +121,11 @@ final class AuthControllersTest extends TestCase
     public function testStatusAndDisconnect(): void
     {
         $controller = $this->connectController();
-        self::assertSame(['connected' => false, 'contactType' => null, 'expiresAt' => null], $this->decode($controller->status()));
+        self::assertSame(['connected' => false, 'contactType' => null, 'connectionMethod' => null, 'expiresAt' => null], $this->decode($controller->status()));
 
         $this->pendingLogins->remember('owner-1', ContactType::Email, 'me@example.com', 'state');
         $controller->verify(new ConnectVerifyPayload('123456'));
-        self::assertSame(['connected' => true, 'contactType' => 'email', 'expiresAt' => '2027-01-15T00:00:00+00:00'], $this->decode($controller->status()));
+        self::assertSame(['connected' => true, 'contactType' => 'email', 'connectionMethod' => 'code', 'expiresAt' => '2027-01-15T00:00:00+00:00'], $this->decode($controller->status()));
 
         self::assertSame(['status' => 'disconnected'], $this->decode($controller->disconnect()));
         self::assertFalse($this->decode($controller->status())['connected']);

@@ -19,12 +19,12 @@ final class FakeNegotiationsGateway implements NegotiationsGatewayInterface
      * Задаёт результат для переписки.
      *
      * @param string $hhNegotiationId Номер переписки
-     * @param NegotiationFetchResult $result Результат
+     * @param NegotiationFetchResult $fetchResult Результат
      * @return void
      */
-    public function stub(string $hhNegotiationId, NegotiationFetchResult $result): void
+    public function stub(string $hhNegotiationId, NegotiationFetchResult $fetchResult): void
     {
-        $this->resultsByNegotiation[$hhNegotiationId] = $result;
+        $this->resultsByNegotiation[$hhNegotiationId] = $fetchResult;
     }
 
     /**

@@ -88,6 +88,19 @@ final class LetterValidatorTest extends TestCase
     }
 
     /**
+     * Сокращения и десятичные числа не делят предложение: «т.д. Делал API» — одно предложение с продолжением.
+     *
+     * @return void
+     */
+    public function testAbbreviationsAndDecimalsDoNotSplitSentences(): void
+    {
+        $validator = new LetterValidator();
+
+        // Три настоящих предложения, но восемь точек после сокращений: без защиты письмо получило бы ложный отказ (больше 6).
+        self::assertTrue($validator->validate('Знаю PHP, Go, SQL и т.д. и т.п. Работал с 5 млн. пользователей, 20 тыс. заказов и т.д. Сэкономил 3.5 млн. руб. в год.', null)->isValid());
+    }
+
+    /**
      * Знаки разметки (решётка, звёздочка, обратная кавычка, квадратные скобки) запрещены.
      *
      * @return void

@@ -68,7 +68,7 @@ final class SidecarNegotiationsClient implements NegotiationsGatewayInterface
         } catch (TransportException | JsonException $failure) {
             $this->circuitBreaker->recordFailure(self::BREAKER_SERVICE);
 
-            return NegotiationFetchResult::temporaryFailure('Браузерный процесс недоступен: ' . $failure->getMessage());
+            return NegotiationFetchResult::temporaryFailure('Браузерный процесс недоступен (' . $failure::class . ')');
         }
         $this->circuitBreaker->recordSuccess(self::BREAKER_SERVICE);
 

@@ -171,6 +171,43 @@ final class FilterVacancyHandlerTest extends TestCase
     }
 
     /**
+     * Повторная доставка уже оценённой пары: ни правила, ни модель не запускаются, событие не пишется,
+     * итог восстанавливается из сохранённой оценки.
+     *
+     * @return void
+     */
+    public function testAlreadyEvaluatedPairSkipsModelAndRules(): void
+    {
+        $model = new FakeAiVacancyFilter(new AiDecision(false, 5, 'другой стек'));
+        $handler = $this->createHandler([], $model);
+        $command = new FilterVacancyCommand(VacancyFactory::create(), FilterSettingsFactory::create(aiFilterEnabled: true), self::USER_ID);
+        $first = $handler->filterVacancy($command);
+
+        $second = $handler->filterVacancy($command);
+
+        self::assertSame(1, $model->callCount);
+        self::assertCount(1, $this->outbox->events);
+        self::assertEquals($first, $second);
+    }
+
+    /**
+     * Итог простого отсева восстанавливается с именем правила и причиной.
+     *
+     * @return void
+     */
+    public function testStoredHardRejectionKeepsRuleNameAndReason(): void
+    {
+        $handler = $this->createHandler([new StopWordRule()], new FakeAiVacancyFilter(new AiDecision(true, 1, 'x')));
+        $command = new FilterVacancyCommand(VacancyFactory::create(description: 'стартап'), FilterSettingsFactory::create(stopWords: ['стартап']), self::USER_ID);
+        $first = $handler->filterVacancy($command);
+
+        $second = $handler->filterVacancy($command);
+
+        self::assertSame('hard:stop_word', $second->stage);
+        self::assertEquals($first, $second);
+    }
+
+    /**
      * Обработчик не знает имён конкретных правил: новое правило добавляется без правки обработчика (TZ 8.4.4).
      *
      * @return void

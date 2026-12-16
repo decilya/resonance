@@ -54,6 +54,7 @@ final class AgentStatusQueryHandler
         $consumerLags = $this->lagReporter->consumerLags();
         $deadLetters = $this->lagReporter->deadLetterSizes();
         $backlog = $this->outboxBacklog->countUnpublished();
+        $parkedEvents = $this->outboxBacklog->countParked();
 
         $heartbeats = [];
         foreach ($this->heartbeatReader->readAll() as $heartbeat) {
@@ -78,6 +79,9 @@ final class AgentStatusQueryHandler
         if ($backlog > self::OUTBOX_BACKLOG_ALERT_THRESHOLD) {
             $alerts[] = sprintf('Отставание публикации исходящих событий: %d строк', $backlog);
         }
+        if ($parkedEvents > 0) {
+            $alerts[] = sprintf('Припаркованных исходящих событий: %d (разбор: app:outbox:requeue-parked)', $parkedEvents);
+        }
         foreach ($heartbeats as $heartbeat) {
             if ($heartbeat->stale) {
                 $alerts[] = sprintf('Процесс %s не подаёт сердцебиение дольше %d секунд', $heartbeat->processName, self::HEARTBEAT_STALE_AFTER_SECONDS);
@@ -92,6 +96,7 @@ final class AgentStatusQueryHandler
             $deadLetters,
             $heartbeats,
             $backlog,
+            $parkedEvents,
             $this->sendingPause->isPaused(),
             $this->sendingPause->reason(),
             $alerts,
