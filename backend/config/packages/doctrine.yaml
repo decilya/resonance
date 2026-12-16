@@ -16,3 +16,9 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Module'
                 prefix: 'App\Module'
                 alias: App
+
+when@test:
+    doctrine:
+        dbal:
+            # Интеграционные тесты работают в отдельной базе rezonans_test, а не в рабочей.
+            dbname_suffix: '_test'

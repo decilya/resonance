@@ -1,4 +1,4 @@
-.PHONY: up infra down logs build ps topics models cluster-id key e2e health scan composer-install migrate test test-all lint
+.PHONY: up infra down logs build ps topics models cluster-id key e2e health scan composer-install migrate test test-db test-all lint
 
 up:
 	docker compose up -d --build
@@ -32,7 +32,10 @@ migrate:
 	docker compose exec php php bin/console doctrine:migrations:migrate -n
 test:
 	docker compose exec php vendor/bin/phpunit --testsuite Unit
-test-all:
+test-db:
+	docker compose exec php php bin/console doctrine:database:create --if-not-exists --env=test
+	docker compose exec php php bin/console doctrine:migrations:migrate -n --env=test
+test-all: test-db
 	docker compose exec php vendor/bin/phpunit
 lint:
 	docker compose exec php vendor/bin/phpstan analyse -c phpstan.neon

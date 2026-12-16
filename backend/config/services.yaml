@@ -16,6 +16,25 @@ services:
             - '../src/Shared/Domain/'
             - '../src/Module/*/Domain/'
 
+    App\Shared\Domain\ClockInterface:
+        alias: App\Shared\Infrastructure\SystemClock
+
+    Redis:
+        class: Redis
+        factory: ['@App\Shared\Infrastructure\Redis\RedisConnectionFactory', 'connect']
+        arguments: ['%env(REDIS_URL)%']
+        lazy: true
+
+    App\Shared\Domain\HeartbeatReporterInterface:
+        alias: App\Shared\Infrastructure\Redis\RedisHeartbeatReporter
+
+    App\Shared\Infrastructure\Logging\CorrelationLogger:
+        arguments:
+            $logTarget: 'php://stderr'
+
+    Psr\Log\LoggerInterface:
+        alias: App\Shared\Infrastructure\Logging\CorrelationLogger
+
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
             $base64Key: '%app.hh_encryption_key%'

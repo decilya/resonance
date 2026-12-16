@@ -18,3 +18,13 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '60 seconds'
+        hh_requests:
+            policy: token_bucket
+            limit: 30
+            rate: {interval: '1 minute', amount: 30}
+            cache_pool: cache.rate_limiter_redis
+            lock_factory: null
+
+when@test:
+    framework:
+        test: true
