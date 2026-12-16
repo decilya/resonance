@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Infrastructure\Logging;
+namespace App\Shared\Application\Correlation;
 
 use InvalidArgumentException;
 use Symfony\Component\Uid\Uuid;

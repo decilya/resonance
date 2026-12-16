@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Logging;
 
+use App\Shared\Application\Correlation\CorrelationContext;
 use App\Shared\Domain\ClockInterface;
 use Psr\Log\AbstractLogger;
 use Stringable;
@@ -29,29 +30,16 @@ final class CorrelationLogger extends AbstractLogger
     private const SENSITIVE_KEY_SUFFIXES = ['token', 'secret', 'password'];
 
     /**
-     * Шаблоны секретов внутри текста (сообщения исключений часто содержат адрес запроса с токеном).
-     * Каждый шаблон заменяет только секретную часть.
-     */
-    private const TEXT_SECRET_PATTERNS = [
-        // Токен Telegram-бота в адресе: /bot123456:ABC-def/sendMessage
-        '~/bot\d+:[A-Za-z0-9_-]+~' => '/bot***',
-        // Заголовки и значения вида «Bearer xxx», «Basic xxx»
-        '~\b(Bearer|Basic)\s+[A-Za-z0-9._\~+/=-]+~i' => '$1 ***',
-        // Параметры адреса: ?token=..., &api_key=...
-        '~([?&](?:access_token|token|api[_-]?key|key|secret|password|code)=)[^&\s]+~i' => '$1***',
-        // Логин и пароль в адресе: https://user:pass@host
-        '~://[^/\s:@]+:[^/\s@]+@~' => '://***@',
-    ];
-
-    /**
      * @param CorrelationContext $correlation Источник сквозного номера
      * @param ClockInterface $clock Часы для метки времени
      * @param string $logTarget Куда писать: путь к файлу или php://stderr
+     * @param TextScrubber $scrubber Очистка текста от секретов
      */
     public function __construct(
         private readonly CorrelationContext $correlation,
         private readonly ClockInterface $clock,
         private readonly string $logTarget,
+        private readonly TextScrubber $scrubber = new TextScrubber(),
     ) {
     }
 
@@ -70,7 +58,7 @@ final class CorrelationLogger extends AbstractLogger
             'time' => $this->clock->now()->format(DATE_ATOM),
             'level' => is_string($level) ? $level : 'unknown',
             'correlationId' => $this->correlation->current(),
-            'message' => $this->scrubText((string) $message),
+            'message' => $this->scrubber->scrub((string) $message),
             'context' => $this->sanitize($context),
         ];
 
@@ -97,9 +85,9 @@ final class CorrelationLogger extends AbstractLogger
             if (is_string($key) && $this->isSensitiveKey($key)) {
                 $safeContext[$key] = self::MASK;
             } elseif ($value instanceof Throwable) {
-                $safeContext[$key] = ['class' => $value::class, 'message' => $this->scrubText($value->getMessage())];
+                $safeContext[$key] = ['class' => $value::class, 'message' => $this->scrubber->scrub($value->getMessage())];
             } elseif (is_string($value)) {
-                $safeContext[$key] = $this->scrubText($value);
+                $safeContext[$key] = $this->scrubber->scrub($value);
             } elseif (is_array($value)) {
                 $safeContext[$key] = $this->sanitize($value);
             } else {
@@ -130,20 +118,5 @@ final class CorrelationLogger extends AbstractLogger
         }
 
         return false;
-    }
-
-    /**
-     * Убирает секреты из текста: токены в адресах, заголовки авторизации, пароли в адресах.
-     *
-     * @param string $text Исходный текст
-     * @return string Текст с замаскированными секретами
-     */
-    private function scrubText(string $text): string
-    {
-        foreach (self::TEXT_SECRET_PATTERNS as $pattern => $replacement) {
-            $text = preg_replace($pattern, $replacement, $text) ?? $text;
-        }
-
-        return $text;
     }
 }

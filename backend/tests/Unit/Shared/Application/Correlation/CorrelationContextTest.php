@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Shared\Infrastructure\Logging;
+namespace Tests\Unit\Shared\Application\Correlation;
 
-use App\Shared\Infrastructure\Logging\CorrelationContext;
+use App\Shared\Application\Correlation\CorrelationContext;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Uuid;

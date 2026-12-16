@@ -6,7 +6,7 @@ namespace Tests\Integration\Infrastructure;
 
 use App\Shared\Domain\OutboxEvent;
 use App\Shared\Infrastructure\Kafka\KafkaEventProducer;
-use App\Shared\Infrastructure\Logging\CorrelationContext;
+use App\Shared\Application\Correlation\CorrelationContext;
 use App\Shared\Infrastructure\Outbox\LeaseClaimRepository;
 use App\Shared\Infrastructure\Outbox\OutboxBatchPublisher;
 use App\Shared\Infrastructure\Outbox\OutboxRecorder;

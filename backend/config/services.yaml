@@ -1,4 +1,12 @@
 parameters:
+    # Группы получателей и их топики: по ним работает app:consume и показывается отставание. Топик повторов читает
+    # отдельная группа retry-handler: она возвращает сообщения обработчикам их исходных топиков.
+    app.kafka_consumer_groups:
+        vacancy-parser: ['vacancy.search.request']
+        vacancy-filter: ['vacancy.parsed']
+        letter-writer: ['vacancy.filtered']
+        reply-sender: ['letter.generated']
+        retry-handler: ['reply.send.retry']
     # Суточный предел откликов за скользящие 24 часа: один источник для окна и сводки.
     app.daily_reply_limit: 200
     # Мягкий предел: на нём владельцу приходит уведомление «осталось N откликов».
@@ -9,6 +17,8 @@ parameters:
 
 services:
     _instanceof:
+        App\Shared\Application\Messaging\MessageHandlerInterface:
+            tags: ['app.message_handler']
         App\Module\Filter\Domain\HardFilterRuleInterface:
             tags: ['app.filter.hard_rule']
 
@@ -241,13 +251,7 @@ services:
     App\Module\Agent\Infrastructure\KafkaLagReporter:
         arguments:
             $brokers: '%env(KAFKA_BROKERS)%'
-            $topicsByGroup:
-                vacancy-parser: ['vacancy.search.request']
-                vacancy-filter: ['vacancy.parsed']
-                letter-writer: ['vacancy.filtered']
-                reply-sender: ['letter.generated', 'reply.send.retry']
-                message-poller: ['reply.sent']
-                notifier: ['message.received']
+            $topicsByGroup: '%app.kafka_consumer_groups%'
             $deadLetterTopics: ['dlq.reply.send', 'dlq.letter.generate']
 
     App\Shared\Domain\OwnerProviderInterface:
@@ -284,6 +288,30 @@ services:
 
     App\Module\Reply\Application\ReplyReadModelInterface:
         alias: App\Module\Reply\Infrastructure\DbalReplyReadModel
+
+    # Получатели Kafka: обработчики сообщений модулей собираются по метке и выбираются по исходному топику.
+    App\Shared\Application\Messaging\MessageRouter:
+        arguments:
+            $handlers: !tagged_iterator app.message_handler
+
+    App\Shared\Application\Messaging\FailureRouterInterface:
+        alias: App\Shared\Infrastructure\Kafka\KafkaFailureRouter
+
+    # Один топик повторов на всех; очередь необработанных зависит от конвейера исходного топика (TZ 5.2, 5.4).
+    App\Shared\Infrastructure\Kafka\KafkaFailureRouter:
+        arguments:
+            $retryTopic: 'reply.send.retry'
+            $deadLetterTopicBySource:
+                letter.generated: 'dlq.reply.send'
+                vacancy.filtered: 'dlq.letter.generate'
+
+    App\Shared\Application\Messaging\StopSignalInterface:
+        alias: App\Shared\Infrastructure\Kafka\RequestedStopSignal
+
+    App\Shared\Infrastructure\Kafka\ConsumerLoopFactory:
+        arguments:
+            $brokers: '%env(KAFKA_BROKERS)%'
+            $topicsByGroup: '%app.kafka_consumer_groups%'
 
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:

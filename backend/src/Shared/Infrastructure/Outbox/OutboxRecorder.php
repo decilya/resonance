@@ -6,7 +6,7 @@ namespace App\Shared\Infrastructure\Outbox;
 
 use App\Shared\Domain\OutboxEvent;
 use App\Shared\Domain\OutboxRecorderInterface;
-use App\Shared\Infrastructure\Logging\CorrelationContext;
+use App\Shared\Application\Correlation\CorrelationContext;
 use Doctrine\DBAL\Connection;
 use LogicException;
 use Symfony\Component\Uid\Uuid;

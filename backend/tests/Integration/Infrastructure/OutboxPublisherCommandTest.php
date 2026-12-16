@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Infrastructure;
 
 use App\Shared\Domain\OutboxEvent;
-use App\Shared\Infrastructure\Logging\CorrelationContext;
+use App\Shared\Application\Correlation\CorrelationContext;
 use App\Shared\Infrastructure\Logging\CorrelationLogger;
 use App\Shared\Infrastructure\Outbox\LeaseClaimRepository;
 use App\Shared\Infrastructure\Outbox\OutboxBatchPublisher;
