@@ -4,6 +4,10 @@ parameters:
     app.hh_legacy_keys_json: '%env(HH_ENCRYPTION_LEGACY_KEYS_JSON)%'
 
 services:
+    _instanceof:
+        App\Module\Filter\Domain\HardFilterRuleInterface:
+            tags: ['app.filter.hard_rule']
+
     _defaults:
         autowire: true
         autoconfigure: true
@@ -67,6 +71,26 @@ services:
     App\Module\Vacancy\Infrastructure\HhPublicApiClient:
         arguments:
             $apiBaseUrl: 'https://api.hh.ru'
+
+    # Правила отбора лежат в Domain, который исключён из автозагрузки: подключаем их отдельно.
+    App\Module\Filter\Domain\Rules\:
+        resource: '../src/Module/Filter/Domain/Rules/'
+        exclude: '../src/Module/Filter/Domain/Rules/ListMembership.php'
+
+    App\Module\Filter\Application\FilterVacancyHandler:
+        arguments:
+            $hardRules: !tagged_iterator {tag: 'app.filter.hard_rule', default_priority_method: 'priority'}
+
+    App\Module\Filter\Domain\VacancyEvaluationRepositoryInterface:
+        alias: App\Module\Filter\Infrastructure\DoctrineVacancyEvaluationRepository
+
+    App\Module\Filter\Application\AiVacancyFilterInterface:
+        alias: App\Module\Filter\Infrastructure\OllamaAiVacancyFilter
+
+    App\Module\Filter\Infrastructure\OllamaAiVacancyFilter:
+        arguments:
+            $ollamaBaseUrl: '%env(OLLAMA_BASE_URL)%'
+            $model: 'qwen2.5:7b-instruct-q4_K_M'
 
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:

@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use App\Module\Filter\Domain\VacancyEvaluation;
+use App\Module\Filter\Domain\VacancyEvaluationRepositoryInterface;
+
+/**
+ * Хранилище оценок в памяти: уникальность по паре «вакансия и пользователь».
+ */
+final class InMemoryVacancyEvaluationRepository implements VacancyEvaluationRepositoryInterface
+{
+    /** @var array<string, VacancyEvaluation> Оценки по ключу «вакансия:пользователь» */
+    public array $evaluations = [];
+
+    /**
+     * Сохраняет оценку, если пары «вакансия и пользователь» ещё не было.
+     *
+     * @param VacancyEvaluation $evaluation Оценка
+     * @return bool true, если оценка новая
+     */
+    public function insertIfNew(VacancyEvaluation $evaluation): bool
+    {
+        $uniqueKey = $evaluation->vacancyId . ':' . $evaluation->userId;
+        if (isset($this->evaluations[$uniqueKey])) {
+            return false;
+        }
+        $this->evaluations[$uniqueKey] = $evaluation;
+
+        return true;
+    }
+}

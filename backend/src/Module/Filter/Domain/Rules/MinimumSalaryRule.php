@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Filter\Domain\Rules;
+
+use App\Module\Filter\Domain\FilterSettings;
+use App\Module\Filter\Domain\HardFilterRuleInterface;
+use App\Module\Filter\Domain\RuleVerdict;
+use App\Module\Vacancy\Domain\Vacancy;
+
+/**
+ * Правило «наименьшая зарплата». Если зарплата не указана и владелец запретил такие вакансии — отсев.
+ *
+ * Пороги владельца заданы в рублях, поэтому вакансии в другой валюте по зарплате не отсеиваются:
+ * сравнивать их без курса нельзя, а ошибочный отсев хуже лишнего пропуска (решает модель).
+ */
+final class MinimumSalaryRule implements HardFilterRuleInterface
+{
+    /** Валюта, в которой задан порог владельца. */
+    private const THRESHOLD_CURRENCY = 'RUB';
+
+    /**
+     * Имя правила для причины отсева и сводки.
+     *
+     * @return string Имя правила
+     */
+    public function name(): string
+    {
+        return 'minimum_salary';
+    }
+
+    /**
+     * Приоритет проверки: первым, как самое дешёвое и однозначное правило.
+     *
+     * @return int Приоритет
+     */
+    public static function priority(): int
+    {
+        return 100;
+    }
+
+    /**
+     * Проверяет зарплату вакансии против порога владельца.
+     *
+     * @param Vacancy $vacancy Проверяемая вакансия
+     * @param FilterSettings $settings Настройки отбора
+     * @return RuleVerdict Подходит или отсеяна
+     */
+    public function evaluate(Vacancy $vacancy, FilterSettings $settings): RuleVerdict
+    {
+        $salary = $vacancy->salary;
+
+        if ($salary->isUnspecified()) {
+            return $settings->allowUnspecifiedSalary
+                ? RuleVerdict::pass()
+                : RuleVerdict::reject('Зарплата не указана, а отклики на такие вакансии запрещены');
+        }
+        if ($settings->minSalary === null || $salary->currency !== self::THRESHOLD_CURRENCY) {
+            return RuleVerdict::pass();
+        }
+        if ($salary->meetsMinimum($settings->minSalary)) {
+            return RuleVerdict::pass();
+        }
+
+        return RuleVerdict::reject(sprintf(
+            'Зарплата %d ниже порога %d',
+            $salary->from ?? $salary->to ?? 0,
+            $settings->minSalary,
+        ));
+    }
+}

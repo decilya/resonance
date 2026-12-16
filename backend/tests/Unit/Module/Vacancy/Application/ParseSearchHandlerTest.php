@@ -12,7 +12,7 @@ use Psr\Log\NullLogger;
 use Tests\Support\RecordingOutboxRecorder;
 use Tests\Support\VacancyFactory;
 use Tests\Unit\Module\Vacancy\FakeVacancySearchGateway;
-use Tests\Unit\Module\Vacancy\ImmediateTransactionRunner;
+use Tests\Support\ImmediateTransactionRunner;
 use Tests\Unit\Module\Vacancy\InMemoryVacancyRepository;
 
 /**
