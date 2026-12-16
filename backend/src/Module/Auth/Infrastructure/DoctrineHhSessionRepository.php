@@ -6,6 +6,7 @@ namespace App\Module\Auth\Infrastructure;
 
 use App\Module\Auth\Domain\EncryptedSessionBlob;
 use App\Module\Auth\Domain\HhSession;
+use App\Module\Auth\Domain\HhSessionNotFoundException;
 use App\Module\Auth\Domain\HhSessionRepositoryInterface;
 use App\Module\Auth\Infrastructure\Persistence\Entity\HhSessionRecord;
 use Doctrine\ORM\EntityManagerInterface;
@@ -32,18 +33,27 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
      */
     public function findAll(): array
     {
-        $sessions = [];
-        foreach ($this->entityManager->getRepository(HhSessionRecord::class)->findAll() as $record) {
-            $sessions[] = new HhSession(
-                $record->id,
-                $record->userId,
-                new EncryptedSessionBlob($record->encryptedCookies, $record->nonce, $record->keyVersion),
-                $record->contactType,
-                $record->contactValue,
-            );
+        return array_map(
+            $this->toDomain(...),
+            $this->entityManager->getRepository(HhSessionRecord::class)->findAll(),
+        );
+    }
+
+    /**
+     * Возвращает последнюю использованную сессию владельца.
+     *
+     * @param string $userId UUID владельца
+     * @return HhSession Сессия владельца
+     * @throws HhSessionNotFoundException Если у владельца нет сессии
+     */
+    public function getByUserId(string $userId): HhSession
+    {
+        $record = $this->entityManager->getRepository(HhSessionRecord::class)->findOneBy(['userId' => $userId], ['lastUsedAt' => 'DESC']);
+        if ($record === null) {
+            throw new HhSessionNotFoundException(sprintf('У владельца %s нет подключённой сессии hh.ru', $userId));
         }
 
-        return $sessions;
+        return $this->toDomain($record);
     }
 
     /**
@@ -70,5 +80,22 @@ final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
 
         $this->entityManager->persist($record);
         $this->entityManager->flush();
+    }
+
+    /**
+     * Превращает запись БД в доменную сессию.
+     *
+     * @param HhSessionRecord $record Запись таблицы hh_sessions
+     * @return HhSession Доменная сессия
+     */
+    private function toDomain(HhSessionRecord $record): HhSession
+    {
+        return new HhSession(
+            $record->id,
+            $record->userId,
+            new EncryptedSessionBlob($record->encryptedCookies, $record->nonce, $record->keyVersion),
+            $record->contactType,
+            $record->contactValue,
+        );
     }
 }

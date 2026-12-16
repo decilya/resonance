@@ -131,6 +131,46 @@ services:
     App\Module\Letter\Application\LlmProviderInterface:
         alias: App\Module\Letter\Infrastructure\Llm\FallbackLlmProvider
 
+    App\Shared\Domain\RandomIntegerSourceInterface:
+        alias: App\Shared\Infrastructure\NativeRandom
+
+    App\Shared\Domain\SendingPauseInterface:
+        alias: App\Shared\Infrastructure\Redis\RedisSendingPause
+
+    App\Module\Reply\Domain\PacingStrategy: ~
+
+    App\Module\Reply\Domain\ReplyRepositoryInterface:
+        alias: App\Module\Reply\Infrastructure\DoctrineReplyRepository
+
+    App\Module\Letter\Application\ReplyQueueInterface:
+        alias: App\Module\Reply\Infrastructure\DoctrineReplyQueue
+
+    App\Module\Reply\Application\HhReplyClientInterface:
+        alias: App\Module\Reply\Infrastructure\SidecarHhReplyClient
+
+    # Предохранитель браузерного процесса: 5 отказов за 60 секунд закрывают его на 60 секунд (TZ 13).
+    app.circuit_breaker.sidecar:
+        class: App\Shared\Infrastructure\Resilience\RedisCircuitBreaker
+        arguments:
+            $failureThreshold: 5
+            $failureWindowSeconds: 60
+            $openSeconds: 60
+
+    App\Module\Reply\Infrastructure\SidecarHhReplyClient:
+        arguments:
+            $circuitBreaker: '@app.circuit_breaker.sidecar'
+            $sidecarBaseUrl: '%env(PLAYWRIGHT_SIDECAR_URL)%'
+
+    App\Module\Reply\Application\SlidingReplyWindowInterface:
+        alias: App\Module\Reply\Infrastructure\RedisSlidingReplyWindow
+
+    App\Module\Reply\Infrastructure\RedisSlidingReplyWindow:
+        arguments:
+            $dailyLimit: 200
+
+    App\Module\Reply\Application\HhSessionStateProviderInterface:
+        alias: App\Module\Auth\Infrastructure\DecryptingHhSessionStateProvider
+
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
             $base64Key: '%app.hh_encryption_key%'

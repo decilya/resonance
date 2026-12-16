@@ -17,6 +17,15 @@ interface HhSessionRepositoryInterface
     public function findAll(): array;
 
     /**
+     * Возвращает действующую сессию владельца (последнюю использованную).
+     *
+     * @param string $userId UUID владельца
+     * @return HhSession Сессия владельца
+     * @throws HhSessionNotFoundException Если у владельца нет подключённой сессии
+     */
+    public function getByUserId(string $userId): HhSession;
+
+    /**
      * Сохраняет сессию: создаёт новую или обновляет существующую по id.
      *
      * @param HhSession $session Сессия для сохранения

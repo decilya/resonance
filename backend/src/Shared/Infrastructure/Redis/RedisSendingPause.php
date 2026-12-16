@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Shared\Infrastructure\Redis;
+
+use App\Shared\Domain\SendingPauseInterface;
+use Redis;
+
+/**
+ * Пауза отправки в Redis: общий флаг для всех процессов-получателей.
+ */
+final class RedisSendingPause implements SendingPauseInterface
+{
+    /** Ключ с причиной паузы; существование ключа и есть пауза. */
+    public const KEY = 'agent:sending_paused';
+
+    /**
+     * @param Redis $redis Подключение к Redis
+     */
+    public function __construct(private readonly Redis $redis)
+    {
+    }
+
+    /**
+     * Ставит паузу и запоминает причину.
+     *
+     * @param string $reason Причина паузы
+     * @return void
+     */
+    public function pause(string $reason): void
+    {
+        $this->redis->set(self::KEY, $reason);
+    }
+
+    /**
+     * Снимает паузу.
+     *
+     * @return void
+     */
+    public function resume(): void
+    {
+        $this->redis->del(self::KEY);
+    }
+
+    /**
+     * Проверяет наличие флага паузы.
+     *
+     * @return bool true, если пауза стоит
+     */
+    public function isPaused(): bool
+    {
+        return $this->redis->exists(self::KEY) > 0;
+    }
+}

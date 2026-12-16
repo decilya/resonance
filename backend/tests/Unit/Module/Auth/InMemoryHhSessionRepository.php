@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Module\Auth;
 
 use App\Module\Auth\Domain\HhSession;
+use App\Module\Auth\Domain\HhSessionNotFoundException;
 use App\Module\Auth\Domain\HhSessionRepositoryInterface;
 
 /**
@@ -36,6 +37,23 @@ final class InMemoryHhSessionRepository implements HhSessionRepositoryInterface
     public function findAll(): array
     {
         return array_values($this->sessionsById);
+    }
+
+    /**
+     * Возвращает сессию владельца.
+     *
+     * @param string $userId UUID владельца
+     * @return HhSession Сессия владельца
+     * @throws HhSessionNotFoundException Если у владельца нет сессии
+     */
+    public function getByUserId(string $userId): HhSession
+    {
+        foreach ($this->sessionsById as $session) {
+            if ($session->userId === $userId) {
+                return $session;
+            }
+        }
+        throw new HhSessionNotFoundException('Сессия не найдена');
     }
 
     /**

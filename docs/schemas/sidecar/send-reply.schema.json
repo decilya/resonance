@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "POST /replies/send — контракт серверной части и вспомогательного браузерного процесса",
+  "description": "Процесс не хранит состояние: данные входа передаются в каждом запросе. Таймаут запроса 30 секунд.",
+  "definitions": {
+    "request": {
+      "type": "object",
+      "required": ["storageState", "vacancyUrl", "letterText", "hhResumeId"],
+      "properties": {
+        "storageState": {"type": "string", "description": "Расшифрованное состояние браузера (JSON cookies)"},
+        "vacancyUrl": {"type": "string", "format": "uri"},
+        "letterText": {"type": "string", "minLength": 1},
+        "hhResumeId": {"type": ["string", "null"], "description": "Номер резюме на hh.ru; null — по умолчанию"}
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["sent", "duplicate", "limit", "captcha", "auth_expired", "error"]},
+        "negotiationId": {"type": "string", "description": "Номер переписки на hh.ru; только при status = sent"},
+        "message": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  }
+}
