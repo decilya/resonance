@@ -92,6 +92,45 @@ services:
             $ollamaBaseUrl: '%env(OLLAMA_BASE_URL)%'
             $model: 'qwen2.5:7b-instruct-q4_K_M'
 
+    App\Module\Letter\Domain\PromptBuilder: ~
+    App\Module\Letter\Domain\LetterValidator: ~
+
+    App\Shared\Domain\CircuitBreakerInterface:
+        alias: App\Shared\Infrastructure\Resilience\RedisCircuitBreaker
+
+    # Источники моделей: после трёх отказов источник закрывается на 120 секунд (TZ 8.5.8).
+    App\Shared\Infrastructure\Resilience\RedisCircuitBreaker:
+        arguments:
+            $failureThreshold: 3
+            $failureWindowSeconds: 120
+            $openSeconds: 120
+
+    App\Module\Letter\Infrastructure\Llm\OllamaLlmProvider:
+        arguments:
+            $ollamaBaseUrl: '%env(OLLAMA_BASE_URL)%'
+
+    App\Module\Letter\Infrastructure\Llm\DeepSeekLlmProvider:
+        arguments:
+            $apiKey: '%env(DEEPSEEK_API_KEY)%'
+            $baseUrl: 'https://api.deepseek.com'
+            $model: 'deepseek-chat'
+
+    App\Module\Letter\Infrastructure\Llm\RedisMonthlySpendGuard:
+        arguments:
+            $monthlyLimitRubles: '%env(int:LLM_FALLBACK_MONTHLY_LIMIT_RUB)%'
+            $kopecksPerThousandTokens: 20
+
+    App\Module\Letter\Application\MonthlySpendGuardInterface:
+        alias: App\Module\Letter\Infrastructure\Llm\RedisMonthlySpendGuard
+
+    App\Module\Letter\Infrastructure\Llm\FallbackLlmProvider:
+        arguments:
+            $localProvider: '@App\Module\Letter\Infrastructure\Llm\OllamaLlmProvider'
+            $paidProviders: ['@App\Module\Letter\Infrastructure\Llm\DeepSeekLlmProvider']
+
+    App\Module\Letter\Application\LlmProviderInterface:
+        alias: App\Module\Letter\Infrastructure\Llm\FallbackLlmProvider
+
     App\Module\Auth\Infrastructure\SodiumSessionCipher:
         arguments:
             $base64Key: '%app.hh_encryption_key%'
