@@ -51,7 +51,7 @@ final class ReplyController
     #[Route('/api/v1/replies', name: 'api_replies_list', methods: ['GET'])]
     public function list(#[MapQueryString] ReplyListParams $params = new ReplyListParams()): JsonResponse
     {
-        $result = $this->listHandler->listReplies(new ListRepliesQuery($this->owner->ownerId(), $params->tab, $params->page, $params->perPage));
+        $repliesPage = $this->listHandler->listReplies(new ListRepliesQuery($this->owner->ownerId(), $params->tab, $params->page, $params->perPage));
 
         return new JsonResponse([
             'items' => array_map(static fn ($replyItem): array => [
@@ -62,11 +62,11 @@ final class ReplyController
                 'salaryTo' => $replyItem->salaryTo,
                 'status' => $replyItem->status->value,
                 'sentAt' => $replyItem->sentAt?->format(DateTimeInterface::ATOM),
-            ], $result->items),
-            'page' => $result->page,
-            'perPage' => $result->perPage,
-            'total' => $result->total,
-            'totalPages' => $result->totalPages,
+            ], $repliesPage->items),
+            'page' => $repliesPage->page,
+            'perPage' => $repliesPage->perPage,
+            'total' => $repliesPage->total,
+            'totalPages' => $repliesPage->totalPages,
         ]);
     }
 
@@ -79,7 +79,7 @@ final class ReplyController
     #[Route('/api/v1/replies/{id}/messages', name: 'api_replies_messages', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
     public function messages(string $id): JsonResponse
     {
-        $result = $this->messagesHandler->listMessages(new ListReplyMessagesQuery($this->owner->ownerId(), $id));
+        $conversation = $this->messagesHandler->listMessages(new ListReplyMessagesQuery($this->owner->ownerId(), $id));
 
         return new JsonResponse(['messages' => array_map(static fn ($message): array => [
             'id' => $message->id,
@@ -87,7 +87,7 @@ final class ReplyController
             'text' => $message->text,
             'messageType' => $message->messageType,
             'receivedAt' => $message->receivedAt->format(DateTimeInterface::ATOM),
-        ], $result->messages)]);
+        ], $conversation->messages)]);
     }
 
     /**
@@ -99,9 +99,9 @@ final class ReplyController
     #[Route('/api/v1/replies/{id}/retry', name: 'api_replies_retry', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
     public function retry(string $id): JsonResponse
     {
-        $result = $this->retryHandler->retryReply(new RetryReplyCommand($this->owner->ownerId(), $id));
+        $retryOutcome = $this->retryHandler->retryReply(new RetryReplyCommand($this->owner->ownerId(), $id));
 
-        return match ($result->status) {
+        return match ($retryOutcome->status) {
             RetryReplyStatus::Requeued => new JsonResponse(['status' => 'requeued']),
             RetryReplyStatus::NotRetryable => ApiErrorResponse::create(409, 'reply_not_retryable', 'Повторить можно только отклик в состоянии «ошибка» или «предел»'),
         };

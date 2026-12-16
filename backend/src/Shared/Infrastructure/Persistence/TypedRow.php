@@ -135,14 +135,14 @@ final class TypedRow
     public function stringList(string $column): array
     {
         try {
-            $decoded = json_decode($this->string($column), true, 8, JSON_THROW_ON_ERROR);
+            $jsonList = json_decode($this->string($column), true, 8, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
             throw new UnexpectedValueException(sprintf('Столбец %s ожидался JSON-массивом', $column));
         }
-        if (!is_array($decoded)) {
+        if (!is_array($jsonList)) {
             throw new UnexpectedValueException(sprintf('Столбец %s ожидался JSON-массивом', $column));
         }
 
-        return array_values(array_filter($decoded, is_string(...)));
+        return array_values(array_filter($jsonList, is_string(...)));
     }
 }

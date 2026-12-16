@@ -53,9 +53,9 @@ final class ConnectController
     #[Route('/api/v1/hh/connect/start', name: 'api_hh_connect_start', methods: ['POST'])]
     public function start(#[MapRequestPayload] ConnectStartPayload $payload): JsonResponse
     {
-        $result = $this->startLoginHandler->startLogin(new StartHhLoginCommand($this->owner->ownerId(), $payload->contactType, $payload->contactValue));
+        $startOutcome = $this->startLoginHandler->startLogin(new StartHhLoginCommand($this->owner->ownerId(), $payload->contactType, $payload->contactValue));
 
-        return match ($result->status) {
+        return match ($startOutcome->status) {
             StartHhLoginStatus::CodeSent => new JsonResponse(['status' => 'code_sent']),
             StartHhLoginStatus::Captcha => ApiErrorResponse::create(409, 'captcha_required', 'hh.ru показал проверку на робота: подключитесь вручную вставкой данных браузера'),
             StartHhLoginStatus::Unavailable => ApiErrorResponse::create(503, 'hh_unavailable', 'Не удалось связаться с hh.ru, попробуйте позже'),
@@ -71,10 +71,10 @@ final class ConnectController
     #[Route('/api/v1/hh/connect/verify', name: 'api_hh_connect_verify', methods: ['POST'])]
     public function verify(#[MapRequestPayload] ConnectVerifyPayload $payload): JsonResponse
     {
-        $result = $this->verifyLoginHandler->verifyLogin(new VerifyHhLoginCommand($this->owner->ownerId(), $payload->code));
+        $verifyOutcome = $this->verifyLoginHandler->verifyLogin(new VerifyHhLoginCommand($this->owner->ownerId(), $payload->code));
 
-        return match ($result->status) {
-            VerifyHhLoginStatus::Connected => new JsonResponse(['status' => 'connected', 'expiresAt' => $result->expiresAt?->format(DateTimeInterface::ATOM)]),
+        return match ($verifyOutcome->status) {
+            VerifyHhLoginStatus::Connected => new JsonResponse(['status' => 'connected', 'expiresAt' => $verifyOutcome->expiresAt?->format(DateTimeInterface::ATOM)]),
             VerifyHhLoginStatus::InvalidCode => ApiErrorResponse::create(422, 'invalid_code', 'Неверный код, попробуйте ещё раз'),
             VerifyHhLoginStatus::NoPendingLogin => ApiErrorResponse::create(409, 'login_not_started', 'Сначала запросите код: вход не начат или время ожидания истекло'),
             VerifyHhLoginStatus::Captcha => ApiErrorResponse::create(409, 'captcha_required', 'hh.ru показал проверку на робота: подключитесь вручную вставкой данных браузера'),
@@ -103,12 +103,12 @@ final class ConnectController
     #[Route('/api/v1/hh/status', name: 'api_hh_status', methods: ['GET'])]
     public function status(): JsonResponse
     {
-        $result = $this->connectionStatusHandler->getStatus(new HhConnectionStatusQuery($this->owner->ownerId()));
+        $connection = $this->connectionStatusHandler->getStatus(new HhConnectionStatusQuery($this->owner->ownerId()));
 
         return new JsonResponse([
-            'connected' => $result->connected,
-            'contactType' => $result->contactType,
-            'expiresAt' => $result->expiresAt?->format(DateTimeInterface::ATOM),
+            'connected' => $connection->connected,
+            'contactType' => $connection->contactType,
+            'expiresAt' => $connection->expiresAt?->format(DateTimeInterface::ATOM),
         ]);
     }
 }

@@ -113,8 +113,8 @@ final class RedisPendingLoginStore implements PendingLoginStoreInterface
      */
     private function decodeBase64(string $encoded): string
     {
-        $decoded = base64_decode($encoded, true);
+        $binaryValue = base64_decode($encoded, true);
 
-        return $decoded === false ? '' : $decoded;
+        return $binaryValue === false ? '' : $binaryValue;
     }
 }

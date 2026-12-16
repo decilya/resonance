@@ -88,12 +88,12 @@ final class FilterVacancyHandler
      *
      * @param FilterVacancyCommand $command Исходное задание
      * @param VacancyEvaluation $evaluation Оценка к сохранению
-     * @param FilterVacancyResult $result Итог, который вернётся вызывающему
+     * @param FilterVacancyResult $filterResult Итог, который вернётся вызывающему
      * @return FilterVacancyResult Тот же итог
      */
-    private function save(FilterVacancyCommand $command, VacancyEvaluation $evaluation, FilterVacancyResult $result): FilterVacancyResult
+    private function save(FilterVacancyCommand $command, VacancyEvaluation $evaluation, FilterVacancyResult $filterResult): FilterVacancyResult
     {
-        $this->transactions->run(function () use ($command, $evaluation, $result): void {
+        $this->transactions->run(function () use ($command, $evaluation, $filterResult): void {
             if (!$this->evaluations->insertIfNew($evaluation)) {
                 return;
             }
@@ -106,13 +106,13 @@ final class FilterVacancyHandler
                 [
                     'vacancyId' => $command->vacancy->id,
                     'userId' => $command->userId,
-                    'passed' => $result->passed,
-                    'stage' => $result->stage,
-                    'reason' => $result->reason,
+                    'passed' => $filterResult->passed,
+                    'stage' => $filterResult->stage,
+                    'reason' => $filterResult->reason,
                 ],
             ));
         });
 
-        return $result;
+        return $filterResult;
     }
 }

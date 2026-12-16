@@ -47,14 +47,14 @@ final class VacancyController
     #[Route('/api/v1/vacancies', name: 'api_vacancies_list', methods: ['GET'])]
     public function list(#[MapQueryString] VacancyListParams $params = new VacancyListParams()): JsonResponse
     {
-        $result = $this->listHandler->listVacancies(new ListVacanciesQuery($this->owner->ownerId(), $params->filter, $params->page, $params->perPage));
+        $vacanciesPage = $this->listHandler->listVacancies(new ListVacanciesQuery($this->owner->ownerId(), $params->filter, $params->page, $params->perPage));
 
         return new JsonResponse([
-            'items' => array_map($this->summaryToArray(...), $result->items),
-            'page' => $result->page,
-            'perPage' => $result->perPage,
-            'total' => $result->total,
-            'totalPages' => $result->totalPages,
+            'items' => array_map($this->summaryToArray(...), $vacanciesPage->items),
+            'page' => $vacanciesPage->page,
+            'perPage' => $vacanciesPage->perPage,
+            'total' => $vacanciesPage->total,
+            'totalPages' => $vacanciesPage->totalPages,
         ]);
     }
 
@@ -86,9 +86,9 @@ final class VacancyController
     #[Route('/api/v1/vacancies/{id}/code-word', name: 'api_vacancies_code_word', requirements: ['id' => Requirement::UUID], methods: ['PUT'])]
     public function updateCodeWord(string $id, #[MapRequestPayload] CodeWordPayload $payload): JsonResponse
     {
-        $result = $this->codeWordHandler->updateCodeWord(new UpdateCodeWordCommand($id, $payload->codeWord));
+        $updated = $this->codeWordHandler->updateCodeWord(new UpdateCodeWordCommand($id, $payload->codeWord));
 
-        return new JsonResponse(['codeWord' => $result->codeWord]);
+        return new JsonResponse(['codeWord' => $updated->codeWord]);
     }
 
     /**

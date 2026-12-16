@@ -37,9 +37,9 @@ final class ImportController
     #[Route('/api/v1/hh/connect/import', name: 'api_hh_connect_import', methods: ['POST'])]
     public function __invoke(#[MapRequestPayload] ImportPayload $payload): JsonResponse
     {
-        $result = $this->importHandler->importSession(new ImportHhSessionCommand($this->owner->ownerId(), $payload->storageStateJson));
+        $importOutcome = $this->importHandler->importSession(new ImportHhSessionCommand($this->owner->ownerId(), $payload->storageStateJson));
 
-        return match ($result->status) {
+        return match ($importOutcome->status) {
             ImportHhSessionStatus::Connected => new JsonResponse(['status' => 'connected']),
             ImportHhSessionStatus::InvalidFormat => ApiErrorResponse::create(422, 'invalid_storage_state', 'Данные браузера неверной формы: нужен JSON с cookies hh.ru'),
             ImportHhSessionStatus::SessionRejected => ApiErrorResponse::create(422, 'session_rejected', 'hh.ru не признал вставленные данные входа'),

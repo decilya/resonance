@@ -40,9 +40,9 @@ final class AgentController
     #[Route('/api/v1/agent/start', name: 'api_agent_start', methods: ['POST'])]
     public function start(): JsonResponse
     {
-        $result = $this->startHandler->startAgent();
+        $startOutcome = $this->startHandler->startAgent();
 
-        return new JsonResponse(['running' => $result->running, 'wasAlreadyRunning' => $result->wasAlreadyRunning]);
+        return new JsonResponse(['running' => $startOutcome->running, 'wasAlreadyRunning' => $startOutcome->wasAlreadyRunning]);
     }
 
     /**
@@ -53,9 +53,9 @@ final class AgentController
     #[Route('/api/v1/agent/stop', name: 'api_agent_stop', methods: ['POST'])]
     public function stop(): JsonResponse
     {
-        $result = $this->stopHandler->stopAgent();
+        $stopOutcome = $this->stopHandler->stopAgent();
 
-        return new JsonResponse(['running' => $result->running, 'wasRunning' => $result->wasRunning]);
+        return new JsonResponse(['running' => $stopOutcome->running, 'wasRunning' => $stopOutcome->wasRunning]);
     }
 
     /**
