@@ -86,4 +86,20 @@ final class DoctrineVacancyEvaluationRepository implements VacancyEvaluationRepo
             $evaluationRow->nullableString('ai_reason'),
         );
     }
+
+    /**
+     * Удаляет оценку пары.
+     *
+     * @param string $vacancyId UUID вакансии
+     * @param string $userId UUID пользователя
+     * @return void
+     */
+    #[\Override]
+    public function delete(string $vacancyId, string $userId): void
+    {
+        $this->connection->executeStatement(
+            'DELETE FROM vacancy_evaluations WHERE vacancy_id = :vacancyId AND user_id = :userId',
+            ['vacancyId' => $vacancyId, 'userId' => $userId],
+        );
+    }
 }

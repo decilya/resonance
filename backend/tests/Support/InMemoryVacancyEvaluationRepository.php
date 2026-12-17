@@ -45,4 +45,17 @@ final class InMemoryVacancyEvaluationRepository implements VacancyEvaluationRepo
     {
         return $this->evaluations[$vacancyId . ':' . $userId] ?? null;
     }
+
+    /**
+     * Удаляет оценку пары.
+     *
+     * @param string $vacancyId UUID вакансии
+     * @param string $userId UUID пользователя
+     * @return void
+     */
+    #[\Override]
+    public function delete(string $vacancyId, string $userId): void
+    {
+        unset($this->evaluations[$vacancyId . ':' . $userId]);
+    }
 }

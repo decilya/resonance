@@ -8,6 +8,8 @@ parameters:
         reply-sender: ['letter.generated']
         retry-handler: ['reply.send.retry']
     # Суточный предел откликов за скользящие 24 часа: один источник для окна и сводки.
+    # Очереди необработанных: по ним показывается тревога в сводке и работает app:dlq:replay.
+    app.dead_letter_topics: ['dlq.reply.send', 'dlq.letter.generate']
     app.daily_reply_limit: 200
     # Мягкий предел: на нём владельцу приходит уведомление «осталось N откликов».
     app.soft_daily_reply_limit: 180
@@ -21,6 +23,8 @@ services:
             tags: ['app.message_handler']
         App\Module\Filter\Domain\HardFilterRuleInterface:
             tags: ['app.filter.hard_rule']
+        App\Module\Agent\Application\ScheduledTaskInterface:
+            tags: ['app.scheduled_task']
 
     _defaults:
         autowire: true
@@ -83,6 +87,9 @@ services:
 
     App\Module\Vacancy\Domain\VacancyRepositoryInterface:
         alias: App\Module\Vacancy\Infrastructure\DoctrineVacancyRepository
+
+    App\Module\Vacancy\Domain\SearchQueryRepositoryInterface:
+        alias: App\Module\Vacancy\Infrastructure\DbalSearchQueryRepository
 
     App\Module\Vacancy\Application\VacancySearchGatewayInterface:
         alias: App\Module\Vacancy\Infrastructure\HhPublicApiClient
@@ -252,7 +259,7 @@ services:
         arguments:
             $brokers: '%env(KAFKA_BROKERS)%'
             $topicsByGroup: '%app.kafka_consumer_groups%'
-            $deadLetterTopics: ['dlq.reply.send', 'dlq.letter.generate']
+            $deadLetterTopics: '%app.dead_letter_topics%'
 
     App\Shared\Domain\OwnerProviderInterface:
         alias: App\Shared\Infrastructure\Persistence\DbalOwnerProvider
@@ -280,6 +287,9 @@ services:
     App\Module\Letter\Domain\LetterSettingsRepositoryInterface:
         alias: App\Module\Letter\Infrastructure\DoctrineLetterSettingsRepository
 
+    App\Module\Letter\Application\ActiveResumeProviderInterface:
+        alias: App\Module\Letter\Infrastructure\DbalActiveResumeProvider
+
     App\Module\Reply\Domain\PacingSettingsRepositoryInterface:
         alias: App\Module\Reply\Infrastructure\DoctrinePacingSettingsRepository
 
@@ -294,6 +304,11 @@ services:
         arguments:
             $handlers: !tagged_iterator app.message_handler
 
+    # Планировщик: задачи собираются по метке app.scheduled_task.
+    App\Module\Agent\Application\Scheduler:
+        arguments:
+            $tasks: !tagged_iterator app.scheduled_task
+
     App\Shared\Application\Messaging\FailureRouterInterface:
         alias: App\Shared\Infrastructure\Kafka\KafkaFailureRouter
 
@@ -307,6 +322,11 @@ services:
 
     App\Shared\Application\Messaging\StopSignalInterface:
         alias: App\Shared\Infrastructure\Kafka\RequestedStopSignal
+
+    App\Shared\Infrastructure\Kafka\DeadLetterReplayCommand:
+        arguments:
+            $brokers: '%env(KAFKA_BROKERS)%'
+            $deadLetterTopics: '%app.dead_letter_topics%'
 
     App\Shared\Infrastructure\Kafka\ConsumerLoopFactory:
         arguments:

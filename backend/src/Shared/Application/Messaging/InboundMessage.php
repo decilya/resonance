@@ -127,4 +127,21 @@ final class InboundMessage
 
         return $value;
     }
+
+    /**
+     * Читает обязательное булево поле тела.
+     *
+     * @param string $field Имя поля
+     * @return bool Значение
+     * @throws MalformedMessageException Если тело не объект, поля нет или оно не булево
+     */
+    public function requireBool(string $field): bool
+    {
+        $value = $this->decodeBody()[$field] ?? null;
+        if (!is_bool($value)) {
+            throw new MalformedMessageException(sprintf('В сообщении нет обязательного булева поля %s', $field));
+        }
+
+        return $value;
+    }
 }
