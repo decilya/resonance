@@ -1,9 +1,13 @@
 {
   "name": "resonance-playwright-sidecar",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "scripts": {"build": "tsc -p tsconfig.json", "start": "node dist/server.js"},
+  "scripts": {
+    "build": "tsc -p tsconfig.json && cp src/hh/*.json dist/hh/",
+    "start": "node dist/server.js",
+    "test": "node --test dist/tests/*.test.js"
+  },
   "dependencies": {
     "playwright": "^1.49.0"
   },

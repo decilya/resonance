@@ -1,0 +1,310 @@
+import {chromium, type Browser, type BrowserContext, type Page} from 'playwright';
+import {
+    BROWSER_LOCALE, BROWSER_TIMEZONE, HUMAN_PAUSE_MAX_MS, HUMAN_PAUSE_MIN_MS, REQUEST_TIMEOUT_MS, USER_AGENT, VIEWPORT, hhBaseUrl,
+} from '../config.js';
+import type {
+    CheckSessionRequest, CheckSessionResponse, MessageSender, NegotiationMessage, NegotiationMessagesRequest, NegotiationMessagesResponse,
+    ResumeInfo, ResumesRequest, ResumesResponse, SendReplyRequest, SendReplyResponse, StartLoginRequest, StartLoginResponse,
+    VerifyLoginRequest, VerifyLoginResponse,
+} from '../domain.js';
+import {AuthExpiredError, CaptchaDetectedError, StepFailedError} from '../errors.js';
+import type {HhDriver} from './driver.js';
+import type {Selectors} from './selectors.js';
+
+/** Сколько ждать появления обязательного элемента страницы, миллисекунд. */
+const ELEMENT_TIMEOUT_MS = 10_000;
+
+/** Сколько ждать необязательного элемента (проверка «есть ли на странице»), миллисекунд. */
+const PROBE_TIMEOUT_MS = 1_500;
+
+/**
+ * Драйвер на Playwright (Chromium). Для каждого обращения создаётся отдельное окружение из переданных данных входа
+ * и закрывается после; между действиями выдерживаются человеческие паузы 300–900 мс. Адреса элементов берутся из
+ * `selectors.json`. ВАЖНО: сценарии не запускались ни против настоящего hh.ru, ни против заглушки (в образе нет браузера).
+ */
+export class PlaywrightDriver implements HhDriver {
+    private browser: Browser | null = null;
+
+    constructor(private readonly selectors: Selectors) {}
+
+    async startLogin(request: StartLoginRequest): Promise<StartLoginResponse> {
+        return this.withContext(undefined, async (context, page) => {
+            await this.open(page, this.url(this.selectors.urls.login));
+            await this.chooseContactType(page, request.contactType);
+            await this.fill(page, this.selectors.login.contactInput, request.contactValue, 'ввод телефона или почты');
+            await this.click(page, this.selectors.login.requestCodeButton, 'запрос кода');
+            await this.waitFor(page, this.selectors.login.codeInput, 'появление поля кода');
+            await this.rejectCaptcha(page);
+
+            // Незавершённый вход — это cookies окружения: процесс не хранит состояние, поэтому отдаёт их серверной части.
+            const loginState = Buffer.from(JSON.stringify(await context.storageState())).toString('base64');
+
+            return {status: 'code_sent', loginState};
+        });
+    }
+
+    async verifyLogin(request: VerifyLoginRequest): Promise<VerifyLoginResponse> {
+        const pendingState = this.decodeLoginState(request.loginState);
+        if (pendingState === null) {
+            return {status: 'error', message: 'Состояние входа повреждено: запросите код заново'};
+        }
+
+        return this.withContext(pendingState, async (context, page) => {
+            await this.open(page, this.url(this.selectors.urls.login));
+            // Если страница не вернула поле кода, незавершённого входа на стороне hh.ru больше нет. Запрашивать код заново
+            // здесь нельзя: это отправило бы второе сообщение и обесценило первое.
+            if (!(await this.isPresent(page, this.selectors.login.codeInput))) {
+                return {status: 'error', message: 'Ожидающий ввода кода вход не восстановился: запросите код заново'};
+            }
+            await this.fill(page, this.selectors.login.codeInput, request.code, 'ввод кода');
+            await this.click(page, this.selectors.login.submitCodeButton, 'отправка кода');
+            await page.waitForTimeout(HUMAN_PAUSE_MAX_MS);
+
+            await this.rejectCaptcha(page);
+            if (await this.isPresent(page, this.selectors.login.codeError)) {
+                return {status: 'invalid_code'};
+            }
+            await this.waitFor(page, this.selectors.loggedIn, 'признак «вход выполнен»');
+
+            const storageState = await context.storageState();
+            const expiresAt = this.authCookieExpiry(storageState);
+
+            return {status: 'connected', storageState: JSON.stringify(storageState), ...(expiresAt === null ? {} : {expiresAt})};
+        });
+    }
+
+    async checkSession(request: CheckSessionRequest): Promise<CheckSessionResponse> {
+        return this.withContext(this.decodeStorageState(request.storageState), async (_context, page) => {
+            await this.open(page, this.url(this.selectors.urls.session));
+            await this.requireLoggedIn(page);
+
+            return {status: 'ok'};
+        });
+    }
+
+    async sendReply(request: SendReplyRequest): Promise<SendReplyResponse> {
+        return this.withContext(this.decodeStorageState(request.storageState), async (_context, page) => {
+            await this.open(page, request.vacancyUrl);
+            await this.requireLoggedIn(page);
+            if (await this.isPresent(page, this.selectors.reply.alreadyApplied)) {
+                return {status: 'duplicate'};
+            }
+
+            await this.click(page, this.selectors.reply.replyButton, 'кнопка «Откликнуться»');
+            if (request.hhResumeId !== null) {
+                await this.click(page, this.selectors.reply.resumeOption.replace('{id}', request.hhResumeId), 'выбор резюме');
+            }
+            if (await this.isPresent(page, this.selectors.reply.letterToggle)) {
+                await this.click(page, this.selectors.reply.letterToggle, 'показ поля письма');
+            }
+            await this.fill(page, this.selectors.reply.letterInput, request.letterText, 'ввод письма');
+            await this.click(page, this.selectors.reply.submitButton, 'отправка отклика');
+            await page.waitForTimeout(HUMAN_PAUSE_MAX_MS);
+
+            await this.rejectCaptcha(page);
+            if (await this.isPresent(page, this.selectors.reply.limit)) {
+                return {status: 'limit'};
+            }
+            await this.waitFor(page, this.selectors.reply.success, 'подтверждение отклика');
+            const negotiationId = await this.readNegotiationId(page);
+
+            return negotiationId === null ? {status: 'sent'} : {status: 'sent', negotiationId};
+        });
+    }
+
+    async fetchNegotiationMessages(request: NegotiationMessagesRequest): Promise<NegotiationMessagesResponse> {
+        return this.withContext(this.decodeStorageState(request.storageState), async (_context, page) => {
+            await this.open(page, this.url(this.selectors.urls.negotiation.replace('{id}', encodeURIComponent(request.hhNegotiationId))));
+            await this.requireLoggedIn(page);
+
+            const negotiation = this.selectors.negotiation;
+            const messages: NegotiationMessage[] = [];
+            for (const row of await page.locator(negotiation.messageRow).all()) {
+                const id = await row.getAttribute(negotiation.idAttribute);
+                const senderValue = await row.getAttribute(negotiation.senderAttribute);
+                const receivedAt = await row.getAttribute(negotiation.timeAttribute);
+                const text = (await row.locator(negotiation.text).first().innerText()).trim();
+                const sender: MessageSender | undefined = senderValue === null ? undefined : negotiation.senderMap[senderValue];
+                if (id === null || sender === undefined || receivedAt === null || text === '') {
+                    // Строка без номера, автора или времени — не сообщение (разделитель дат и т. п.); пропускаем её.
+                    continue;
+                }
+                messages.push({id, from: sender, text, receivedAt});
+            }
+
+            return {status: 'ok', messages};
+        });
+    }
+
+    async fetchResumes(request: ResumesRequest): Promise<ResumesResponse> {
+        return this.withContext(this.decodeStorageState(request.storageState), async (_context, page) => {
+            await this.open(page, this.url(this.selectors.urls.resumes));
+            await this.requireLoggedIn(page);
+
+            const resumeSelectors = this.selectors.resumes;
+            const resumes: ResumeInfo[] = [];
+            for (const card of await page.locator(resumeSelectors.card).all()) {
+                const hhResumeId = await card.getAttribute(resumeSelectors.idAttribute);
+                const title = (await card.locator(resumeSelectors.title).first().innerText()).trim();
+                const text = (await card.locator(resumeSelectors.text).first().innerText().catch(() => '')).trim();
+                if (hhResumeId !== null && title !== '') {
+                    resumes.push({hhResumeId, title, text});
+                }
+            }
+
+            return {status: 'ok', resumes};
+        });
+    }
+
+    /** Закрывает общий браузер при остановке процесса. */
+    async close(): Promise<void> {
+        await this.browser?.close();
+        this.browser = null;
+    }
+
+    /** Создаёт окружение из данных входа, выполняет сценарий и закрывает окружение, что бы ни случилось. */
+    private async withContext<T>(storageState: object | undefined, scenario: (context: BrowserContext, page: Page) => Promise<T>): Promise<T> {
+        const browser = await this.ensureBrowser();
+        const context = await browser.newContext({
+            locale: BROWSER_LOCALE,
+            timezoneId: BROWSER_TIMEZONE,
+            viewport: VIEWPORT,
+            userAgent: USER_AGENT,
+            ...(storageState === undefined ? {} : {storageState: storageState as never}),
+        });
+        try {
+            // Снимаем признак автоматизации, по которому сайты узнают управляемый браузер.
+            await context.addInitScript(() => {
+                Object.defineProperty(navigator, 'webdriver', {get: () => undefined});
+            });
+            const page = await context.newPage();
+            page.setDefaultTimeout(ELEMENT_TIMEOUT_MS);
+            page.setDefaultNavigationTimeout(REQUEST_TIMEOUT_MS);
+
+            return await scenario(context, page);
+        } finally {
+            await context.close();
+        }
+    }
+
+    private async ensureBrowser(): Promise<Browser> {
+        if (this.browser === null || !this.browser.isConnected()) {
+            this.browser = await chromium.launch({headless: true, args: ['--disable-blink-features=AutomationControlled']});
+        }
+
+        return this.browser;
+    }
+
+    private url(pathOrUrl: string): string {
+        return new URL(pathOrUrl, hhBaseUrl()).toString();
+    }
+
+    private async open(page: Page, url: string): Promise<void> {
+        try {
+            await page.goto(url, {waitUntil: 'domcontentloaded'});
+        } catch (failure) {
+            throw new StepFailedError('открытие страницы', failure instanceof Error ? failure.message : 'не открылась');
+        }
+        await this.pause(page);
+        await this.rejectCaptcha(page);
+    }
+
+    private async click(page: Page, selector: string, step: string): Promise<void> {
+        try {
+            await page.locator(selector).first().click({timeout: ELEMENT_TIMEOUT_MS});
+        } catch {
+            throw new StepFailedError(step, `элемент ${selector} не найден или недоступен`);
+        }
+        await this.pause(page);
+    }
+
+    private async fill(page: Page, selector: string, value: string, step: string): Promise<void> {
+        try {
+            await page.locator(selector).first().fill(value, {timeout: ELEMENT_TIMEOUT_MS});
+        } catch {
+            throw new StepFailedError(step, `поле ${selector} не найдено или недоступно`);
+        }
+        await this.pause(page);
+    }
+
+    private async waitFor(page: Page, selector: string, step: string): Promise<void> {
+        try {
+            await page.locator(selector).first().waitFor({state: 'visible', timeout: ELEMENT_TIMEOUT_MS});
+        } catch {
+            // Вместо ожидаемого элемента мог появиться запрос капчи: он важнее.
+            await this.rejectCaptcha(page);
+            throw new StepFailedError(step, `элемент ${selector} не появился`);
+        }
+    }
+
+    /** Есть ли на странице видимый элемент (короткое ожидание: «нет» — обычный ответ, а не сбой). */
+    private async isPresent(page: Page, selector: string): Promise<boolean> {
+        try {
+            await page.locator(selector).first().waitFor({state: 'visible', timeout: PROBE_TIMEOUT_MS});
+
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    private async rejectCaptcha(page: Page): Promise<void> {
+        if (await this.isPresent(page, this.selectors.captcha)) {
+            throw new CaptchaDetectedError();
+        }
+    }
+
+    private async requireLoggedIn(page: Page): Promise<void> {
+        if (!(await this.isPresent(page, this.selectors.loggedIn))) {
+            throw new AuthExpiredError();
+        }
+    }
+
+    private async chooseContactType(page: Page, contactType: 'phone' | 'email'): Promise<void> {
+        const tab = contactType === 'phone' ? this.selectors.login.phoneTab : this.selectors.login.emailTab;
+        if (await this.isPresent(page, tab)) {
+            await this.click(page, tab, 'выбор способа входа');
+        }
+    }
+
+    private async pause(page: Page): Promise<void> {
+        await page.waitForTimeout(HUMAN_PAUSE_MIN_MS + Math.floor(Math.random() * (HUMAN_PAUSE_MAX_MS - HUMAN_PAUSE_MIN_MS + 1)));
+    }
+
+    /** Номер переписки из ссылки на неё: отклик мог уйти и без неё, тогда номера нет. */
+    private async readNegotiationId(page: Page): Promise<string | null> {
+        const href = await page.locator(this.selectors.reply.negotiationLink).first().getAttribute('href', {timeout: PROBE_TIMEOUT_MS}).catch(() => null);
+        const match = href === null ? null : new RegExp(this.selectors.reply.negotiationIdPattern).exec(href);
+
+        return match?.[1] ?? null;
+    }
+
+    private decodeStorageState(storageState: string): object {
+        try {
+            const parsed: unknown = JSON.parse(storageState);
+            if (typeof parsed === 'object' && parsed !== null) {
+                return parsed;
+            }
+        } catch {
+            // Непригодные данные входа ничем не отличаются от устаревших.
+        }
+        throw new AuthExpiredError();
+    }
+
+    private decodeLoginState(loginState: string): object | null {
+        try {
+            const parsed: unknown = JSON.parse(Buffer.from(loginState, 'base64').toString('utf8'));
+
+            return typeof parsed === 'object' && parsed !== null ? parsed : null;
+        } catch {
+            return null;
+        }
+    }
+
+    /** Когда истекает вход: срок cookie авторизации; null — cookie сессионная или её нет. */
+    private authCookieExpiry(storageState: {cookies: Array<{name: string; expires: number}>}): string | null {
+        const authCookie = storageState.cookies.find((cookie) => cookie.name === this.selectors.authCookie);
+
+        return authCookie !== undefined && authCookie.expires > 0 ? new Date(authCookie.expires * 1000).toISOString() : null;
+    }
+}

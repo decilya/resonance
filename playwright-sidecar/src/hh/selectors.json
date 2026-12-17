@@ -1,0 +1,48 @@
+{
+  "_note": "Сверено с живым hh.ru 2026-12-17 (только чтение, в браузере владельца со входом) и найдено на странице: loggedIn (пункты главного меню mainmenu_profileAndResumes и mainmenu_vacancyResponses; mainmenu_myResumes из первой версии на сайте отсутствует) и reply.replyButton (vacancy-response-link-top на странице вакансии). ВСЁ ОСТАЛЬНОЕ НЕ ПРОВЕРЕНО: форма входа (в браузере был выполнен вход), окно отклика, переписка, резюме, капча и пределы записаны по памяти и требуют сверки при первом подключении. Менять нужно только этот файл (TZ 13).",
+  "verified": false,
+  "authCookie": "hhtoken",
+  "urls": {
+    "login": "/account/login",
+    "negotiation": "/applicant/negotiations/item?topicId={id}",
+    "resumes": "/applicant/resumes",
+    "session": "/applicant/resumes"
+  },
+  "captcha": "[data-qa=\"account-captcha\"], iframe[src*=\"captcha\"], #captcha",
+  "loggedIn": "[data-qa=\"mainmenu_profileAndResumes\"], [data-qa=\"mainmenu_vacancyResponses\"]",
+  "login": {
+    "phoneTab": "[data-qa=\"credential-type-PHONE\"]",
+    "emailTab": "[data-qa=\"credential-type-EMAIL\"]",
+    "contactInput": "input[data-qa=\"magritte-phone-input-national-number-input\"], input[data-qa=\"applicant-login-input-email\"]",
+    "requestCodeButton": "[data-qa=\"submit-button\"]",
+    "codeInput": "input[data-qa=\"applicant-login-input-otp\"]",
+    "submitCodeButton": "[data-qa=\"submit-button\"]",
+    "codeError": "[data-qa=\"otp-code-error\"], [data-qa=\"form-helper-error\"]"
+  },
+  "reply": {
+    "alreadyApplied": "[data-qa=\"vacancy-response-link-view-topic\"]",
+    "replyButton": "[data-qa=\"vacancy-response-link-top\"]",
+    "resumeOption": "[data-resume-id=\"{id}\"]",
+    "letterToggle": "[data-qa=\"vacancy-response-letter-toggle\"]",
+    "letterInput": "[data-qa=\"vacancy-response-popup-form-letter-input\"]",
+    "submitButton": "[data-qa=\"vacancy-response-submit-popup\"]",
+    "success": "[data-qa=\"vacancy-response-link-view-topic\"], [data-qa=\"vacancy-response-success\"]",
+    "limit": "[data-qa=\"negotiations-limit-exceeded\"]",
+    "negotiationLink": "a[href*=\"/applicant/negotiations/item\"]",
+    "negotiationIdPattern": "topicId=(\\d+)"
+  },
+  "negotiation": {
+    "messageRow": "[data-qa=\"chat-bubble\"]",
+    "idAttribute": "data-message-id",
+    "senderAttribute": "data-author-type",
+    "senderMap": {"employer": "employer", "applicant": "applicant", "bot": "bot", "system": "system"},
+    "text": "[data-qa=\"chat-bubble-text\"]",
+    "timeAttribute": "data-time"
+  },
+  "resumes": {
+    "card": "[data-qa=\"resume-card\"]",
+    "idAttribute": "data-resume-id",
+    "title": "[data-qa=\"resume-title\"]",
+    "text": "[data-qa=\"resume-text\"]"
+  }
+}

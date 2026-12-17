@@ -2,10 +2,34 @@
 <html lang="ru">
     <head><meta charset="utf-8"><title>hh stub: вакансия</title></head>
     <body>
+        <!-- Заглушка вакансии. ?state=applied — отклик уже был, ?state=limit — предел откликов, ?state=captcha — проверка на робота. -->
+        <div data-testid="logged-in" hidden>Вы вошли</div>
+        <div data-testid="captcha" hidden>Подтвердите, что вы не робот</div>
+        <div data-testid="already-applied" hidden>Вы уже откликались</div>
         <h1 data-testid="vacancy-title">PHP-разработчик</h1>
         <div data-testid="vacancy-description">Symfony, PostgreSQL. В отклике укажите слово маяк.</div>
         <button type="button" data-testid="reply-button">Откликнуться</button>
-        <textarea data-testid="reply-letter"></textarea>
-        <button type="button" data-testid="reply-submit">Отправить</button>
+        <div data-resume-id="stub-resume-1" hidden>Резюме «PHP-разработчик»</div>
+        <button type="button" data-testid="letter-toggle" hidden>Добавить письмо</button>
+        <textarea data-testid="reply-letter" hidden></textarea>
+        <button type="button" data-testid="reply-submit" hidden>Отправить</button>
+        <div data-testid="reply-success" hidden>Отклик отправлен <a data-testid="negotiation-link" href="/negotiations.html?topicId=777">Перейти к переписке</a></div>
+        <div data-testid="reply-limit" hidden>Лимит откликов на сегодня исчерпан</div>
+        <script>
+            const field = (id) => document.querySelector(`[data-testid="${id}"]`);
+            const show = (id) => field(id).hidden = false;
+            const state = new URLSearchParams(location.search).get('state');
+            if (document.cookie.includes('hhtoken=')) { show('logged-in'); }
+            if (state === 'captcha') { show('captcha'); }
+            if (state === 'applied') { show('already-applied'); }
+            field('reply-button').addEventListener('click', () => {
+                document.querySelector('[data-resume-id]').hidden = false;
+                show('letter-toggle'); show('reply-letter'); show('reply-submit');
+            });
+            field('reply-submit').addEventListener('click', () => {
+                if (state === 'limit') { show('reply-limit'); return; }
+                show('reply-success');
+            });
+        </script>
     </body>
 </html>

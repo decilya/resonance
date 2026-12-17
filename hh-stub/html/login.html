@@ -2,11 +2,39 @@
 <html lang="ru">
     <head><meta charset="utf-8"><title>hh stub: вход</title></head>
     <body>
-        <form data-testid="login-form">
-            <input name="contact" placeholder="Телефон или почта" />
+        <!-- Заглушка входа. Код «000000» подтверждает вход (ставит cookie hhtoken), контакт на «0001» вызывает капчу.
+             Ожидающий ввода кода вход помнится в cookie «pending», как предполагается и для настоящего hh.ru. -->
+        <div data-testid="captcha" hidden>Подтвердите, что вы не робот</div>
+        <div data-testid="logged-in" hidden>Вы вошли</div>
+        <form data-testid="login-form" onsubmit="return false">
+            <button type="button" data-testid="tab-phone">Телефон</button>
+            <button type="button" data-testid="tab-email">Почта</button>
+            <input data-testid="contact" name="contact" placeholder="Телефон или почта" />
             <button type="button" data-testid="request-code">Получить код</button>
-            <input name="code" placeholder="Код" />
-            <button type="button" data-testid="submit-code">Войти</button>
+            <input data-testid="code" name="code" placeholder="Код" hidden />
+            <button type="button" data-testid="submit-code" hidden>Войти</button>
+            <div data-testid="code-error" hidden>Неверный код</div>
         </form>
+        <script>
+            const show = (id) => document.querySelector(`[data-testid="${id}"]`).hidden = false;
+            const field = (id) => document.querySelector(`[data-testid="${id}"]`);
+            const showCodeStep = () => { show('code'); show('submit-code'); };
+            if (document.cookie.includes('pending=1')) { showCodeStep(); }
+            if (document.cookie.includes('hhtoken=')) { show('logged-in'); }
+            field('request-code').addEventListener('click', () => {
+                if (field('contact').value.endsWith('0001')) { show('captcha'); return; }
+                document.cookie = 'pending=1; path=/';
+                showCodeStep();
+            });
+            field('submit-code').addEventListener('click', () => {
+                if (field('code').value === '000000') {
+                    document.cookie = 'hhtoken=stub; path=/; max-age=31536000';
+                    document.cookie = 'pending=; path=/; max-age=0';
+                    show('logged-in');
+                } else {
+                    show('code-error');
+                }
+            });
+        </script>
     </body>
 </html>

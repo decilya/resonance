@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "POST /resumes/list — резюме владельца на hh.ru",
+  "description": "Процесс не хранит состояние: данные входа передаются в каждом запросе. Клиента на стороне серверной части пока нет (появится вместе с POST /resumes/sync, блок 15); схема введена блоком 12 и является предложением контракта.",
+  "definitions": {
+    "request": {
+      "type": "object",
+      "required": ["storageState"],
+      "properties": {"storageState": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["ok", "captcha", "auth_expired", "error"]},
+        "message": {"type": "string"},
+        "resumes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["hhResumeId", "title", "text"],
+            "properties": {
+              "hhResumeId": {"type": "string"},
+              "title": {"type": "string"},
+              "text": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

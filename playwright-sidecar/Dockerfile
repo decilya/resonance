@@ -12,6 +12,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY package.json ./
 RUN npm install
+# Браузер для Playwright (нужна сеть при сборке образа).
+RUN npx playwright install chromium
 
 COPY . .
 RUN npm run build

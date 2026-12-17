@@ -170,6 +170,26 @@ services:
       retries: 10
     deploy: {resources: {limits: {memory: 1G}}}
 
+  # Процесс с драйвером-заглушкой (без браузера) для контрактных тестов PHP-клиентов: профиль e2e.
+  # Исходники монтируются и собираются при старте, поэтому образ resonance-playwright пересобирать не нужно.
+  playwright-stub:
+    image: resonance-playwright
+    build: ./playwright-sidecar
+    profiles: ["e2e"]
+    environment: {SIDECAR_DRIVER: stub, HH_SELECTORS: stub}
+    volumes:
+      - ./playwright-sidecar/src:/app/src:ro
+      - ./playwright-sidecar/tsconfig.json:/app/tsconfig.json:ro
+      - ./playwright-sidecar/tsconfig:/app/tsconfig:ro
+    entrypoint: ["sh", "-c"]
+    command: ["rm -rf dist && npx tsc -p tsconfig.json && mkdir -p dist/hh && cp src/hh/*.json dist/hh/ && exec node dist/server.js"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    deploy: {resources: {limits: {memory: 256M}}}
+
   hh-stub:
     image: nginx:1.27-alpine
     profiles: ["e2e"]
