@@ -8,6 +8,7 @@ use App\Shared\Application\Messaging\InboundMessage;
 use App\Shared\Application\Messaging\MessageSourceInterface;
 use App\Shared\Domain\ClockInterface;
 use RdKafka\Conf;
+use RdKafka\Exception;
 use RdKafka\KafkaConsumer;
 use RdKafka\Message;
 use RdKafka\TopicPartition;
@@ -23,6 +24,13 @@ use RuntimeException;
  */
 final class RdKafkaMessageSource implements MessageSourceInterface
 {
+    /** Ошибки подтверждения, которые означают «раздел уже перераспределён», а не сбой. */
+    private const REBALANCE_COMMIT_ERRORS = [
+        RD_KAFKA_RESP_ERR_ILLEGAL_GENERATION,
+        RD_KAFKA_RESP_ERR_REBALANCE_IN_PROGRESS,
+        RD_KAFKA_RESP_ERR_UNKNOWN_MEMBER_ID,
+    ];
+
     private KafkaConsumer $consumer;
 
     /** @var array<string, array{message: InboundMessage, notBefore: int}> Отложенные сообщения по «топик:раздел» */
@@ -85,13 +93,25 @@ final class RdKafkaMessageSource implements MessageSourceInterface
     /**
      * Подтверждает сообщение: позиция группы сдвигается за него.
      *
+     * Если пока сообщение обрабатывалось, группа перераспределила разделы, брокер отвергает подтверждение
+     * (устаревшее поколение группы, перераспределение в процессе, получатель исключён). Это не сбой: раздел уже у другого
+     * получателя, он прочитает сообщение заново, а действия идемпотентны (TZ 5.3). Поэтому такой отказ не роняет процесс.
+     * Остальные ошибки подтверждения пробрасываются.
+     *
      * @param InboundMessage $message Обработанное сообщение
      * @return void
+     * @throws Exception Если подтверждение не удалось по причине, не связанной с перераспределением
      */
     #[\Override]
     public function commit(InboundMessage $message): void
     {
-        $this->consumer->commit([new TopicPartition($message->topic, $message->partition, $message->offset + 1)]);
+        try {
+            $this->consumer->commit([new TopicPartition($message->topic, $message->partition, $message->offset + 1)]);
+        } catch (Exception $commitFailure) {
+            if (!in_array($commitFailure->getCode(), self::REBALANCE_COMMIT_ERRORS, true)) {
+                throw $commitFailure;
+            }
+        }
     }
 
     /**
