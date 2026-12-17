@@ -7,8 +7,8 @@ import {AuthExpiredError, CaptchaDetectedError, StepFailedError} from '../errors
 import type {HhDriver} from '../hh/driver.js';
 import {StubDriver} from '../hh/stubDriver.js';
 import {ContextLimiter} from '../limiter.js';
-import {SilentNotifier} from '../notifier.js';
 import {loadSchema, violations} from './schema.js';
+import {SilentNotifier} from './silentNotifier.js';
 
 /** Запускает процесс на свободном порту и возвращает вызов метода и функцию остановки. */
 async function startServer(driver: HhDriver, limiter = new ContextLimiter(2), notifier = new SilentNotifier(), timeouts = {auth: 5_000, request: 5_000}) {

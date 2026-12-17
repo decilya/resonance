@@ -6,6 +6,7 @@ namespace Tests\Integration\Pipeline;
 
 use App\Module\Filter\Application\AiDecision;
 use App\Module\Filter\Application\FilterVacancyHandler;
+use App\Module\Filter\Domain\FilterSettings;
 use App\Module\Filter\Domain\Rules\StopWordRule;
 use App\Module\Filter\Infrastructure\DoctrineFilterSettingsRepository;
 use App\Module\Filter\Infrastructure\DoctrineVacancyEvaluationRepository;
@@ -16,9 +17,7 @@ use App\Module\Letter\Domain\PromptBuilder;
 use App\Module\Letter\Infrastructure\DbalActiveResumeProvider;
 use App\Module\Letter\Infrastructure\DoctrineLetterSettingsRepository;
 use App\Module\Letter\UI\Messaging\GenerateLetterMessageHandler;
-use App\Module\Reply\Application\HhReplyClientInterface;
 use App\Module\Reply\Application\HhReplyOutcome;
-use App\Module\Reply\Application\HhReplyRequest;
 use App\Module\Reply\Application\HhReplyStatus;
 use App\Module\Reply\Application\HhSessionStateProviderInterface;
 use App\Module\Reply\Application\SendReplyHandler;
@@ -39,7 +38,6 @@ use App\Shared\Application\Messaging\InboundMessage;
 use App\Shared\Application\Messaging\MessageRouter;
 use App\Shared\Application\Messaging\MessageSourceInterface;
 use App\Shared\Application\Messaging\RecycleLimits;
-use App\Shared\Domain\OwnerProviderInterface;
 use App\Shared\Domain\RetrySchedule;
 use App\Shared\Infrastructure\Kafka\KafkaFailureRouter;
 use App\Shared\Infrastructure\Logging\TextScrubber;
@@ -58,12 +56,14 @@ use Tests\Support\FakeAiVacancyFilter;
 use Tests\Support\FakeEventProducer;
 use Tests\Support\FakeLlmProvider;
 use Tests\Support\FixedClock;
+use Tests\Support\FixedOwner;
 use Tests\Support\FixedRandom;
 use Tests\Support\InMemoryMessageSource;
 use Tests\Support\InMemoryReplyWindow;
 use Tests\Support\InMemorySendingPause;
 use Tests\Support\RecordingHeartbeatReporter;
 use Tests\Support\RecordingOperatorNotifier;
+use Tests\Support\SequenceHhReplyClient;
 use Tests\Support\StopWhenQueueEmpty;
 use Tests\Support\VacancyFactory;
 use Tests\Unit\Module\Vacancy\FakeVacancySearchGateway;
@@ -272,7 +272,7 @@ final class EndToEndPipelineTest extends IntegrationTestCase
             VacancyFactory::create(hhVacancyId: 'e2e-stop-' . $suffix, description: 'Работа в стартапе без выходных.'),
         ]);
         $filterSettings = new DoctrineFilterSettingsRepository($this->connection);
-        $filterSettings->save($this->userId, new \App\Module\Filter\Domain\FilterSettings(null, true, [], [], [], ['стартапе'], [], true, ''));
+        $filterSettings->save($this->userId, new FilterSettings(null, true, [], [], [], ['стартапе'], [], true, ''));
     }
 
     /**
@@ -293,25 +293,7 @@ final class EndToEndPipelineTest extends IntegrationTestCase
     private function createRouter(): MessageRouter
     {
         $vacancies = new DoctrineVacancyRepository($this->connection);
-        $owner = new class ($this->userId) implements OwnerProviderInterface {
-            /**
-             * @param string $ownerId Владелец теста
-             */
-            public function __construct(private readonly string $ownerId)
-            {
-            }
-
-            /**
-             * Отдаёт владельца теста.
-             *
-             * @return string UUID
-             */
-            #[\Override]
-            public function ownerId(): string
-            {
-                return $this->ownerId;
-            }
-        };
+        $owner = new FixedOwner($this->userId);
         $sessionState = new class implements HhSessionStateProviderInterface {
             /**
              * Отдаёт условное состояние браузера.
@@ -487,45 +469,5 @@ final class EndToEndPipelineTest extends IntegrationTestCase
     private function countRows(string $tableAndCondition): int
     {
         return $this->fetchInteger('SELECT COUNT(*) FROM ' . $tableAndCondition);
-    }
-}
-
-/**
- * Заглушка hh.ru для сквозного теста: отдаёт заранее заданные исходы по очереди, последний повторяется; считает вызовы.
- */
-final class SequenceHhReplyClient implements HhReplyClientInterface
-{
-    private int $calls = 0;
-
-    /**
-     * @param non-empty-list<HhReplyOutcome> $outcomes Исходы по порядку вызовов
-     */
-    public function __construct(private readonly array $outcomes)
-    {
-    }
-
-    /**
-     * Отдаёт следующий исход.
-     *
-     * @param HhReplyRequest $request Запрос (не используется)
-     * @return HhReplyOutcome Исход
-     */
-    #[\Override]
-    public function send(HhReplyRequest $request): HhReplyOutcome
-    {
-        $outcome = $this->outcomes[min($this->calls, count($this->outcomes) - 1)];
-        ++$this->calls;
-
-        return $outcome;
-    }
-
-    /**
-     * Сколько раз вызывали hh.ru.
-     *
-     * @return int Число вызовов
-     */
-    public function callCount(): int
-    {
-        return $this->calls;
     }
 }

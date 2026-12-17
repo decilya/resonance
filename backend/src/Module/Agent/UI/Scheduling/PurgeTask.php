@@ -7,13 +7,12 @@ namespace App\Module\Agent\UI\Scheduling;
 use App\Module\Agent\Application\ScheduledTaskInterface;
 use App\Module\Agent\Domain\DailySchedule;
 use App\Module\Agent\Domain\ScheduleInterface;
-use App\Shared\Infrastructure\Maintenance\PurgeCommand;
+use App\Shared\Infrastructure\Maintenance\ExpiredDataPurger;
 use DateTimeZone;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\NullOutput;
+use Psr\Log\LoggerInterface;
 
 /**
- * Задача планировщика «очистка»: раз в сутки в 04:00 по Москве запускает app:maintenance:purge.
+ * Задача планировщика «очистка»: раз в сутки в 04:00 по Москве удаляет устаревшие данные.
  * Идёт всегда, в том числе при выключенном помощнике: хранилище нужно чистить в любом случае.
  */
 final class PurgeTask implements ScheduledTaskInterface
@@ -21,10 +20,13 @@ final class PurgeTask implements ScheduledTaskInterface
     private readonly DailySchedule $schedule;
 
     /**
-     * @param PurgeCommand $purge Команда очистки: та же, что запускается вручную
+     * @param ExpiredDataPurger $purger Очистка устаревших данных
+     * @param LoggerInterface $logger Журнал
      */
-    public function __construct(private readonly PurgeCommand $purge)
-    {
+    public function __construct(
+        private readonly ExpiredDataPurger $purger,
+        private readonly LoggerInterface $logger,
+    ) {
         $this->schedule = new DailySchedule(4, 0, new DateTimeZone('Europe/Moscow'));
     }
 
@@ -62,13 +64,14 @@ final class PurgeTask implements ScheduledTaskInterface
     }
 
     /**
-     * Выполняет очистку.
+     * Выполняет очистку и пишет в журнал, сколько удалено.
      *
      * @return void
      */
     #[\Override]
     public function run(): void
     {
-        $this->purge->run(new ArrayInput([]), new NullOutput());
+        $report = $this->purger->purge();
+        $this->logger->info('Ежедневная очистка выполнена', ['outboxEvents' => $report->outboxEvents, 'logEntries' => $report->logEntries]);
     }
 }

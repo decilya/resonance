@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Module\Filter\Application;
 
 use App\Module\Filter\Application\AiDecision;
+use App\Module\Filter\Application\FilterVacancyCommand;
 use App\Module\Filter\Application\FilterVacancyHandler;
 use App\Module\Filter\Application\ReevaluateVacancyCommand;
 use App\Module\Filter\Application\ReevaluateVacancyHandler;
+use App\Module\Filter\Domain\Rules\StopWordRule;
 use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeAiVacancyFilter;
@@ -56,7 +58,7 @@ final class ReevaluateVacancyHandlerTest extends TestCase
         $this->outbox = new RecordingOutboxRecorder();
         $this->model = new FakeAiVacancyFilter(new AiDecision(true, 90, 'подходит'));
         $filter = new FilterVacancyHandler(
-            [new \App\Module\Filter\Domain\Rules\StopWordRule()],
+            [new StopWordRule()],
             $this->model,
             $this->evaluations,
             $this->outbox,
@@ -66,7 +68,7 @@ final class ReevaluateVacancyHandlerTest extends TestCase
 
         // Прежняя настройка отсеивала вакансию стоп-словом.
         $this->settings->save(FixedOwner::ID, FilterSettingsFactory::create(stopWords: ['стартапе']));
-        $filter->filterVacancy(new \App\Module\Filter\Application\FilterVacancyCommand($vacancy, $this->settings->get(FixedOwner::ID), FixedOwner::ID));
+        $filter->filterVacancy(new FilterVacancyCommand($vacancy, $this->settings->get(FixedOwner::ID), FixedOwner::ID));
     }
 
     /**

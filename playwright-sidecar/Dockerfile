@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY package.json ./
 RUN npm install
-# Браузер для Playwright (нужна сеть при сборке образа).
+# Браузер для Playwright кладётся в образ при сборке (нужна сеть); если его нет, compose докачает его в том при старте.
 RUN npx playwright install chromium
 
 COPY . .

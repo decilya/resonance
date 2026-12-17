@@ -11,14 +11,20 @@ import type {
     CheckSessionResponse, NegotiationMessagesResponse, ResumesResponse, SendReplyResponse, StartLoginResponse, VerifyLoginResponse,
 } from './domain.js';
 
-/** Что умеет сказать об исходе endpoint: у `/auth/check` нет «капчи», у `/auth/start` нет «вход устарел». */
-interface Fallbacks<T> {
-    captcha: T | null;
-    authExpired: T | null;
+/**
+ * Как метод отвечает на «капчу», «вход устарел» и сбой. У каждого метода в схеме свой перечень статусов:
+ * у `/auth/check` нет «капчи», у `/auth/start` нет «вход устарел» — там такой исход становится ошибкой с понятным текстом.
+ */
+interface Outcomes<T> {
+    captcha: (message: string) => T;
+    authExpired: (message: string) => T;
     error: (message: string) => T;
 }
 
 type Route = (body: unknown) => Promise<unknown>;
+
+/** Признак «время вышло» в гонке со сценарием: отдельное значение, которое не спутать с ответом драйвера. */
+const TIMED_OUT = Symbol('timed out');
 
 /**
  * HTTP-слой процесса (TZ 13). Не хранит состояния между обращениями: данные входа приходят в каждом запросе.
@@ -35,62 +41,59 @@ export function createApp(
         ['/auth/start', (body) => {
             const request = parseStartLogin(body);
 
-            return guarded('auth/start', timeouts.auth, startFallbacks, () => driver.startLogin(request));
+            return guarded('auth/start', timeouts.auth, startOutcomes, () => driver.startLogin(request));
         }],
         ['/auth/verify', (body) => {
             const request = parseVerifyLogin(body);
 
-            return guarded('auth/verify', timeouts.auth, verifyFallbacks, () => driver.verifyLogin(request));
+            return guarded('auth/verify', timeouts.auth, verifyOutcomes, () => driver.verifyLogin(request));
         }],
         ['/auth/check', (body) => {
             const request = parseCheckSession(body);
 
-            return guarded('auth/check', timeouts.auth, checkFallbacks, () => driver.checkSession(request));
+            return guarded('auth/check', timeouts.auth, checkOutcomes, () => driver.checkSession(request));
         }],
         ['/replies/send', (body) => {
             const request = parseSendReply(body);
 
-            return guarded('replies/send', timeouts.request, sendFallbacks, () => driver.sendReply(request));
+            return guarded('replies/send', timeouts.request, sendOutcomes, () => driver.sendReply(request));
         }],
         ['/negotiations/messages', (body) => {
             const request = parseNegotiationMessages(body);
 
-            return guarded('negotiations/messages', timeouts.request, messagesFallbacks, () => driver.fetchNegotiationMessages(request));
+            return guarded('negotiations/messages', timeouts.request, messagesOutcomes, () => driver.fetchNegotiationMessages(request));
         }],
         ['/resumes/list', (body) => {
             const request = parseResumes(body);
 
-            return guarded('resumes/list', timeouts.request, resumesFallbacks, () => driver.fetchResumes(request));
+            return guarded('resumes/list', timeouts.request, resumesOutcomes, () => driver.fetchResumes(request));
         }],
     ]);
 
     /** Выполняет сценарий в отведённом окружении и переводит исключения драйвера в ответы по схеме. */
-    async function guarded<T>(endpoint: string, timeoutMs: number, fallbacks: Fallbacks<T>, scenario: () => Promise<T>): Promise<T> {
+    async function guarded<T>(endpoint: string, timeoutMs: number, outcomes: Outcomes<T>, scenario: () => Promise<T>): Promise<T> {
         let timer: NodeJS.Timeout | undefined;
-        const timeout = new Promise<'timeout'>((resolve) => {
-            timer = setTimeout(() => resolve('timeout'), timeoutMs);
+        const timedOut = new Promise<typeof TIMED_OUT>((resolve) => {
+            timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs);
         });
         try {
-            const outcome = await Promise.race([limiter.run(scenario), timeout]);
-            if (outcome === 'timeout') {
+            const outcome = await Promise.race([limiter.run(scenario), timedOut]);
+            if (outcome === TIMED_OUT) {
                 await notifier.notify(`Браузерный процесс: ${endpoint} не уложился в ${timeoutMs / 1000} с`);
-                return fallbacks.error(`Превышено время ожидания ${timeoutMs / 1000} с`);
+                return outcomes.error(`Превышено время ожидания ${timeoutMs / 1000} с`);
             }
             return outcome;
         } catch (failure) {
-            if (failure instanceof InvalidRequestError) {
-                throw failure;
-            }
             if (failure instanceof CaptchaDetectedError) {
-                return fallbacks.captcha ?? fallbacks.error(failure.message);
+                return outcomes.captcha(failure.message);
             }
             if (failure instanceof AuthExpiredError) {
-                return fallbacks.authExpired ?? fallbacks.error(failure.message);
+                return outcomes.authExpired(failure.message);
             }
             const message = failure instanceof StepFailedError ? failure.message : 'Непредвиденный сбой браузерного процесса';
             console.error(`Сбой ${endpoint}:`, failure instanceof Error ? failure.message : failure);
             await notifier.notify(`Браузерный процесс: сбой ${endpoint}. ${message}`);
-            return fallbacks.error(message);
+            return outcomes.error(message);
         } finally {
             clearTimeout(timer);
         }
@@ -125,12 +128,13 @@ export function createApp(
     };
 }
 
-const startFallbacks: Fallbacks<StartLoginResponse> = {captcha: {status: 'captcha'}, authExpired: null, error: (message) => ({status: 'error', message})};
-const verifyFallbacks: Fallbacks<VerifyLoginResponse> = {captcha: {status: 'captcha'}, authExpired: null, error: (message) => ({status: 'error', message})};
-const checkFallbacks: Fallbacks<CheckSessionResponse> = {captcha: null, authExpired: {status: 'auth_expired'}, error: (message) => ({status: 'error', message})};
-const sendFallbacks: Fallbacks<SendReplyResponse> = {captcha: {status: 'captcha'}, authExpired: {status: 'auth_expired'}, error: (message) => ({status: 'error', message})};
-const messagesFallbacks: Fallbacks<NegotiationMessagesResponse> = {captcha: {status: 'captcha'}, authExpired: {status: 'auth_expired'}, error: (message) => ({status: 'error', message})};
-const resumesFallbacks: Fallbacks<ResumesResponse> = {captcha: {status: 'captcha'}, authExpired: {status: 'auth_expired'}, error: (message) => ({status: 'error', message})};
+const errorOutcome = (message: string) => ({status: 'error' as const, message});
+const startOutcomes: Outcomes<StartLoginResponse> = {captcha: () => ({status: 'captcha'}), authExpired: errorOutcome, error: errorOutcome};
+const verifyOutcomes: Outcomes<VerifyLoginResponse> = {captcha: () => ({status: 'captcha'}), authExpired: errorOutcome, error: errorOutcome};
+const checkOutcomes: Outcomes<CheckSessionResponse> = {captcha: errorOutcome, authExpired: () => ({status: 'auth_expired'}), error: errorOutcome};
+const sendOutcomes: Outcomes<SendReplyResponse> = {captcha: () => ({status: 'captcha'}), authExpired: () => ({status: 'auth_expired'}), error: errorOutcome};
+const messagesOutcomes: Outcomes<NegotiationMessagesResponse> = {captcha: () => ({status: 'captcha'}), authExpired: () => ({status: 'auth_expired'}), error: errorOutcome};
+const resumesOutcomes: Outcomes<ResumesResponse> = {captcha: () => ({status: 'captcha'}), authExpired: () => ({status: 'auth_expired'}), error: errorOutcome};
 
 function respond(response: http.ServerResponse, status: number, body: unknown): void {
     response.writeHead(status);

@@ -14,6 +14,13 @@ final class FixedOwner implements OwnerProviderInterface
     public const ID = 'owner-1';
 
     /**
+     * @param string $ownerId Номер владельца; по умолчанию условный
+     */
+    public function __construct(private readonly string $ownerId = self::ID)
+    {
+    }
+
+    /**
      * Номер владельца.
      *
      * @return string Номер
@@ -21,6 +28,6 @@ final class FixedOwner implements OwnerProviderInterface
     #[\Override]
     public function ownerId(): string
     {
-        return self::ID;
+        return $this->ownerId;
     }
 }

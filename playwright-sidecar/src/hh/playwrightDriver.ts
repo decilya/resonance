@@ -14,8 +14,8 @@ import type {Selectors} from './selectors.js';
 /** Сколько ждать появления обязательного элемента страницы, миллисекунд. */
 const ELEMENT_TIMEOUT_MS = 10_000;
 
-/** Сколько ждать необязательного элемента (проверка «есть ли на странице»), миллисекунд. */
-const PROBE_TIMEOUT_MS = 1_500;
+/** Сколько ждать признак «вход выполнен» после загрузки страницы: меню отрисовывается скриптом, а не сразу. */
+const LOGGED_IN_TIMEOUT_MS = 8_000;
 
 /**
  * Драйвер на Playwright (Chromium). Для каждого обращения создаётся отдельное окружение из переданных данных входа
@@ -33,8 +33,13 @@ export class PlaywrightDriver implements HhDriver {
             await this.chooseContactType(page, request.contactType);
             await this.fill(page, this.selectors.login.contactInput, request.contactValue, 'ввод телефона или почты');
             await this.click(page, this.selectors.login.requestCodeButton, 'запрос кода');
-            await this.waitFor(page, this.selectors.login.codeInput, 'появление поля кода');
-            await this.rejectCaptcha(page);
+            const shown = await this.firstVisible(page, {codeInput: this.selectors.login.codeInput, captcha: this.selectors.captcha});
+            if (shown === 'captcha') {
+                throw new CaptchaDetectedError();
+            }
+            if (shown === null) {
+                throw new StepFailedError('появление поля кода', `элемент ${this.selectors.login.codeInput} не появился`);
+            }
 
             // Незавершённый вход — это cookies окружения: процесс не хранит состояние, поэтому отдаёт их серверной части.
             const loginState = Buffer.from(JSON.stringify(await context.storageState())).toString('base64');
@@ -53,18 +58,25 @@ export class PlaywrightDriver implements HhDriver {
             await this.open(page, this.url(this.selectors.urls.login));
             // Если страница не вернула поле кода, незавершённого входа на стороне hh.ru больше нет. Запрашивать код заново
             // здесь нельзя: это отправило бы второе сообщение и обесценило первое.
-            if (!(await this.isPresent(page, this.selectors.login.codeInput))) {
+            if (!(await this.appearsWithin(page, this.selectors.login.codeInput, ELEMENT_TIMEOUT_MS))) {
                 return {status: 'error', message: 'Ожидающий ввода кода вход не восстановился: запросите код заново'};
             }
             await this.fill(page, this.selectors.login.codeInput, request.code, 'ввод кода');
             await this.click(page, this.selectors.login.submitCodeButton, 'отправка кода');
-            await page.waitForTimeout(HUMAN_PAUSE_MAX_MS);
-
-            await this.rejectCaptcha(page);
-            if (await this.isPresent(page, this.selectors.login.codeError)) {
+            const outcome = await this.firstVisible(page, {
+                loggedIn: this.selectors.loggedIn,
+                codeError: this.selectors.login.codeError,
+                captcha: this.selectors.captcha,
+            });
+            if (outcome === 'captcha') {
+                throw new CaptchaDetectedError();
+            }
+            if (outcome === 'codeError') {
                 return {status: 'invalid_code'};
             }
-            await this.waitFor(page, this.selectors.loggedIn, 'признак «вход выполнен»');
+            if (outcome === null) {
+                throw new StepFailedError('результат ввода кода', 'не появились ни признак входа, ни сообщение об ошибке');
+            }
 
             const storageState = await context.storageState();
             const expiresAt = this.authCookieExpiry(storageState);
@@ -86,7 +98,7 @@ export class PlaywrightDriver implements HhDriver {
         return this.withContext(this.decodeStorageState(request.storageState), async (_context, page) => {
             await this.open(page, request.vacancyUrl);
             await this.requireLoggedIn(page);
-            if (await this.isPresent(page, this.selectors.reply.alreadyApplied)) {
+            if (await this.isVisibleNow(page, this.selectors.reply.alreadyApplied)) {
                 return {status: 'duplicate'};
             }
 
@@ -94,18 +106,25 @@ export class PlaywrightDriver implements HhDriver {
             if (request.hhResumeId !== null) {
                 await this.click(page, this.selectors.reply.resumeOption.replace('{id}', request.hhResumeId), 'выбор резюме');
             }
-            if (await this.isPresent(page, this.selectors.reply.letterToggle)) {
+            if (await this.isVisibleNow(page, this.selectors.reply.letterToggle)) {
                 await this.click(page, this.selectors.reply.letterToggle, 'показ поля письма');
             }
             await this.fill(page, this.selectors.reply.letterInput, request.letterText, 'ввод письма');
             await this.click(page, this.selectors.reply.submitButton, 'отправка отклика');
-            await page.waitForTimeout(HUMAN_PAUSE_MAX_MS);
-
-            await this.rejectCaptcha(page);
-            if (await this.isPresent(page, this.selectors.reply.limit)) {
+            const outcome = await this.firstVisible(page, {
+                success: this.selectors.reply.success,
+                limit: this.selectors.reply.limit,
+                captcha: this.selectors.captcha,
+            });
+            if (outcome === 'captcha') {
+                throw new CaptchaDetectedError();
+            }
+            if (outcome === 'limit') {
                 return {status: 'limit'};
             }
-            await this.waitFor(page, this.selectors.reply.success, 'подтверждение отклика');
+            if (outcome === null) {
+                throw new StepFailedError('подтверждение отклика', 'не появились ни подтверждение, ни сообщение о пределе');
+            }
             const negotiationId = await this.readNegotiationId(page);
 
             return negotiationId === null ? {status: 'sent'} : {status: 'sent', negotiationId};
@@ -189,7 +208,11 @@ export class PlaywrightDriver implements HhDriver {
 
     private async ensureBrowser(): Promise<Browser> {
         if (this.browser === null || !this.browser.isConnected()) {
-            this.browser = await chromium.launch({headless: true, args: ['--disable-blink-features=AutomationControlled']});
+            try {
+                this.browser = await chromium.launch({headless: true, args: ['--disable-blink-features=AutomationControlled']});
+            } catch (failure) {
+                throw new StepFailedError('запуск браузера', `Chromium не запустился (установлен ли он: npx playwright install chromium): ${failure instanceof Error ? failure.message : 'неизвестная причина'}`);
+            }
         }
 
         return this.browser;
@@ -227,20 +250,29 @@ export class PlaywrightDriver implements HhDriver {
         await this.pause(page);
     }
 
-    private async waitFor(page: Page, selector: string, step: string): Promise<void> {
-        try {
+    /** Ждёт, пока в странице появится любой из элементов; возвращает ключ первого появившегося, null — не появился ни один. */
+    private async firstVisible<K extends string>(page: Page, candidates: Record<K, string>): Promise<K | null> {
+        const waits = (Object.entries(candidates) as Array<[K, string]>).map(async ([key, selector]) => {
             await page.locator(selector).first().waitFor({state: 'visible', timeout: ELEMENT_TIMEOUT_MS});
+
+            return key;
+        });
+        try {
+            return await Promise.any(waits);
         } catch {
-            // Вместо ожидаемого элемента мог появиться запрос капчи: он важнее.
-            await this.rejectCaptcha(page);
-            throw new StepFailedError(step, `элемент ${selector} не появился`);
+            return null;
         }
     }
 
-    /** Есть ли на странице видимый элемент (короткое ожидание: «нет» — обычный ответ, а не сбой). */
-    private async isPresent(page: Page, selector: string): Promise<boolean> {
+    /** Виден ли элемент прямо сейчас, без ожидания: для «необязательных» элементов, когда страница уже устоялась. */
+    private async isVisibleNow(page: Page, selector: string): Promise<boolean> {
+        return page.locator(selector).first().isVisible();
+    }
+
+    /** Появится ли элемент за указанное время. */
+    private async appearsWithin(page: Page, selector: string, timeoutMs: number): Promise<boolean> {
         try {
-            await page.locator(selector).first().waitFor({state: 'visible', timeout: PROBE_TIMEOUT_MS});
+            await page.locator(selector).first().waitFor({state: 'visible', timeout: timeoutMs});
 
             return true;
         } catch {
@@ -249,20 +281,20 @@ export class PlaywrightDriver implements HhDriver {
     }
 
     private async rejectCaptcha(page: Page): Promise<void> {
-        if (await this.isPresent(page, this.selectors.captcha)) {
+        if (await this.isVisibleNow(page, this.selectors.captcha)) {
             throw new CaptchaDetectedError();
         }
     }
 
     private async requireLoggedIn(page: Page): Promise<void> {
-        if (!(await this.isPresent(page, this.selectors.loggedIn))) {
+        if (!(await this.appearsWithin(page, this.selectors.loggedIn, LOGGED_IN_TIMEOUT_MS))) {
             throw new AuthExpiredError();
         }
     }
 
     private async chooseContactType(page: Page, contactType: 'phone' | 'email'): Promise<void> {
         const tab = contactType === 'phone' ? this.selectors.login.phoneTab : this.selectors.login.emailTab;
-        if (await this.isPresent(page, tab)) {
+        if (await this.isVisibleNow(page, tab)) {
             await this.click(page, tab, 'выбор способа входа');
         }
     }
@@ -273,7 +305,7 @@ export class PlaywrightDriver implements HhDriver {
 
     /** Номер переписки из ссылки на неё: отклик мог уйти и без неё, тогда номера нет. */
     private async readNegotiationId(page: Page): Promise<string | null> {
-        const href = await page.locator(this.selectors.reply.negotiationLink).first().getAttribute('href', {timeout: PROBE_TIMEOUT_MS}).catch(() => null);
+        const href = await page.locator(this.selectors.reply.negotiationLink).first().getAttribute('href', {timeout: ELEMENT_TIMEOUT_MS}).catch(() => null);
         const match = href === null ? null : new RegExp(this.selectors.reply.negotiationIdPattern).exec(href);
 
         return match?.[1] ?? null;

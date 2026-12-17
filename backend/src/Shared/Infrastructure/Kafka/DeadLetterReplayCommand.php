@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Kafka;
 
 use App\Shared\Application\Messaging\DeadLetterReplayer;
-use App\Shared\Domain\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -28,14 +27,12 @@ final class DeadLetterReplayCommand extends Command
 
     /**
      * @param DeadLetterReplayer $replayer Переигрывание очереди
-     * @param ClockInterface $clock Часы источника сообщений
-     * @param string $brokers Адреса брокеров через запятую
+     * @param MessageSourceFactory $sources Фабрика источников сообщений
      * @param list<string> $deadLetterTopics Очереди необработанных, которые можно переигрывать
      */
     public function __construct(
         private readonly DeadLetterReplayer $replayer,
-        private readonly ClockInterface $clock,
-        private readonly string $brokers,
+        private readonly MessageSourceFactory $sources,
         private readonly array $deadLetterTopics,
     ) {
         parent::__construct();
@@ -70,7 +67,7 @@ final class DeadLetterReplayCommand extends Command
             return Command::INVALID;
         }
 
-        $report = $this->replayer->replay(new RdKafkaMessageSource($this->brokers, self::REPLAY_GROUP, [$topic], $this->clock), self::MAX_IDLE_POLLS);
+        $report = $this->replayer->replay($this->sources->create(self::REPLAY_GROUP, [$topic]), self::MAX_IDLE_POLLS);
         $output->writeln(sprintf('Возвращено в исходные топики: %d, пропущено (нет исходного топика): %d', $report->replayedCount, $report->skippedCount));
 
         return Command::SUCCESS;

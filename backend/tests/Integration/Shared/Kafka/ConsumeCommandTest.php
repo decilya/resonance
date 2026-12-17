@@ -53,4 +53,19 @@ final class ConsumeCommandTest extends KernelTestCase
         self::assertFalse($command->handleSignal(SIGTERM));
         self::assertTrue($stopSignal->shouldStop());
     }
+
+    /**
+     * Ручное переигрывание отвергает неизвестную очередь, не подключаясь к Kafka.
+     *
+     * @return void
+     */
+    public function testDeadLetterReplayRejectsUnknownQueue(): void
+    {
+        $tester = new CommandTester((new Application(self::bootKernel()))->find('app:dlq:replay'));
+
+        $exitCode = $tester->execute(['topic' => 'no.such.queue']);
+
+        self::assertSame(Command::INVALID, $exitCode);
+        self::assertStringContainsString('dlq.reply.send', $tester->getDisplay());
+    }
 }

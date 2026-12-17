@@ -15,7 +15,7 @@ Claude работает блок за блоком. Каждый блок зав
 1. TDD (красная → зелёная → рефакторинг)
 2. `make test` — зелёный
 3. `make lint` — без ошибок
-4. Код-ревью по чек-листу
+4. Код-ревью по чек-листу и «Код-ревью сеньора» (код объясняет себя сам: имена, типы, структура; ИИ-слоп, оверинжиниринг, методы-прокладки, нечитаемый код, лишние `if` и `null`, дубли, современные практики Symfony; см. `docs/claude-system-prompt.md`) — после каждого пункта задачи и перед любым коммитом
 5. Коммит и push
 
 ### Блок 1: Auth модуль (шаги 4-5)
@@ -181,7 +181,7 @@ Claude работает автономно, без остановок и воп�
 Сделано (вторая часть блока):
 - [x] Адаптеры сообщений в `Module/*/UI/Messaging/` (метка `app.message_handler` ставится автоматически): `ParseSearchMessageHandler` (429 → отложить на `Retry-After`, недоступность → повтор, отказ в доступе → очередь), `FilterVacancyMessageHandler` (владелец, вакансия, настройки; модель недоступна → повтор, неверный ответ → очередь), `GenerateLetterMessageHandler` (`passed=false` → готово; нет активного резюме → очередь; предел расходов → отложить на час; модель недоступна → повтор; письмо не прошло проверку → очередь), `SendReplyMessageHandler` (Sent/AlreadyProcessed/Duplicate → готово; Postponed → отложить; RetryLater → повтор; DeadLettered/Failed → очередь; номер попытки из заголовка).
 - [x] Поставщик активного резюме (`ActiveResumeProviderInterface`, `DbalActiveResumeProvider` по таблице `resumes`) и хранилище поисковых фраз (`SearchQueryRepositoryInterface`, `DbalSearchQueryRepository`).
-- [x] Планировщик `app:scheduler:run` (`Module/Agent`): `Scheduler` + `SchedulerLoop`, расписания `IntervalSchedule` и `DailySchedule`, задачи `SearchRequestsTask` (раз в 5 минут, событие `vacancy.search.request` на каждую включённую фразу через outbox), `PollMessagesTask` (раз в 5 минут), `PurgeTask` (04:00 по Москве, запускает `app:maintenance:purge`); поиск и опрос идут только при включённом помощнике, их срок не «сгорает» (после включения идут сразу); каждая успешная задача помощника отмечает цикл (`AgentState::recordCycle()`); сердцебиение `scheduler`; остановка по SIGTERM между проходами. Проверено вживую.
+- [x] Планировщик `app:scheduler:run` (`Module/Agent`): `Scheduler` + `SchedulerLoop`, расписания `IntervalSchedule` и `DailySchedule`, задачи `SearchRequestsTask` (раз в 5 минут, событие `vacancy.search.request` на каждую включённую фразу через outbox), `PollMessagesTask` (раз в 5 минут), `PurgeTask` (04:00 по Москве, тот же `ExpiredDataPurger`, что и у `app:maintenance:purge`); поиск и опрос идут только при включённом помощнике, их срок не «сгорает» (после включения идут сразу); каждая успешная задача помощника отмечает цикл (`AgentState::recordCycle()`); сердцебиение `scheduler`; остановка по SIGTERM между проходами. Проверено вживую.
 - [x] `docker-compose.yml`: `outbox-publisher`, `scheduler`, `consumer-vacancy-parser`, `consumer-vacancy-filter`, `consumer-letter-writer`, `consumer-reply-sender`, `consumer-retry-handler` (общий образ `resonance-php`, `restart: unless-stopped`, `stop_grace_period: 130s`, лимит памяти 256 МБ, ожидание здорового Kafka, завершённого `kafka-init`, PostgreSQL и Redis). `docker compose config` чист; все семь сервисов подняты вживую, сердцебиения в Redis появились за 25 секунд, остановка всех — около 11 секунд.
 - [x] Команды вмешательства: `app:dlq:replay {topic}`, `app:reply:retry {replyId}`, `app:vacancy:reevaluate {vacancyId}` (прежняя оценка снимается, новая пишет новое событие).
 - [x] Сквозной тест `EndToEndPipelineTest` на настоящем PostgreSQL (настоящие обработчики, адаптеры, цикл получателя, outbox; заглушки: hh.ru, модели, окно, Kafka): поиск → вакансия → отбор → письмо → отправка; повторная доставка каждого этапа и обрыв между отправкой и подтверждением не дают второго отклика; временная неудача идёт через топик повторов и отправляет отклик один раз. Проверено мутацией (без защиты от повторной отправки тест падает).
@@ -205,7 +205,7 @@ Claude работает автономно, без остановок и воп�
 - [x] Страницы `hh-stub/html/`: вход (код `000000`, капча по контакту на `0001`, ожидающий вход помнится в cookie `pending`), вакансия (`?state=applied|limit|captcha`), переписка, резюме.
 - [x] Тесты процесса (`make sidecar-test`, 19 тестов Node, запуск в образе `resonance-playwright`): формы запросов и ответов проверяются по настоящим схемам из `docs/schemas/sidecar/` (с самопроверкой проверяющей функции), отображение сбоев драйвера, таймаут, лимит двух окружений, настоящие и заглушечные селекторы.
 - [x] Контрактные тесты PHPUnit `SidecarContractTest`: настоящие `SidecarHhAuthClient`, `SidecarHhReplyClient`, `SidecarNegotiationsClient` против процесса с `SIDECAR_DRIVER=stub` (сервис `playwright-stub`, профиль `e2e`: `make sidecar-stub`); без запущенного сервиса тесты пропускаются. Все исходы схем разбираются PHP-клиентами верно.
-- [x] `Dockerfile`: добавлена установка Chromium (`npx playwright install chromium`).
+- [x] Chromium: установка в `Dockerfile` при сборке и докачка при старте сервиса `playwright` в именованный том `playwright-browsers` (`npx playwright install chromium || ...`, без сети процесс всё равно поднимается, сценарии браузера отвечают ошибкой с подсказкой); `make sidecar-browsers` — установить вручную в работающий контейнер, `npm run browsers` — на хосте. Без сети старт занимает лишнюю минуту на неудачную докачку.
 
 НЕ проверено (в образе нет браузера, сети нет):
 - [ ] Ни один браузерный сценарий `PlaywrightDriver` не запускался: ни против `hh-stub`, ни против настоящего hh.ru. Код только компилируется (`tsc --strict`). Страницы `hh-stub` с встроенными скриптами тоже не открывались в браузере.
@@ -238,6 +238,15 @@ Claude работает автономно, без остановок и воп�
 
 ### Блок 17: документация и эксплуатация
 - [ ] README с запуском (сейчас 77 байт), OpenAPI для `/api/v1`, AsyncAPI и JSON Schema событий, `docs/kafka-notes.md` (10 пунктов учебного плана), runbook по приложению Г, ежемесячное учебное восстановление из копии.
+
+## РЕВЬЮ БЛОКОВ 11–12: ЧТО ИСПРАВЛЕНО
+
+- Планировщик не запускает консольную команду из сервиса: очистка вынесена в `ExpiredDataPurger` (сроки хранения в одном месте, результат `PurgeReport` пишется в журнал).
+- Один `MessageSourceFactory` вместо двух мест, где вручную собирался `RdKafkaMessageSource`; пропущенное из-за перераспределения подтверждение пишется в журнал (раньше проглатывалось молча).
+- Обработка SIGTERM вынесена в `StoppableCommand` (была скопирована в `app:consume` и `app:scheduler:run`).
+- Убраны лишняя проверка пустого списка в `EnqueueSearchRequestsHandler`, мёртвая ветка разбора JSONB в `DbalActiveResumeProvider`, методы-прокладки `isDue` в задачах планировщика (теперь `schedule()`).
+- Node: ответы по методам без `null` и `??` (`Outcomes` с функциями на «капча / вход устарел / ошибка»), двойник `SilentNotifier` ушёл из боевого кода, браузерный драйвер ждёт появления результата (`firstVisible`) вместо фиксированных пауз и 1,5-секундных проб, ошибка запуска браузера объясняет, что делать.
+- Тесты: два класса в одном файле разнесены, `FixedOwner` принимает номер, полные имена классов заменены импортами.
 
 ## ОТКЛОНЕНИЯ И ОГРАНИЧЕНИЯ РЕАЛИЗАЦИИ
 

@@ -6,6 +6,7 @@ namespace Tests\Integration\Shared\Kafka;
 
 use App\Shared\Infrastructure\Kafka\RdKafkaMessageSource;
 use App\Shared\Infrastructure\SystemClock;
+use Psr\Log\NullLogger;
 use PHPUnit\Framework\TestCase;
 use RdKafka\Conf;
 use RdKafka\Producer;
@@ -176,7 +177,7 @@ final class ConsumerGroupRebalanceTest extends TestCase
      */
     private function newSource(): RdKafkaMessageSource
     {
-        return new RdKafkaMessageSource($this->brokers, $this->groupId, [self::TOPIC], new SystemClock());
+        return new RdKafkaMessageSource($this->brokers, $this->groupId, [self::TOPIC], new SystemClock(), new NullLogger());
     }
 
     /**

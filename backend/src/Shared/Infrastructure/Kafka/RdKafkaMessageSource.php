@@ -12,6 +12,7 @@ use RdKafka\Exception;
 use RdKafka\KafkaConsumer;
 use RdKafka\Message;
 use RdKafka\TopicPartition;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
@@ -41,12 +42,14 @@ final class RdKafkaMessageSource implements MessageSourceInterface
      * @param string $groupId Имя группы получателей
      * @param list<string> $topics Топики группы
      * @param ClockInterface $clock Часы для срока отложенных сообщений
+     * @param LoggerInterface $logger Журнал
      */
     public function __construct(
         string $brokers,
         string $groupId,
         array $topics,
         private readonly ClockInterface $clock,
+        private readonly LoggerInterface $logger,
     ) {
         $conf = new Conf();
         $conf->set('metadata.broker.list', $brokers);
@@ -111,6 +114,11 @@ final class RdKafkaMessageSource implements MessageSourceInterface
             if (!in_array($commitFailure->getCode(), self::REBALANCE_COMMIT_ERRORS, true)) {
                 throw $commitFailure;
             }
+            $this->logger->warning('Подтверждение отклонено из-за перераспределения разделов: сообщение прочитает новый владелец раздела', [
+                'topic' => $message->topic,
+                'partition' => $message->partition,
+                'offset' => $message->offset,
+            ]);
         }
     }
 

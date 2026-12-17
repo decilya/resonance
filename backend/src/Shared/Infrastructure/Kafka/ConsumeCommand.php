@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Kafka;
 
+use App\Shared\Infrastructure\Console\StoppableCommand;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Command\SignalableCommandInterface;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -18,7 +18,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * сообщения) или по плановой переработке; контейнер поднимает его заново (TZ 5.3).
  */
 #[AsCommand(name: 'app:consume', description: 'Запускает получателя Kafka для группы (vacancy-parser, vacancy-filter, ...)')]
-final class ConsumeCommand extends Command implements SignalableCommandInterface
+final class ConsumeCommand extends StoppableCommand
 {
     /**
      * @param ConsumerLoopFactory $factory Фабрика циклов получателей
@@ -28,9 +28,9 @@ final class ConsumeCommand extends Command implements SignalableCommandInterface
     public function __construct(
         private readonly ConsumerLoopFactory $factory,
         private readonly LoggerInterface $logger,
-        private readonly RequestedStopSignal $stopSignal,
+        RequestedStopSignal $stopSignal,
     ) {
-        parent::__construct();
+        parent::__construct($stopSignal);
     }
 
     /**
@@ -69,31 +69,5 @@ final class ConsumeCommand extends Command implements SignalableCommandInterface
         $this->logger->info('Получатель завершил работу', ['group' => $group, 'reason' => $report->exitReason, 'processed' => $report->processedCount]);
 
         return Command::SUCCESS;
-    }
-
-    /**
-     * Сигналы, которые команда обрабатывает сама: остановка без потери текущего сообщения.
-     *
-     * @return list<int> SIGTERM и SIGINT
-     */
-    #[\Override]
-    public function getSubscribedSignals(): array
-    {
-        return [SIGTERM, SIGINT];
-    }
-
-    /**
-     * Поднимает флаг остановки и не даёт консоли завершить процесс: цикл выйдет сам после текущего сообщения.
-     *
-     * @param int $signal Номер сигнала
-     * @param int|false $previousExitCode Код выхода, предложенный прежним обработчиком
-     * @return int|false false — не завершать процесс немедленно
-     */
-    #[\Override]
-    public function handleSignal(int $signal, int|false $previousExitCode = 0): int|false
-    {
-        $this->stopSignal->requestStop();
-
-        return false;
     }
 }

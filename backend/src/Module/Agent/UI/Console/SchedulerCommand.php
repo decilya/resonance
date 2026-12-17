@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Module\Agent\UI\Console;
 
 use App\Module\Agent\Application\SchedulerLoop;
+use App\Shared\Infrastructure\Console\StoppableCommand;
 use App\Shared\Infrastructure\Kafka\RequestedStopSignal;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Command\SignalableCommandInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -19,7 +19,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * между проходами, как app:consume.
  */
 #[AsCommand(name: 'app:scheduler:run', description: 'Запускает планировщик периодических задач')]
-final class SchedulerCommand extends Command implements SignalableCommandInterface
+final class SchedulerCommand extends StoppableCommand
 {
     /**
      * @param SchedulerLoop $loop Цикл планировщика
@@ -29,9 +29,9 @@ final class SchedulerCommand extends Command implements SignalableCommandInterfa
     public function __construct(
         private readonly SchedulerLoop $loop,
         private readonly LoggerInterface $logger,
-        private readonly RequestedStopSignal $stopSignal,
+        RequestedStopSignal $stopSignal,
     ) {
-        parent::__construct();
+        parent::__construct($stopSignal);
     }
 
     /**
@@ -49,31 +49,5 @@ final class SchedulerCommand extends Command implements SignalableCommandInterfa
         $this->logger->info('Планировщик остановлен по сигналу');
 
         return Command::SUCCESS;
-    }
-
-    /**
-     * Сигналы, которые команда обрабатывает сама: остановка между проходами.
-     *
-     * @return list<int> SIGTERM и SIGINT
-     */
-    #[\Override]
-    public function getSubscribedSignals(): array
-    {
-        return [SIGTERM, SIGINT];
-    }
-
-    /**
-     * Поднимает флаг остановки и не даёт консоли завершить процесс на полуслове.
-     *
-     * @param int $signal Номер сигнала
-     * @param int|false $previousExitCode Код выхода, предложенный прежним обработчиком
-     * @return int|false false — не завершать процесс немедленно
-     */
-    #[\Override]
-    public function handleSignal(int $signal, int|false $previousExitCode = 0): int|false
-    {
-        $this->stopSignal->requestStop();
-
-        return false;
     }
 }

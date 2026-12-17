@@ -8,6 +8,7 @@ use App\Shared\Application\Messaging\InboundMessage;
 use App\Shared\Infrastructure\Kafka\KafkaEventProducer;
 use App\Shared\Infrastructure\Kafka\RdKafkaMessageSource;
 use App\Shared\Infrastructure\SystemClock;
+use Psr\Log\NullLogger;
 use PHPUnit\Framework\TestCase;
 use RdKafka\Conf;
 use RdKafka\KafkaConsumer;
@@ -124,7 +125,7 @@ final class RdKafkaMessageSourceTest extends TestCase
      */
     private function newSource(): RdKafkaMessageSource
     {
-        return new RdKafkaMessageSource($this->brokers, $this->groupId, [self::TOPIC], new SystemClock());
+        return new RdKafkaMessageSource($this->brokers, $this->groupId, [self::TOPIC], new SystemClock(), new NullLogger());
     }
 
     /**

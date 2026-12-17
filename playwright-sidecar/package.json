@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && cp src/hh/*.json dist/hh/",
     "start": "node dist/server.js",
-    "test": "node --test dist/tests/*.test.js"
+    "test": "node --test dist/tests/*.test.js",
+    "browsers": "playwright install chromium"
   },
   "dependencies": {
     "playwright": "^1.49.0"

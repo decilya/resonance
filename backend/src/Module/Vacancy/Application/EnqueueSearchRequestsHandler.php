@@ -35,10 +35,6 @@ final class EnqueueSearchRequestsHandler
     public function enqueueSearchRequests(): int
     {
         $activeQueries = $this->searchQueries->findActive();
-        if ($activeQueries === []) {
-            return 0;
-        }
-
         $this->transactions->run(function () use ($activeQueries): void {
             foreach ($activeQueries as $searchQuery) {
                 $this->outbox->record(new OutboxEvent(

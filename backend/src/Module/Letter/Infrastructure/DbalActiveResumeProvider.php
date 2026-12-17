@@ -9,7 +9,6 @@ use App\Module\Letter\Application\ActiveResumeProviderInterface;
 use App\Module\Letter\Application\NoActiveResumeException;
 use App\Shared\Infrastructure\Persistence\TypedRow;
 use Doctrine\DBAL\Connection;
-use UnexpectedValueException;
 
 /**
  * Читает активное резюме из таблицы resumes.
@@ -32,7 +31,6 @@ final class DbalActiveResumeProvider implements ActiveResumeProviderInterface
      * @param string $userId UUID владельца
      * @return ActiveResume Резюме с текстом для модели
      * @throws NoActiveResumeException Если активных резюме нет
-     * @throws UnexpectedValueException Если содержимое резюме не JSON
      */
     #[\Override]
     public function activeResumeFor(string $userId): ActiveResume
@@ -56,22 +54,15 @@ final class DbalActiveResumeProvider implements ActiveResumeProviderInterface
     /**
      * Достаёт из JSON резюме текст для модели.
      *
-     * @param string $contentJson Содержимое резюме
+     * @param string $contentJson Содержимое резюме (столбец JSONB, поэтому всегда корректный JSON)
      * @return string Поле «text», если оно строка, иначе JSON целиком
-     * @throws UnexpectedValueException Если строка не JSON
      */
     private function resumeBody(string $contentJson): string
     {
-        try {
-            $resumeContent = json_decode($contentJson, true, 32, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            throw new UnexpectedValueException('Содержимое резюме не JSON');
-        }
+        $resumeContent = json_decode($contentJson, true, 32, JSON_THROW_ON_ERROR);
 
-        if (is_array($resumeContent) && is_string($resumeContent['text'] ?? null)) {
-            return $resumeContent['text'];
-        }
-
-        return json_encode($resumeContent, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        return is_array($resumeContent) && is_string($resumeContent['text'] ?? null)
+            ? $resumeContent['text']
+            : json_encode($resumeContent, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     }
 }

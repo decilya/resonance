@@ -323,14 +323,16 @@ services:
     App\Shared\Application\Messaging\StopSignalInterface:
         alias: App\Shared\Infrastructure\Kafka\RequestedStopSignal
 
-    App\Shared\Infrastructure\Kafka\DeadLetterReplayCommand:
+    App\Shared\Infrastructure\Kafka\MessageSourceFactory:
         arguments:
             $brokers: '%env(KAFKA_BROKERS)%'
+
+    App\Shared\Infrastructure\Kafka\DeadLetterReplayCommand:
+        arguments:
             $deadLetterTopics: '%app.dead_letter_topics%'
 
     App\Shared\Infrastructure\Kafka\ConsumerLoopFactory:
         arguments:
-            $brokers: '%env(KAFKA_BROKERS)%'
             $topicsByGroup: '%app.kafka_consumer_groups%'
 
     App\Module\Auth\Infrastructure\SodiumSessionCipher:

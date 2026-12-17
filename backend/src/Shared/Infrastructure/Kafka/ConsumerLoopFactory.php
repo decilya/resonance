@@ -33,7 +33,7 @@ final class ConsumerLoopFactory
     private const MAX_MEMORY_BYTES = 128 * 1024 * 1024;
 
     /**
-     * @param string $brokers Адреса брокеров через запятую
+     * @param MessageSourceFactory $sources Фабрика источников сообщений
      * @param array<string, list<string>> $topicsByGroup Топики каждой группы получателей
      * @param MessageRouter $router Выбор обработчика по топику
      * @param FailureRouterInterface $failures Повторы и очередь необработанных
@@ -46,7 +46,7 @@ final class ConsumerLoopFactory
      * @param StopSignalInterface $stopSignal Сигнал остановки
      */
     public function __construct(
-        private readonly string $brokers,
+        private readonly MessageSourceFactory $sources,
         private readonly array $topicsByGroup,
         private readonly MessageRouter $router,
         private readonly FailureRouterInterface $failures,
@@ -73,7 +73,7 @@ final class ConsumerLoopFactory
 
         return new ConsumerLoop(
             $group,
-            new RdKafkaMessageSource($this->brokers, $group, $topics, $this->clock),
+            $this->sources->create($group, $topics),
             $this->router,
             $this->failures,
             $this->retrySchedule,

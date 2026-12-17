@@ -9,18 +9,18 @@ import {ContextLimiter} from './limiter.js';
 import {TelegramStepFailureNotifier} from './notifier.js';
 
 // Точка сборки процесса: драйвер, ограничитель окружений, уведомления и HTTP-сервер.
-const playwrightDriver = driverKind() === 'playwright' ? new PlaywrightDriver(loadSelectors(selectorsProfile())) : null;
-const driver: HhDriver = playwrightDriver ?? new StubDriver();
+const browserDriver = driverKind() === 'playwright' ? new PlaywrightDriver(loadSelectors(selectorsProfile())) : null;
+const driver: HhDriver = browserDriver ?? new StubDriver();
 const notifier = new TelegramStepFailureNotifier(process.env['TELEGRAM_BOT_TOKEN'] ?? '', process.env['TELEGRAM_CHAT_ID'] ?? '');
 
 const server = http.createServer(createApp(driver, new ContextLimiter(MAX_CONCURRENT_CONTEXTS), notifier));
 server.listen(PORT, () => console.log(`playwright sidecar слушает порт ${PORT} (драйвер: ${driverKind()}, адреса: ${selectorsProfile()})`));
 
-// Остановка по сигналу: закрываем сервер и браузер, текущие запросы дорабатывают.
-for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    process.on(signal, () => {
-        server.close(() => {
-            void (playwrightDriver?.close() ?? Promise.resolve()).finally(() => process.exit(0));
-        });
-    });
+// Остановка по сигналу: перестаём принимать обращения, дорабатываем начатые, закрываем браузер.
+async function shutDown(): Promise<void> {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await browserDriver?.close();
+    process.exit(0);
 }
+process.on('SIGTERM', () => void shutDown());
+process.on('SIGINT', () => void shutDown());

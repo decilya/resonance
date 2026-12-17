@@ -10,22 +10,15 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Ежедневная очистка: опубликованные исходящие события старше 7 дней и журнал действий старше 90 дней.
- * Набор эталонов писем (letter_reference_samples) очисткой не затрагивается.
+ * Ручной запуск ежедневной очистки (планировщик делает то же самое в 04:00 по Москве).
  */
 #[AsCommand(name: 'app:maintenance:purge', description: 'Удаляет устаревшие исходящие события и записи журнала')]
 final class PurgeCommand extends Command
 {
-    /** Сколько дней хранятся опубликованные исходящие события. */
-    private const OUTBOX_RETENTION_DAYS = 7;
-
-    /** Сколько дней хранится журнал действий. */
-    private const AGENT_LOG_RETENTION_DAYS = 90;
-
     /**
-     * @param RetentionRepository $retention Очистка в базе
+     * @param ExpiredDataPurger $purger Очистка устаревших данных
      */
-    public function __construct(private readonly RetentionRepository $retention)
+    public function __construct(private readonly ExpiredDataPurger $purger)
     {
         parent::__construct();
     }
@@ -40,8 +33,9 @@ final class PurgeCommand extends Command
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $output->writeln(sprintf('Удалено исходящих событий: %d', $this->retention->purgePublishedOutbox(self::OUTBOX_RETENTION_DAYS)));
-        $output->writeln(sprintf('Удалено записей журнала: %d', $this->retention->purgeAgentLog(self::AGENT_LOG_RETENTION_DAYS)));
+        $report = $this->purger->purge();
+        $output->writeln(sprintf('Удалено исходящих событий: %d', $report->outboxEvents));
+        $output->writeln(sprintf('Удалено записей журнала: %d', $report->logEntries));
 
         return Command::SUCCESS;
     }

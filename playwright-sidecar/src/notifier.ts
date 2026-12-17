@@ -24,12 +24,3 @@ export class TelegramStepFailureNotifier implements StepFailureNotifier {
         }
     }
 }
-
-/** Ничего не отправляет: для тестов. */
-export class SilentNotifier implements StepFailureNotifier {
-    readonly sent: string[] = [];
-
-    async notify(text: string): Promise<void> {
-        this.sent.push(text);
-    }
-}
