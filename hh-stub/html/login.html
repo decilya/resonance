@@ -7,7 +7,11 @@
              Ожидающий ввода кода вход помнится в cookie «pending», как предполагается и для настоящего hh.ru. -->
         <div data-testid="captcha" hidden>Подтвердите, что вы не робот</div>
         <div data-testid="logged-in" hidden>Вы вошли</div>
-        <form data-testid="login-form" onsubmit="return false">
+        <div data-testid="account-type-step">
+            <button type="button" data-testid="account-type-applicant">Я ищу работу</button>
+            <button type="button" data-testid="account-type-continue">Войти</button>
+        </div>
+        <form data-testid="login-form" onsubmit="return false" hidden>
             <button type="button" data-testid="tab-phone">Телефон</button>
             <button type="button" data-testid="tab-email">Почта</button>
             <input data-testid="contact" name="contact" placeholder="Телефон или почта" />
@@ -23,6 +27,10 @@
         <script>
             const show = (id) => document.querySelector(`[data-testid="${id}"]`).hidden = false;
             const field = (id) => document.querySelector(`[data-testid="${id}"]`);
+            // Первый шаг формы, как на hh.ru: сначала тип аккаунта, потом сама форма. Ожидающий вход (cookie pending) шаг пропускает.
+            const openForm = () => { field('account-type-step').hidden = true; document.querySelector('[data-testid="login-form"]').hidden = false; };
+            field('account-type-continue').addEventListener('click', openForm);
+            if (document.cookie.includes('pending=1') || document.cookie.includes('hhtoken=')) { openForm(); }
             const showCodeStep = () => { show('code'); show('submit-code'); };
             if (document.cookie.includes('pending=1')) { showCodeStep(); }
             if (document.cookie.includes('hhtoken=')) { show('logged-in'); }

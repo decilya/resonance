@@ -30,8 +30,9 @@ export class PlaywrightDriver implements HhDriver {
     async startLogin(request: StartLoginRequest): Promise<StartLoginResponse> {
         return this.withContext(undefined, async (context, page) => {
             await this.open(page, this.url(this.selectors.urls.login));
+            await this.passAccountTypeStep(page);
             await this.chooseContactType(page, request.contactType);
-            await this.fill(page, this.selectors.login.contactInput, request.contactValue, 'ввод телефона или почты');
+            await this.fill(page, this.selectors.login.contactInput, this.contactFieldValue(request.contactType, request.contactValue), 'ввод телефона или почты');
             await this.click(page, this.selectors.login.requestCodeButton, 'запрос кода');
             const shown = await this.firstVisible(page, {codeInput: this.selectors.login.codeInput, captcha: this.selectors.captcha});
             if (shown === 'captcha') {
@@ -56,6 +57,7 @@ export class PlaywrightDriver implements HhDriver {
 
         return this.withContext(pendingState, async (context, page) => {
             await this.open(page, this.url(this.selectors.urls.login));
+            await this.passAccountTypeStep(page);
             // Если страница не вернула поле кода, незавершённого входа на стороне hh.ru больше нет. Запрашивать код заново
             // здесь нельзя: это отправило бы второе сообщение и обесценило первое.
             if (!(await this.appearsWithin(page, this.selectors.login.codeInput, ELEMENT_TIMEOUT_MS))) {
@@ -89,9 +91,10 @@ export class PlaywrightDriver implements HhDriver {
         return this.withContext(undefined, async (context, page) => {
             const login = this.selectors.login;
             await this.open(page, this.url(this.selectors.urls.login));
+            await this.passAccountTypeStep(page);
             await this.chooseContactType(page, request.contactType);
+            await this.fill(page, login.contactInput, this.contactFieldValue(request.contactType, request.contactValue), 'ввод телефона или почты');
             await this.click(page, login.passwordTab, 'выбор входа по паролю');
-            await this.fill(page, login.contactInput, request.contactValue, 'ввод телефона или почты');
             await this.fill(page, login.passwordInput, request.password, 'ввод пароля');
             await this.click(page, login.passwordSubmitButton, 'отправка пароля');
 
@@ -328,6 +331,28 @@ export class PlaywrightDriver implements HhDriver {
         if (!(await this.appearsWithin(page, this.selectors.loggedIn, LOGGED_IN_TIMEOUT_MS))) {
             throw new AuthExpiredError();
         }
+    }
+
+    /**
+     * Первый шаг формы входа hh.ru: выбор «Я ищу работу» и переход дальше. Если шага нет (вход уже на втором шаге), ничего не делает.
+     */
+    private async passAccountTypeStep(page: Page): Promise<void> {
+        if (await this.isVisibleNow(page, this.selectors.login.accountTypeStep)) {
+            await this.click(page, this.selectors.login.accountTypeApplicant, 'выбор типа аккаунта');
+            await this.click(page, this.selectors.login.accountTypeContinue, 'переход к вводу контакта');
+        }
+    }
+
+    /**
+     * Значение для поля контакта: у телефона поле принимает национальный номер без кода страны, у почты значение как есть.
+     */
+    private contactFieldValue(contactType: 'phone' | 'email', contactValue: string): string {
+        if (contactType === 'email') {
+            return contactValue;
+        }
+        const digits = contactValue.replace(/\D/g, '');
+
+        return digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8')) ? digits.slice(1) : digits;
     }
 
     private async chooseContactType(page: Page, contactType: 'phone' | 'email'): Promise<void> {

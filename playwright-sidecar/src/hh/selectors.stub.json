@@ -11,6 +11,9 @@
   "captcha": "[data-testid=\"captcha\"]",
   "loggedIn": "[data-testid=\"logged-in\"]",
   "login": {
+    "accountTypeStep": "[data-testid=\"account-type-step\"]",
+    "accountTypeApplicant": "[data-testid=\"account-type-applicant\"]",
+    "accountTypeContinue": "[data-testid=\"account-type-continue\"]",
     "phoneTab": "[data-testid=\"tab-phone\"]",
     "emailTab": "[data-testid=\"tab-email\"]",
     "contactInput": "[data-testid=\"contact\"]",
