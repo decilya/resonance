@@ -55,4 +55,16 @@ final class InMemoryCircuitBreaker implements CircuitBreakerInterface
     {
         $this->failures[$service] = ($this->failures[$service] ?? 0) + 1;
     }
+
+    /**
+     * Закрыт ли источник вручную.
+     *
+     * @param string $service Имя источника
+     * @return bool true, если закрыт
+     */
+    #[\Override]
+    public function isOpen(string $service): bool
+    {
+        return in_array($service, $this->openServices, true);
+    }
 }

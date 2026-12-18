@@ -158,6 +158,12 @@ services:
     App\Module\Letter\Application\LlmProviderInterface:
         alias: App\Module\Letter\Infrastructure\Llm\FallbackLlmProvider
 
+    # Показ состояния источников: те же источники, что в цепочке выше.
+    App\Module\Letter\Application\ListLlmProvidersQueryHandler:
+        arguments:
+            $localProvider: '@App\Module\Letter\Infrastructure\Llm\OllamaLlmProvider'
+            $paidProviders: ['@App\Module\Letter\Infrastructure\Llm\DeepSeekLlmProvider']
+
     App\Shared\Domain\RandomIntegerSourceInterface:
         alias: App\Shared\Infrastructure\NativeRandom
 

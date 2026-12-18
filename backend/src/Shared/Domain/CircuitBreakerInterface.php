@@ -33,4 +33,12 @@ interface CircuitBreakerInterface
      * @return void
      */
     public function recordFailure(string $service): void;
+
+    /**
+     * Закрыт ли источник для обращений прямо сейчас — только чтение, без права на пробу (для показа состояния).
+     *
+     * @param string $service Имя источника
+     * @return bool true, если предохранитель открыт и обращения не пускаются
+     */
+    public function isOpen(string $service): bool;
 }

@@ -122,4 +122,18 @@ final class RedisCircuitBreaker implements CircuitBreakerInterface
     {
         return 'breaker:' . $service . ':' . $part;
     }
+
+    /**
+     * Открыт ли предохранитель: пауза ещё не прошла. Пробу не занимает.
+     *
+     * @param string $service Имя источника
+     * @return bool true, если обращения не пускаются
+     */
+    #[\Override]
+    public function isOpen(string $service): bool
+    {
+        $openUntil = $this->redis->get($this->key($service, 'open_until'));
+
+        return is_string($openUntil) && $this->clock->now()->getTimestamp() < (int) $openUntil;
+    }
 }
