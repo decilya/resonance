@@ -3,9 +3,8 @@
     <head><meta charset="utf-8"><title>hh stub: резюме</title></head>
     <body>
         <div data-testid="logged-in" hidden>Вы вошли</div>
-        <div data-testid="resume-card" data-resume-id="stub-resume-1">
-            <h2 data-testid="resume-title">PHP-разработчик</h2>
-            <p data-testid="resume-text">Пять лет PHP, Symfony, Kafka</p>
+        <div data-testid="resume-card">
+            <a data-testid="resume-link" href="/resume/stub-resume-1?hhtmFrom=profile"><h2 data-testid="resume-title">PHP-разработчик</h2></a>
         </div>
         <script>
             if (document.cookie.includes('hhtoken=')) { document.querySelector('[data-testid="logged-in"]').hidden = false; }

@@ -41,8 +41,8 @@
   },
   "resumes": {
     "card": "[data-testid=\"resume-card\"]",
-    "idAttribute": "data-resume-id",
-    "title": "[data-testid=\"resume-title\"]",
-    "text": "[data-testid=\"resume-text\"]"
+    "link": "[data-testid=\"resume-link\"]",
+    "idPattern": "/resume/([0-9a-zA-Z-]+)",
+    "title": "[data-testid=\"resume-title\"]"
   }
 }

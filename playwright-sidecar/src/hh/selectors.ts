@@ -14,7 +14,7 @@ export interface Selectors {
         success: string; limit: string; negotiationLink: string; negotiationIdPattern: string;
     };
     negotiation: {messageRow: string; idAttribute: string; senderAttribute: string; senderMap: Record<string, MessageSender>; text: string; timeAttribute: string};
-    resumes: {card: string; idAttribute: string; title: string; text: string};
+    resumes: {card: string; link: string; idPattern: string; title: string};
 }
 
 /** Читает набор адресов: «hh» — настоящий сайт, «stub» — заглушка. */

@@ -1,12 +1,12 @@
 {
-  "_note": "Сверено с живым hh.ru 2026-12-17 (только чтение, в браузере владельца со входом) и найдено на странице: loggedIn (пункты главного меню mainmenu_profileAndResumes и mainmenu_vacancyResponses; mainmenu_myResumes из первой версии на сайте отсутствует) и reply.replyButton (vacancy-response-link-top на странице вакансии). ВСЁ ОСТАЛЬНОЕ НЕ ПРОВЕРЕНО: форма входа (в браузере был выполнен вход), окно отклика, переписка, резюме, капча и пределы записаны по памяти и требуют сверки при первом подключении. Менять нужно только этот файл (TZ 13).",
+  "_note": "Сверено с живым hh.ru 2026-12-18 (только чтение, в браузере владельца со входом, только имена атрибутов): ПОДТВЕРЖДЕНО — loggedIn (меню mainmenu_profileAndResumes, mainmenu_vacancyResponses), reply.replyButton (vacancy-response-link-top), список резюме на /applicant/profile/me (карточка data-qa=resume, заголовок resume-title, номер резюме — хеш в ссылке /resume/<хеш>). ОПРОВЕРГНУТО — /applicant/resumes (теперь перенаправляет в профиль), mainmenu_myResumes, ссылка на переписку /applicant/negotiations/item?topicId=: список откликов на /applicant/negotiations открывает чат кнопкой open_chat в iframe чужого происхождения chatik.hh.ru, разметку сообщений снаружи увидеть нельзя. НЕ ПРОВЕРЕНО — форма входа (в браузере выполнен вход), окно отклика (письмо, выбор резюме, успех, предел), капча, сообщения чата, текст резюме (на странице /resume/<хеш>). Менять нужно только этот файл (TZ 13).",
   "verified": false,
   "authCookie": "hhtoken",
   "urls": {
     "login": "/account/login",
     "negotiation": "/applicant/negotiations/item?topicId={id}",
-    "resumes": "/applicant/resumes",
-    "session": "/applicant/resumes"
+    "resumes": "/applicant/profile/me",
+    "session": "/applicant/profile/me"
   },
   "captcha": "[data-qa=\"account-captcha\"], iframe[src*=\"captcha\"], #captcha",
   "loggedIn": "[data-qa=\"mainmenu_profileAndResumes\"], [data-qa=\"mainmenu_vacancyResponses\"]",
@@ -40,9 +40,9 @@
     "timeAttribute": "data-time"
   },
   "resumes": {
-    "card": "[data-qa=\"resume-card\"]",
-    "idAttribute": "data-resume-id",
-    "title": "[data-qa=\"resume-title\"]",
-    "text": "[data-qa=\"resume-text\"]"
+    "card": "[data-qa=\"resume\"]",
+    "link": "a[href*=\"/resume/\"]",
+    "idPattern": "/resume/([0-9a-f]+)",
+    "title": "[data-qa=\"resume-title\"]"
   }
 }

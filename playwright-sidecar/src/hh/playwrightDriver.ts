@@ -163,11 +163,12 @@ export class PlaywrightDriver implements HhDriver {
             const resumeSelectors = this.selectors.resumes;
             const resumes: ResumeInfo[] = [];
             for (const card of await page.locator(resumeSelectors.card).all()) {
-                const hhResumeId = await card.getAttribute(resumeSelectors.idAttribute);
+                const href = await card.locator(resumeSelectors.link).first().getAttribute('href');
+                const hhResumeId = href === null ? undefined : new RegExp(resumeSelectors.idPattern).exec(href)?.[1];
                 const title = (await card.locator(resumeSelectors.title).first().innerText()).trim();
-                const text = (await card.locator(resumeSelectors.text).first().innerText().catch(() => '')).trim();
-                if (hhResumeId !== null && title !== '') {
-                    resumes.push({hhResumeId, title, text});
+                if (hhResumeId !== undefined && title !== '') {
+                    // Текст резюме на странице списка не показан: он лежит на странице самого резюме и пока не читается.
+                    resumes.push({hhResumeId, title, text: ''});
                 }
             }
 

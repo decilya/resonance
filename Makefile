@@ -1,4 +1,4 @@
-.PHONY: sidecar-browsers sidecar-test sidecar-stub up infra down logs build ps topics models cluster-id key e2e health scan composer-install migrate test test-db test-all lint
+.PHONY: sidecar-e2e sidecar-browsers sidecar-test sidecar-stub up infra down logs build ps topics models cluster-id key e2e health scan composer-install migrate test test-db test-all lint
 
 up:
 	docker compose up -d --build
@@ -20,10 +20,13 @@ cluster-id:
 	docker run --rm apache/kafka:3.9.0 /opt/kafka/bin/kafka-storage.sh random-uuid
 key:
 	docker run --rm php:8.4-cli php -r 'echo base64_encode(sodium_crypto_secretbox_keygen()), PHP_EOL;'
+sidecar-e2e:
+	docker compose --profile e2e up -d hh-stub
+	docker run --rm --network resonance_default --entrypoint sh -e HH_BASE_URL=http://hh-stub -v "$(PWD)/playwright-sidecar/src:/app/src:ro" -v "$(PWD)/playwright-sidecar/tsconfig.json:/app/tsconfig.json:ro" -v "$(PWD)/playwright-sidecar/tsconfig:/app/tsconfig:ro" -v resonance_playwright-browsers:/root/.cache/ms-playwright resonance-playwright -c 'cd /app && npx tsc -p tsconfig.json && mkdir -p dist/hh && cp src/hh/*.json dist/hh/ && node --test dist/tests/browser.e2e.js'
 sidecar-browsers:
 	docker compose exec playwright npx playwright install chromium
 sidecar-test:
-	docker run --rm --entrypoint sh -v "$(PWD)/playwright-sidecar/src:/app/src:ro" -v "$(PWD)/playwright-sidecar/tsconfig.json:/app/tsconfig.json:ro" -v "$(PWD)/playwright-sidecar/tsconfig:/app/tsconfig:ro" -v "$(PWD)/docs:/docs:ro" -e SCHEMAS_DIR=/docs/schemas/sidecar resonance-playwright -c 'cd /app && rm -rf dist && npx tsc -p tsconfig.json && mkdir -p dist/hh && cp src/hh/*.json dist/hh/ && node --test dist/tests/*.test.js'
+	docker run --rm --entrypoint sh -v "$(PWD)/playwright-sidecar/src:/app/src:ro" -v "$(PWD)/playwright-sidecar/tsconfig.json:/app/tsconfig.json:ro" -v "$(PWD)/playwright-sidecar/tsconfig:/app/tsconfig:ro" -v "$(PWD)/docs:/docs:ro" -e SCHEMAS_DIR=/docs/schemas/sidecar resonance-playwright -c 'cd /app && npx tsc -p tsconfig.json && mkdir -p dist/hh && cp src/hh/*.json dist/hh/ && node --test dist/tests/*.test.js'
 sidecar-stub:
 	docker compose --profile e2e up -d playwright-stub
 e2e:
