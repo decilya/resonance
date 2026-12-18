@@ -4,13 +4,6 @@ declare(strict_types=1);
 
 namespace App\Module\Auth\Application;
 
-use App\Module\Auth\Domain\HhSession;
-use App\Module\Auth\Domain\HhSessionRepositoryInterface;
-use App\Module\Auth\Domain\SessionCipherInterface;
-use App\Shared\Domain\SendingPauseInterface;
-use App\Shared\Domain\TransactionRunnerInterface;
-use Symfony\Component\Uid\Uuid;
-
 /**
  * Завершает вход в hh.ru: вводит код, шифрует данные браузера с версией ключа и сохраняет
  * (TZ 8.1.2). Прежняя сессия владельца заменяется, пауза отправки (если стояла из-за устаревшего
@@ -21,18 +14,12 @@ final class VerifyHhLoginHandler
     /**
      * @param HhAuthGatewayInterface $gateway Вход в hh.ru
      * @param PendingLoginStoreInterface $pendingLogins Хранилище начатых входов
-     * @param SessionCipherInterface $cipher Шифратор текущей версии ключа
-     * @param HhSessionRepositoryInterface $sessions Хранилище сессий
-     * @param SendingPauseInterface $sendingPause Пауза отправки
-     * @param TransactionRunnerInterface $transactions Граница транзакции
+     * @param HhSessionConnector $connector Сохранение подключения
      */
     public function __construct(
         private readonly HhAuthGatewayInterface $gateway,
         private readonly PendingLoginStoreInterface $pendingLogins,
-        private readonly SessionCipherInterface $cipher,
-        private readonly HhSessionRepositoryInterface $sessions,
-        private readonly SendingPauseInterface $sendingPause,
-        private readonly TransactionRunnerInterface $transactions,
+        private readonly HhSessionConnector $connector,
     ) {
     }
 
@@ -66,20 +53,8 @@ final class VerifyHhLoginHandler
                 break;
         }
 
-        $session = new HhSession(
-            Uuid::v7()->toRfc4122(),
-            $command->userId,
-            $this->cipher->encrypt($outcome->storageState),
-            $pendingLogin->contactType->value,
-            $pendingLogin->contactValue,
-            $outcome->expiresAt,
-        );
-        $this->transactions->run(function () use ($session): void {
-            $this->sessions->deleteByUserId($session->userId);
-            $this->sessions->save($session);
-        });
+        $this->connector->connect($command->userId, $pendingLogin->contactType->value, $pendingLogin->contactValue, $outcome->storageState, $outcome->expiresAt);
         $this->pendingLogins->forget($command->userId);
-        $this->sendingPause->resume();
 
         return new VerifyHhLoginResult(VerifyHhLoginStatus::Connected, $outcome->expiresAt);
     }

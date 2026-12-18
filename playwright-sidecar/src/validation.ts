@@ -1,6 +1,6 @@
 import {InvalidRequestError} from './errors.js';
 import type {
-    CheckSessionRequest, ContactType, NegotiationMessagesRequest, ResumesRequest, SendReplyRequest, StartLoginRequest, VerifyLoginRequest,
+    CheckSessionRequest, ContactType, NegotiationMessagesRequest, PasswordLoginRequest, ResumesRequest, SendReplyRequest, StartLoginRequest, VerifyLoginRequest,
 } from './domain.js';
 
 type JsonObject = Record<string, unknown>;
@@ -49,6 +49,13 @@ export function parseVerifyLogin(body: unknown): VerifyLoginRequest {
         loginState: requireString(fields, 'loginState'),
         code: requireString(fields, 'code'),
     };
+}
+
+export function parsePasswordLogin(body: unknown): PasswordLoginRequest {
+    const fields = asObject(body);
+    rejectUnknown(fields, ['contactType', 'contactValue', 'password']);
+
+    return {contactType: requireContactType(fields), contactValue: requireString(fields, 'contactValue'), password: requireString(fields, 'password')};
 }
 
 export function parseCheckSession(body: unknown): CheckSessionRequest {

@@ -65,6 +65,23 @@ describe('контракт HTTP-слоя с заглушкой драйвера 
         assert.equal((await call('/auth/verify', {...base, code: '222222'}, request, response))['status'], 'captcha');
     });
 
+    it('/auth/login: вход по паролю, нужен код, неверный пароль, капча, ошибка; пароль не возвращается', async () => {
+        const request = loadSchema('auth.schema.json', 'POST /auth/login', 'request');
+        const response = loadSchema('auth.schema.json', 'POST /auth/login', 'response');
+        const login = (password: string, contactValue = '+79990000000') => call('/auth/login', {contactType: 'phone', contactValue, password}, request, response);
+
+        const connected = await login('correct-password');
+        assert.equal(connected['status'], 'connected');
+        assert.equal(typeof connected['storageState'], 'string');
+        assert.doesNotMatch(JSON.stringify(connected), /correct-password/);
+        const needsCode = await login('needs-code');
+        assert.equal(needsCode['status'], 'code_required');
+        assert.equal(typeof needsCode['loginState'], 'string');
+        assert.equal((await login('wrong'))['status'], 'invalid_credentials');
+        assert.equal((await login('captcha'))['status'], 'captcha');
+        assert.equal((await login('x', '+79990000002'))['status'], 'error');
+    });
+
     it('/auth/check: ok, вход устарел, ошибка', async () => {
         const request = loadSchema('auth.schema.json', 'POST /auth/check', 'request');
         const response = loadSchema('auth.schema.json', 'POST /auth/check', 'response');
@@ -134,7 +151,7 @@ describe('сбои драйвера переводятся в ответы по 
     function failing(failure: Error): HhDriver {
         const fail = async (): Promise<never> => { throw failure; };
 
-        return {startLogin: fail, verifyLogin: fail, checkSession: fail, sendReply: fail, fetchNegotiationMessages: fail, fetchResumes: fail};
+        return {startLogin: fail, verifyLogin: fail, loginWithPassword: fail, checkSession: fail, sendReply: fail, fetchNegotiationMessages: fail, fetchResumes: fail};
     }
     const sendBody = {storageState: storage, vacancyUrl: 'https://hh.ru/vacancy/1', letterText: 'x', hhResumeId: null};
 

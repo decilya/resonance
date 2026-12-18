@@ -4,7 +4,7 @@ import {
 } from '../config.js';
 import type {
     CheckSessionRequest, CheckSessionResponse, MessageSender, NegotiationMessage, NegotiationMessagesRequest, NegotiationMessagesResponse,
-    ResumeInfo, ResumesRequest, ResumesResponse, SendReplyRequest, SendReplyResponse, StartLoginRequest, StartLoginResponse,
+    PasswordLoginRequest, PasswordLoginResponse, ResumeInfo, ResumesRequest, ResumesResponse, SendReplyRequest, SendReplyResponse, StartLoginRequest, StartLoginResponse,
     VerifyLoginRequest, VerifyLoginResponse,
 } from '../domain.js';
 import {AuthExpiredError, CaptchaDetectedError, StepFailedError} from '../errors.js';
@@ -76,6 +76,43 @@ export class PlaywrightDriver implements HhDriver {
             }
             if (outcome === null) {
                 throw new StepFailedError('результат ввода кода', 'не появились ни признак входа, ни сообщение об ошибке');
+            }
+
+            const storageState = await context.storageState();
+            const expiresAt = this.authCookieExpiry(storageState);
+
+            return {status: 'connected', storageState: JSON.stringify(storageState), ...(expiresAt === null ? {} : {expiresAt})};
+        });
+    }
+
+    async loginWithPassword(request: PasswordLoginRequest): Promise<PasswordLoginResponse> {
+        return this.withContext(undefined, async (context, page) => {
+            const login = this.selectors.login;
+            await this.open(page, this.url(this.selectors.urls.login));
+            await this.chooseContactType(page, request.contactType);
+            await this.click(page, login.passwordTab, 'выбор входа по паролю');
+            await this.fill(page, login.contactInput, request.contactValue, 'ввод телефона или почты');
+            await this.fill(page, login.passwordInput, request.password, 'ввод пароля');
+            await this.click(page, login.passwordSubmitButton, 'отправка пароля');
+
+            const outcome = await this.firstVisible(page, {
+                loggedIn: this.selectors.loggedIn,
+                passwordError: login.passwordError,
+                codeInput: login.codeInput,
+                captcha: this.selectors.captcha,
+            });
+            if (outcome === 'captcha') {
+                throw new CaptchaDetectedError();
+            }
+            if (outcome === 'passwordError') {
+                return {status: 'invalid_credentials'};
+            }
+            if (outcome === 'codeInput') {
+                // hh.ru дополнительно просит код: незавершённый вход передаётся как при обычном входе по коду.
+                return {status: 'code_required', loginState: Buffer.from(JSON.stringify(await context.storageState())).toString('base64')};
+            }
+            if (outcome === null) {
+                throw new StepFailedError('результат входа по паролю', 'не появились ни признак входа, ни сообщение об ошибке');
             }
 
             const storageState = await context.storageState();

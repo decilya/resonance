@@ -9,6 +9,8 @@ use App\Module\Auth\Application\AuthStartStatus;
 use App\Module\Auth\Application\AuthVerifyOutcome;
 use App\Module\Auth\Application\AuthVerifyStatus;
 use App\Module\Auth\Application\HhAuthGatewayInterface;
+use App\Module\Auth\Application\PasswordLoginOutcome;
+use App\Module\Auth\Application\PasswordLoginStatus;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Domain\ContactType;
 use App\Shared\Domain\CircuitBreakerInterface;
@@ -103,6 +105,36 @@ final class SidecarHhAuthClient implements HhAuthGatewayInterface
             is_string($storageState) ? $storageState : '',
             is_string($expiresAt) ? new DateTimeImmutable($expiresAt) : null,
         );
+    }
+
+    /**
+     * Входит по логину и паролю через браузерный процесс (POST /auth/login).
+     *
+     * @param ContactType $contactType Способ входа
+     * @param string $contactValue Телефон или почта
+     * @param string $password Пароль
+     * @return PasswordLoginOutcome Исход входа
+     */
+    #[\Override]
+    public function loginWithPassword(ContactType $contactType, string $contactValue, #[\SensitiveParameter] string $password): PasswordLoginOutcome
+    {
+        $answer = $this->post('/auth/login', ['contactType' => $contactType->value, 'contactValue' => $contactValue, 'password' => $password]);
+        $storageState = $answer['storageState'] ?? null;
+        $loginState = $answer['loginState'] ?? null;
+        $expiresAt = $answer['expiresAt'] ?? null;
+
+        return match ($answer['status'] ?? null) {
+            // «Подключено» без данных браузера бесполезно: считаем сбоем процесса.
+            'connected' => is_string($storageState)
+                ? new PasswordLoginOutcome(PasswordLoginStatus::Connected, $storageState, is_string($expiresAt) ? new DateTimeImmutable($expiresAt) : null)
+                : new PasswordLoginOutcome(PasswordLoginStatus::Unavailable),
+            'code_required' => is_string($loginState)
+                ? new PasswordLoginOutcome(PasswordLoginStatus::CodeRequired, loginState: $loginState)
+                : new PasswordLoginOutcome(PasswordLoginStatus::Unavailable),
+            'invalid_credentials' => new PasswordLoginOutcome(PasswordLoginStatus::InvalidCredentials),
+            'captcha' => new PasswordLoginOutcome(PasswordLoginStatus::Captcha),
+            default => new PasswordLoginOutcome(PasswordLoginStatus::Unavailable),
+        };
     }
 
     /**

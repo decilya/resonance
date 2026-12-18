@@ -8,6 +8,9 @@ use App\Module\Auth\Application\DisconnectHhCommand;
 use App\Module\Auth\Application\DisconnectHhHandler;
 use App\Module\Auth\Application\HhConnectionStatusQuery;
 use App\Module\Auth\Application\HhConnectionStatusQueryHandler;
+use App\Module\Auth\Application\LoginWithPasswordCommand;
+use App\Module\Auth\Application\LoginWithPasswordHandler;
+use App\Module\Auth\Application\LoginWithPasswordStatus;
 use App\Module\Auth\Application\StartHhLoginCommand;
 use App\Module\Auth\Application\StartHhLoginHandler;
 use App\Module\Auth\Application\StartHhLoginStatus;
@@ -28,9 +31,16 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class ConnectController
 {
+    private const CONSENT_REQUIRED_MESSAGE = 'Нужно согласие: соглашение hh.ru запрещает массовые отклики, риск блокировки аккаунта на вас';
+
+    private const CAPTCHA_MESSAGE = 'hh.ru показал проверку на робота: подключитесь вручную вставкой данных браузера';
+
+    private const UNAVAILABLE_MESSAGE = 'Не удалось связаться с hh.ru, попробуйте позже';
+
     /**
      * @param OwnerProviderInterface $owner Владелец системы
      * @param StartHhLoginHandler $startLoginHandler Начало входа
+     * @param LoginWithPasswordHandler $passwordLoginHandler Вход по логину и паролю
      * @param VerifyHhLoginHandler $verifyLoginHandler Подтверждение кода
      * @param DisconnectHhHandler $disconnectHandler Отключение
      * @param HhConnectionStatusQueryHandler $connectionStatusHandler Состояние подключения
@@ -39,6 +49,7 @@ final class ConnectController
         private readonly OwnerProviderInterface $owner,
         private readonly StartHhLoginHandler $startLoginHandler,
         private readonly VerifyHhLoginHandler $verifyLoginHandler,
+        private readonly LoginWithPasswordHandler $passwordLoginHandler,
         private readonly DisconnectHhHandler $disconnectHandler,
         private readonly HhConnectionStatusQueryHandler $connectionStatusHandler,
     ) {
@@ -56,10 +67,10 @@ final class ConnectController
         $startOutcome = $this->startLoginHandler->startLogin(new StartHhLoginCommand($this->owner->ownerId(), $payload->contactType, $payload->contactValue, $payload->acceptRisk));
 
         return match ($startOutcome->status) {
-            StartHhLoginStatus::ConsentRequired => ApiErrorResponse::create(422, 'consent_required', 'Нужно согласие: соглашение hh.ru запрещает массовые отклики, риск блокировки аккаунта на вас'),
+            StartHhLoginStatus::ConsentRequired => ApiErrorResponse::create(422, 'consent_required', self::CONSENT_REQUIRED_MESSAGE),
             StartHhLoginStatus::CodeSent => new JsonResponse(['status' => 'code_sent']),
-            StartHhLoginStatus::Captcha => ApiErrorResponse::create(409, 'captcha_required', 'hh.ru показал проверку на робота: подключитесь вручную вставкой данных браузера'),
-            StartHhLoginStatus::Unavailable => ApiErrorResponse::create(503, 'hh_unavailable', 'Не удалось связаться с hh.ru, попробуйте позже'),
+            StartHhLoginStatus::Captcha => ApiErrorResponse::create(409, 'captcha_required', self::CAPTCHA_MESSAGE),
+            StartHhLoginStatus::Unavailable => ApiErrorResponse::create(503, 'hh_unavailable', self::UNAVAILABLE_MESSAGE),
         };
     }
 
@@ -78,8 +89,32 @@ final class ConnectController
             VerifyHhLoginStatus::Connected => new JsonResponse(['status' => 'connected', 'expiresAt' => $verifyOutcome->expiresAt?->format(DateTimeInterface::ATOM)]),
             VerifyHhLoginStatus::InvalidCode => ApiErrorResponse::create(422, 'invalid_code', 'Неверный код, попробуйте ещё раз'),
             VerifyHhLoginStatus::NoPendingLogin => ApiErrorResponse::create(409, 'login_not_started', 'Сначала запросите код: вход не начат или время ожидания истекло'),
-            VerifyHhLoginStatus::Captcha => ApiErrorResponse::create(409, 'captcha_required', 'hh.ru показал проверку на робота: подключитесь вручную вставкой данных браузера'),
-            VerifyHhLoginStatus::Unavailable => ApiErrorResponse::create(503, 'hh_unavailable', 'Не удалось связаться с hh.ru, попробуйте позже'),
+            VerifyHhLoginStatus::Captcha => ApiErrorResponse::create(409, 'captcha_required', self::CAPTCHA_MESSAGE),
+            VerifyHhLoginStatus::Unavailable => ApiErrorResponse::create(503, 'hh_unavailable', self::UNAVAILABLE_MESSAGE),
+        };
+    }
+
+    /**
+     * Входит по логину и паролю: второй способ входа. Пароль не сохраняется. Если hh.ru просит ещё и код,
+     * ответ «code_required», и вход заканчивается через /connect/verify.
+     *
+     * @param ConnectPasswordPayload $payload Логин, пароль и согласие с риском
+     * @return JsonResponse Статус подключения либо ошибка
+     */
+    #[Route('/api/v1/hh/connect/password', name: 'api_hh_connect_password', methods: ['POST'])]
+    public function password(#[MapRequestPayload] ConnectPasswordPayload $payload): JsonResponse
+    {
+        $loginResult = $this->passwordLoginHandler->loginWithPassword(
+            new LoginWithPasswordCommand($this->owner->ownerId(), $payload->contactType, $payload->contactValue, $payload->password, $payload->acceptRisk),
+        );
+
+        return match ($loginResult->status) {
+            LoginWithPasswordStatus::Connected => new JsonResponse(['status' => 'connected', 'expiresAt' => $loginResult->expiresAt?->format(DateTimeInterface::ATOM)]),
+            LoginWithPasswordStatus::CodeRequired => new JsonResponse(['status' => 'code_required']),
+            LoginWithPasswordStatus::ConsentRequired => ApiErrorResponse::create(422, 'consent_required', self::CONSENT_REQUIRED_MESSAGE),
+            LoginWithPasswordStatus::InvalidCredentials => ApiErrorResponse::create(422, 'invalid_credentials', 'Логин или пароль не приняты'),
+            LoginWithPasswordStatus::Captcha => ApiErrorResponse::create(409, 'captcha_required', self::CAPTCHA_MESSAGE),
+            LoginWithPasswordStatus::Unavailable => ApiErrorResponse::create(503, 'hh_unavailable', self::UNAVAILABLE_MESSAGE),
         };
     }
 

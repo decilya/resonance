@@ -30,6 +30,20 @@ describe('PlaywrightDriver в Chromium против hh-stub', () => {
     const post = async (path: string, body: unknown) =>
         (await (await fetch(baseUrl + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json()) as Record<string, any>;
 
+    it('вход по паролю: вход, дополнительный код, неверный пароль, капча; пароль нигде не возвращается', async () => {
+        const login = (password: string) => post('/auth/login', {contactType: 'phone', contactValue: '+79990000000', password});
+
+        const connected = await login('correct-password');
+        assert.equal(connected['status'], 'connected');
+        assert.match(connected['storageState'] as string, /hhtoken/);
+        assert.doesNotMatch(JSON.stringify(connected), /correct-password/);
+        const needsCode = await login('needs-code');
+        assert.equal(needsCode['status'], 'code_required');
+        assert.equal((await post('/auth/verify', {contactType: 'phone', contactValue: '+79990000000', loginState: needsCode['loginState'], code: '000000'}))['status'], 'connected');
+        assert.equal((await login('wrong'))['status'], 'invalid_credentials');
+        assert.equal((await login('captcha'))['status'], 'captcha');
+    });
+
     it('вход по коду, проверка входа, отклик, переписка и резюме', async () => {
         const contact = {contactType: 'phone', contactValue: '+79990000000'};
         const started = await post('/auth/start', contact);

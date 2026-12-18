@@ -33,6 +33,16 @@ interface HhAuthGatewayInterface
     public function submitCode(ContactType $contactType, string $contactValue, string $loginState, string $code): AuthVerifyOutcome;
 
     /**
+     * Входит по логину и паролю (второй способ входа). Пароль используется один раз и не сохраняется.
+     *
+     * @param ContactType $contactType Способ входа
+     * @param string $contactValue Телефон или почта
+     * @param string $password Пароль
+     * @return PasswordLoginOutcome Подключено, нужен код, отказ, капча либо недоступность
+     */
+    public function loginWithPassword(ContactType $contactType, string $contactValue, #[\SensitiveParameter] string $password): PasswordLoginOutcome;
+
+    /**
      * Делает пробный запрос к hh.ru с данными входа.
      *
      * @param string $storageState Состояние браузера (JSON cookies)

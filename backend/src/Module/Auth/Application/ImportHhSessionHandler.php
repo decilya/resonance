@@ -6,12 +6,7 @@ namespace App\Module\Auth\Application;
 
 use App\Module\Auth\Domain\BrowserStorageState;
 use App\Module\Auth\Domain\HhSession;
-use App\Module\Auth\Domain\HhSessionRepositoryInterface;
-use App\Module\Auth\Domain\SessionCipherInterface;
-use App\Shared\Domain\SendingPauseInterface;
-use App\Shared\Domain\TransactionRunnerInterface;
 use InvalidArgumentException;
-use Symfony\Component\Uid\Uuid;
 
 /**
  * Подключает hh.ru вставленными данными браузера, когда автоматический вход упирается в проверку на робота:
@@ -21,19 +16,13 @@ final class ImportHhSessionHandler
 {
     /**
      * @param HhAuthGatewayInterface $gateway Вход в hh.ru (для пробного запроса)
-     * @param SessionCipherInterface $cipher Шифратор текущей версии ключа
-     * @param HhSessionRepositoryInterface $sessions Хранилище сессий
-     * @param SendingPauseInterface $sendingPause Пауза отправки
-     * @param TransactionRunnerInterface $transactions Граница транзакции
      * @param RiskConsentGuard $consentGuard Согласие с риском при первом подключении
+     * @param HhSessionConnector $connector Сохранение подключения
      */
     public function __construct(
         private readonly HhAuthGatewayInterface $gateway,
-        private readonly SessionCipherInterface $cipher,
-        private readonly HhSessionRepositoryInterface $sessions,
-        private readonly SendingPauseInterface $sendingPause,
-        private readonly TransactionRunnerInterface $transactions,
         private readonly RiskConsentGuard $consentGuard,
+        private readonly HhSessionConnector $connector,
     ) {
     }
 
@@ -63,18 +52,7 @@ final class ImportHhSessionHandler
             return new ImportHhSessionResult(ImportHhSessionStatus::Unavailable);
         }
 
-        $session = new HhSession(
-            Uuid::v7()->toRfc4122(),
-            $command->userId,
-            $this->cipher->encrypt($storageState->json),
-            HhSession::IMPORT_CONTACT_TYPE,
-            HhSession::IMPORT_CONTACT_VALUE,
-        );
-        $this->transactions->run(function () use ($session): void {
-            $this->sessions->deleteByUserId($session->userId);
-            $this->sessions->save($session);
-        });
-        $this->sendingPause->resume();
+        $this->connector->connect($command->userId, HhSession::IMPORT_CONTACT_TYPE, HhSession::IMPORT_CONTACT_VALUE, $storageState->json);
 
         return new ImportHhSessionResult(ImportHhSessionStatus::Connected);
     }

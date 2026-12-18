@@ -8,7 +8,8 @@ export interface Selectors {
     urls: {login: string; negotiation: string; resumes: string; session: string};
     captcha: string;
     loggedIn: string;
-    login: {phoneTab: string; emailTab: string; contactInput: string; requestCodeButton: string; codeInput: string; submitCodeButton: string; codeError: string};
+    login: {phoneTab: string; emailTab: string; contactInput: string; requestCodeButton: string; codeInput: string; submitCodeButton: string; codeError: string;
+        passwordTab: string; passwordInput: string; passwordSubmitButton: string; passwordError: string};
     reply: {
         alreadyApplied: string; replyButton: string; resumeOption: string; letterToggle: string; letterInput: string; submitButton: string;
         success: string; limit: string; negotiationLink: string; negotiationIdPattern: string;

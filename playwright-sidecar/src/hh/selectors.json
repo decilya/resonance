@@ -1,5 +1,5 @@
 {
-  "_note": "Сверено с живым hh.ru 2026-12-18 (только чтение, в браузере владельца со входом, только имена атрибутов): ПОДТВЕРЖДЕНО — loggedIn (меню mainmenu_profileAndResumes, mainmenu_vacancyResponses), reply.replyButton (vacancy-response-link-top), список резюме на /applicant/profile/me (карточка data-qa=resume, заголовок resume-title, номер резюме — хеш в ссылке /resume/<хеш>). ОПРОВЕРГНУТО — /applicant/resumes (теперь перенаправляет в профиль), mainmenu_myResumes, ссылка на переписку /applicant/negotiations/item?topicId=: список откликов на /applicant/negotiations открывает чат кнопкой open_chat в iframe чужого происхождения chatik.hh.ru, разметку сообщений снаружи увидеть нельзя. НЕ ПРОВЕРЕНО — форма входа (в браузере выполнен вход), окно отклика (письмо, выбор резюме, успех, предел), капча, сообщения чата, текст резюме (на странице /resume/<хеш>). Менять нужно только этот файл (TZ 13).",
+  "_note": "Сверено с живым hh.ru 2026-12-18 (только чтение, в браузере владельца со входом, только имена атрибутов): ПОДТВЕРЖДЕНО — loggedIn (меню mainmenu_profileAndResumes, mainmenu_vacancyResponses), reply.replyButton (vacancy-response-link-top), список резюме на /applicant/profile/me (карточка data-qa=resume, заголовок resume-title, номер резюме — хеш в ссылке /resume/<хеш>). ОПРОВЕРГНУТО — /applicant/resumes (теперь перенаправляет в профиль), mainmenu_myResumes, ссылка на переписку /applicant/negotiations/item?topicId=: список откликов на /applicant/negotiations открывает чат кнопкой open_chat в iframe чужого происхождения chatik.hh.ru, разметку сообщений снаружи увидеть нельзя. НЕ ПРОВЕРЕНО — форма входа (в браузере выполнен вход), включая все адреса входа по паролю (passwordTab, passwordInput, passwordSubmitButton, passwordError), окно отклика (письмо, выбор резюме, успех, предел), капча, сообщения чата, текст резюме (на странице /resume/<хеш>). Менять нужно только этот файл (TZ 13).",
   "verified": false,
   "authCookie": "hhtoken",
   "urls": {
@@ -17,7 +17,11 @@
     "requestCodeButton": "[data-qa=\"submit-button\"]",
     "codeInput": "input[data-qa=\"applicant-login-input-otp\"]",
     "submitCodeButton": "[data-qa=\"submit-button\"]",
-    "codeError": "[data-qa=\"otp-code-error\"], [data-qa=\"form-helper-error\"]"
+    "codeError": "[data-qa=\"otp-code-error\"], [data-qa=\"form-helper-error\"]",
+    "passwordTab": "[data-qa=\"expand-login-by-password\"]",
+    "passwordInput": "input[data-qa=\"applicant-login-input-password\"]",
+    "passwordSubmitButton": "[data-qa=\"submit-button\"]",
+    "passwordError": "[data-qa=\"account-login-error\"], [data-qa=\"form-helper-error\"]"
   },
   "reply": {
     "alreadyApplied": "[data-qa=\"vacancy-response-link-view-topic\"]",

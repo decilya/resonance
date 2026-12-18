@@ -10,7 +10,11 @@ use App\Module\Auth\Application\AuthVerifyOutcome;
 use App\Module\Auth\Application\AuthVerifyStatus;
 use App\Module\Auth\Application\DisconnectHhHandler;
 use App\Module\Auth\Application\HhConnectionStatusQueryHandler;
+use App\Module\Auth\Application\HhSessionConnector;
 use App\Module\Auth\Application\ImportHhSessionHandler;
+use App\Module\Auth\Application\LoginWithPasswordHandler;
+use App\Module\Auth\Application\PasswordLoginOutcome;
+use App\Module\Auth\Application\PasswordLoginStatus;
 use App\Module\Auth\Application\RiskConsentGuard;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Application\StartHhLoginHandler;
@@ -18,6 +22,7 @@ use App\Module\Auth\Application\VerifyHhLoginHandler;
 use App\Module\Auth\Domain\ContactType;
 use App\Module\Auth\Infrastructure\SodiumSessionCipher;
 use App\Module\Auth\UI\Http\ConnectController;
+use App\Module\Auth\UI\Http\ConnectPasswordPayload;
 use App\Module\Auth\UI\Http\ConnectStartPayload;
 use App\Module\Auth\UI\Http\ConnectVerifyPayload;
 use App\Module\Auth\UI\Http\ImportController;
@@ -120,6 +125,29 @@ final class AuthControllersTest extends TestCase
     }
 
     /**
+     * Вход по паролю: подключено; нужен код (вход запоминается для /verify); неверный пароль 422; капча 409; недоступность 503.
+     *
+     * @return void
+     */
+    public function testPasswordLoginMapsOutcomes(): void
+    {
+        $payload = new ConnectPasswordPayload(ContactType::Phone, '+79990000000', 'secret-password');
+
+        $connected = $this->connectController(passwordStatus: PasswordLoginStatus::Connected)->password($payload);
+        self::assertSame(['status' => 'connected', 'expiresAt' => '2027-01-15T00:00:00+00:00'], $this->decode($connected));
+
+        $codeRequired = $this->connectController(passwordStatus: PasswordLoginStatus::CodeRequired)->password($payload);
+        self::assertSame(['status' => 'code_required'], $this->decode($codeRequired));
+        self::assertSame('password-login-state', $this->pendingLogins->recall('owner-1')->loginState);
+
+        $invalid = $this->connectController(passwordStatus: PasswordLoginStatus::InvalidCredentials)->password($payload);
+        self::assertSame(422, $invalid->getStatusCode());
+        self::assertSame('invalid_credentials', $this->errorCode($invalid));
+        self::assertSame(409, $this->connectController(passwordStatus: PasswordLoginStatus::Captcha)->password($payload)->getStatusCode());
+        self::assertSame(503, $this->connectController(passwordStatus: PasswordLoginStatus::Unavailable)->password($payload)->getStatusCode());
+    }
+
+    /**
      * Статус и отключение: до подключения не подключён; после подключения — тип контакта; отключение сообщает «disconnected».
      *
      * @return void
@@ -184,6 +212,9 @@ final class AuthControllersTest extends TestCase
         yield 'телефон нормальный' => [new ConnectStartPayload(ContactType::Phone, '+79990000000'), true];
         yield 'контакт пустой' => [new ConnectStartPayload(ContactType::Phone, ''), false];
         yield 'контакт слишком длинный' => [new ConnectStartPayload(ContactType::Email, str_repeat('a', 256)), false];
+        yield 'вход по паролю нормальный' => [new ConnectPasswordPayload(ContactType::Email, 'a@b.c', 'secret'), true];
+        yield 'пароль пустой' => [new ConnectPasswordPayload(ContactType::Email, 'a@b.c', ''), false];
+        yield 'пароль слишком длинный' => [new ConnectPasswordPayload(ContactType::Email, 'a@b.c', str_repeat('p', 256)), false];
         yield 'код из шести цифр' => [new ConnectVerifyPayload('123456'), true];
         yield 'код с буквами' => [new ConnectVerifyPayload('12ab56'), false];
         yield 'код слишком короткий' => [new ConnectVerifyPayload('123'), false];
@@ -212,16 +243,22 @@ final class AuthControllersTest extends TestCase
      *
      * @param AuthStartStatus $startStatus Исход начала входа
      * @param AuthVerifyStatus $verifyStatus Исход подтверждения кода
+     * @param PasswordLoginStatus $passwordStatus Исход входа по паролю
      * @return ConnectController Контроллер
      */
-    private function connectController(AuthStartStatus $startStatus = AuthStartStatus::CodeSent, AuthVerifyStatus $verifyStatus = AuthVerifyStatus::Connected): ConnectController
+    private function connectController(
+        AuthStartStatus $startStatus = AuthStartStatus::CodeSent,
+        AuthVerifyStatus $verifyStatus = AuthVerifyStatus::Connected,
+        PasswordLoginStatus $passwordStatus = PasswordLoginStatus::Connected,
+    ): ConnectController
     {
-        $gateway = $this->gateway($startStatus, $verifyStatus, SessionCheckOutcome::Valid);
+        $gateway = $this->gateway($startStatus, $verifyStatus, SessionCheckOutcome::Valid, $passwordStatus);
 
         return new ConnectController(
             $this->owner(),
             new StartHhLoginHandler($gateway, $this->pendingLogins, new RiskConsentGuard($this->consents)),
-            new VerifyHhLoginHandler($gateway, $this->pendingLogins, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner()),
+            new VerifyHhLoginHandler($gateway, $this->pendingLogins, $this->connector()),
+            new LoginWithPasswordHandler($gateway, $this->pendingLogins, new RiskConsentGuard($this->consents), $this->connector()),
             new DisconnectHhHandler($this->sessions, $this->pause),
             new HhConnectionStatusQueryHandler($this->sessions),
         );
@@ -237,7 +274,7 @@ final class AuthControllersTest extends TestCase
     {
         $gateway = $this->gateway(AuthStartStatus::CodeSent, AuthVerifyStatus::Connected, $probe);
 
-        return new ImportController($this->owner(), new ImportHhSessionHandler($gateway, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner(), new RiskConsentGuard($this->consents)));
+        return new ImportController($this->owner(), new ImportHhSessionHandler($gateway, new RiskConsentGuard($this->consents), $this->connector()));
     }
 
     /**
@@ -248,12 +285,13 @@ final class AuthControllersTest extends TestCase
      * @param SessionCheckOutcome $probe Исход пробного запроса
      * @return FakeHhAuthGateway Заготовка
      */
-    private function gateway(AuthStartStatus $startStatus, AuthVerifyStatus $verifyStatus, SessionCheckOutcome $probe): FakeHhAuthGateway
+    private function gateway(AuthStartStatus $startStatus, AuthVerifyStatus $verifyStatus, SessionCheckOutcome $probe, PasswordLoginStatus $passwordStatus = PasswordLoginStatus::Unavailable): FakeHhAuthGateway
     {
         return new FakeHhAuthGateway(
             new AuthStartOutcome($startStatus, 'state'),
             new AuthVerifyOutcome($verifyStatus, self::STORAGE_STATE, new DateTimeImmutable('2027-01-15T00:00:00+00:00')),
             $probe,
+            new PasswordLoginOutcome($passwordStatus, self::STORAGE_STATE, new DateTimeImmutable('2027-01-15T00:00:00+00:00'), 'password-login-state'),
         );
     }
 
@@ -305,5 +343,15 @@ final class AuthControllersTest extends TestCase
         self::assertIsString($error['code'] ?? null);
 
         return $error['code'];
+    }
+
+    /**
+     * Собирает сохранение подключения над хранилищами теста.
+     *
+     * @return HhSessionConnector Сохранение подключения
+     */
+    private function connector(): HhSessionConnector
+    {
+        return new HhSessionConnector($this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner());
     }
 }

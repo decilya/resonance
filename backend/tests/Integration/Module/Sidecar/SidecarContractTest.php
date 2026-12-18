@@ -6,6 +6,7 @@ namespace Tests\Integration\Module\Sidecar;
 
 use App\Module\Auth\Application\AuthStartStatus;
 use App\Module\Auth\Application\AuthVerifyStatus;
+use App\Module\Auth\Application\PasswordLoginStatus;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Domain\ContactType;
 use App\Module\Auth\Infrastructure\SidecarHhAuthClient;
@@ -74,6 +75,28 @@ final class SidecarContractTest extends TestCase
         self::assertSame(SessionCheckOutcome::Valid, $client->checkSession(self::STORAGE_STATE));
         self::assertSame(SessionCheckOutcome::Expired, $client->checkSession('{"expired":true}'));
         self::assertSame(SessionCheckOutcome::Unavailable, $client->checkSession('{"broken":true}'));
+    }
+
+    /**
+     * Вход по паролю: подключено с данными браузера и сроком, дополнительный код с состоянием входа, отказ, капча, недоступность.
+     *
+     * @return void
+     */
+    public function testPasswordLoginAgainstStubProcess(): void
+    {
+        $client = new SidecarHhAuthClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl);
+
+        $connected = $client->loginWithPassword(ContactType::Phone, '+79990000000', 'correct-password');
+        self::assertSame(PasswordLoginStatus::Connected, $connected->status);
+        self::assertStringContainsString('hhtoken', $connected->storageState);
+        self::assertNotNull($connected->expiresAt);
+
+        $needsCode = $client->loginWithPassword(ContactType::Phone, '+79990000000', 'needs-code');
+        self::assertSame(PasswordLoginStatus::CodeRequired, $needsCode->status);
+        self::assertNotSame('', $needsCode->loginState);
+        self::assertSame(PasswordLoginStatus::InvalidCredentials, $client->loginWithPassword(ContactType::Phone, '+79990000000', 'wrong')->status);
+        self::assertSame(PasswordLoginStatus::Captcha, $client->loginWithPassword(ContactType::Phone, '+79990000000', 'captcha')->status);
+        self::assertSame(PasswordLoginStatus::Unavailable, $client->loginWithPassword(ContactType::Phone, '+79990000002', 'x')->status);
     }
 
     /**

@@ -17,7 +17,11 @@
     "requestCodeButton": "[data-testid=\"request-code\"]",
     "codeInput": "[data-testid=\"code\"]",
     "submitCodeButton": "[data-testid=\"submit-code\"]",
-    "codeError": "[data-testid=\"code-error\"]"
+    "codeError": "[data-testid=\"code-error\"]",
+    "passwordTab": "[data-testid=\"tab-password\"]",
+    "passwordInput": "[data-testid=\"password\"]",
+    "passwordSubmitButton": "[data-testid=\"submit-password\"]",
+    "passwordError": "[data-testid=\"password-error\"]"
   },
   "reply": {
     "alreadyApplied": "[data-testid=\"already-applied\"]",

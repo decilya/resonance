@@ -1,5 +1,5 @@
 import type {
-    CheckSessionRequest, CheckSessionResponse, NegotiationMessagesRequest, NegotiationMessagesResponse, ResumesRequest, ResumesResponse,
+    CheckSessionRequest, CheckSessionResponse, NegotiationMessagesRequest, NegotiationMessagesResponse, PasswordLoginRequest, PasswordLoginResponse, ResumesRequest, ResumesResponse,
     SendReplyRequest, SendReplyResponse, StartLoginRequest, StartLoginResponse, VerifyLoginRequest, VerifyLoginResponse,
 } from '../domain.js';
 
@@ -11,6 +11,7 @@ import type {
 export interface HhDriver {
     startLogin(request: StartLoginRequest): Promise<StartLoginResponse>;
     verifyLogin(request: VerifyLoginRequest): Promise<VerifyLoginResponse>;
+    loginWithPassword(request: PasswordLoginRequest): Promise<PasswordLoginResponse>;
     checkSession(request: CheckSessionRequest): Promise<CheckSessionResponse>;
     sendReply(request: SendReplyRequest): Promise<SendReplyResponse>;
     fetchNegotiationMessages(request: NegotiationMessagesRequest): Promise<NegotiationMessagesResponse>;

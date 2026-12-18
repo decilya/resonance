@@ -3,6 +3,7 @@
     <head><meta charset="utf-8"><title>hh stub: вход</title></head>
     <body>
         <!-- Заглушка входа. Код «000000» подтверждает вход (ставит cookie hhtoken), контакт на «0001» вызывает капчу.
+             Вход по паролю: «correct-password» — вход, «needs-code» — дополнительно просит код, «captcha» — капча, иное — ошибка.
              Ожидающий ввода кода вход помнится в cookie «pending», как предполагается и для настоящего hh.ru. -->
         <div data-testid="captcha" hidden>Подтвердите, что вы не робот</div>
         <div data-testid="logged-in" hidden>Вы вошли</div>
@@ -14,6 +15,10 @@
             <input data-testid="code" name="code" placeholder="Код" hidden />
             <button type="button" data-testid="submit-code" hidden>Войти</button>
             <div data-testid="code-error" hidden>Неверный код</div>
+            <button type="button" data-testid="tab-password">Войти с паролем</button>
+            <input data-testid="password" type="password" name="password" placeholder="Пароль" hidden />
+            <button type="button" data-testid="submit-password" hidden>Войти</button>
+            <div data-testid="password-error" hidden>Неверный логин или пароль</div>
         </form>
         <script>
             const show = (id) => document.querySelector(`[data-testid="${id}"]`).hidden = false;
@@ -25,6 +30,21 @@
                 if (field('contact').value.endsWith('0001')) { show('captcha'); return; }
                 document.cookie = 'pending=1; path=/';
                 showCodeStep();
+            });
+            field('tab-password').addEventListener('click', () => { show('password'); show('submit-password'); });
+            field('submit-password').addEventListener('click', () => {
+                const password = field('password').value;
+                if (password === 'correct-password') {
+                    document.cookie = 'hhtoken=stub; path=/; max-age=31536000';
+                    show('logged-in');
+                } else if (password === 'needs-code') {
+                    document.cookie = 'pending=1; path=/';
+                    showCodeStep();
+                } else if (password === 'captcha') {
+                    show('captcha');
+                } else {
+                    show('password-error');
+                }
             });
             field('submit-code').addEventListener('click', () => {
                 if (field('code').value === '000000') {

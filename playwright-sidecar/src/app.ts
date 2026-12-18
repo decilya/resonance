@@ -5,10 +5,10 @@ import type {HhDriver} from './hh/driver.js';
 import type {ContextLimiter} from './limiter.js';
 import type {StepFailureNotifier} from './notifier.js';
 import {
-    parseCheckSession, parseNegotiationMessages, parseResumes, parseSendReply, parseStartLogin, parseVerifyLogin,
+    parseCheckSession, parseNegotiationMessages, parsePasswordLogin, parseResumes, parseSendReply, parseStartLogin, parseVerifyLogin,
 } from './validation.js';
 import type {
-    CheckSessionResponse, NegotiationMessagesResponse, ResumesResponse, SendReplyResponse, StartLoginResponse, VerifyLoginResponse,
+    CheckSessionResponse, NegotiationMessagesResponse, PasswordLoginResponse, ResumesResponse, SendReplyResponse, StartLoginResponse, VerifyLoginResponse,
 } from './domain.js';
 
 /**
@@ -47,6 +47,11 @@ export function createApp(
             const request = parseVerifyLogin(body);
 
             return guarded('auth/verify', timeouts.auth, verifyOutcomes, () => driver.verifyLogin(request));
+        }],
+        ['/auth/login', (body) => {
+            const request = parsePasswordLogin(body);
+
+            return guarded('auth/login', timeouts.auth, passwordOutcomes, () => driver.loginWithPassword(request));
         }],
         ['/auth/check', (body) => {
             const request = parseCheckSession(body);
@@ -131,6 +136,7 @@ export function createApp(
 const errorOutcome = (message: string) => ({status: 'error' as const, message});
 const startOutcomes: Outcomes<StartLoginResponse> = {captcha: () => ({status: 'captcha'}), authExpired: errorOutcome, error: errorOutcome};
 const verifyOutcomes: Outcomes<VerifyLoginResponse> = {captcha: () => ({status: 'captcha'}), authExpired: errorOutcome, error: errorOutcome};
+const passwordOutcomes: Outcomes<PasswordLoginResponse> = {captcha: () => ({status: 'captcha'}), authExpired: errorOutcome, error: errorOutcome};
 const checkOutcomes: Outcomes<CheckSessionResponse> = {captcha: errorOutcome, authExpired: () => ({status: 'auth_expired'}), error: errorOutcome};
 const sendOutcomes: Outcomes<SendReplyResponse> = {captcha: () => ({status: 'captcha'}), authExpired: () => ({status: 'auth_expired'}), error: errorOutcome};
 const messagesOutcomes: Outcomes<NegotiationMessagesResponse> = {captcha: () => ({status: 'captcha'}), authExpired: () => ({status: 'auth_expired'}), error: errorOutcome};

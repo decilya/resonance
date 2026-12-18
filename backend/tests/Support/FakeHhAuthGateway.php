@@ -7,6 +7,8 @@ namespace Tests\Support;
 use App\Module\Auth\Application\AuthStartOutcome;
 use App\Module\Auth\Application\AuthVerifyOutcome;
 use App\Module\Auth\Application\HhAuthGatewayInterface;
+use App\Module\Auth\Application\PasswordLoginOutcome;
+use App\Module\Auth\Application\PasswordLoginStatus;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Domain\ContactType;
 
@@ -20,6 +22,9 @@ final class FakeHhAuthGateway implements HhAuthGatewayInterface
 
     public string $submittedLoginState = '';
 
+    /** @var list<string> Пароли, с которыми вызывали вход (в тестах нужны, чтобы убедиться, что они дошли до шлюза и больше никуда) */
+    public array $submittedPasswords = [];
+
     /**
      * @param AuthStartOutcome $startOutcome Исход начала входа
      * @param AuthVerifyOutcome $verifyOutcome Исход подтверждения кода
@@ -29,6 +34,7 @@ final class FakeHhAuthGateway implements HhAuthGatewayInterface
         private readonly AuthStartOutcome $startOutcome,
         private readonly AuthVerifyOutcome $verifyOutcome,
         private readonly SessionCheckOutcome $checkOutcome = SessionCheckOutcome::Valid,
+        private readonly PasswordLoginOutcome $passwordOutcome = new PasswordLoginOutcome(PasswordLoginStatus::Unavailable),
     ) {
     }
 
@@ -73,5 +79,21 @@ final class FakeHhAuthGateway implements HhAuthGatewayInterface
     public function checkSession(string $storageState): SessionCheckOutcome
     {
         return $this->checkOutcome;
+    }
+
+    /**
+     * Запоминает пароль и отдаёт заданный исход.
+     *
+     * @param ContactType $contactType Способ входа
+     * @param string $contactValue Телефон или почта
+     * @param string $password Пароль
+     * @return PasswordLoginOutcome Заданный исход
+     */
+    #[\Override]
+    public function loginWithPassword(ContactType $contactType, string $contactValue, string $password): PasswordLoginOutcome
+    {
+        $this->submittedPasswords[] = $password;
+
+        return $this->passwordOutcome;
     }
 }

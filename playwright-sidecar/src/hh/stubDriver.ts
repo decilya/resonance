@@ -1,5 +1,5 @@
 import type {
-    CheckSessionRequest, CheckSessionResponse, NegotiationMessagesRequest, NegotiationMessagesResponse, ResumesRequest, ResumesResponse,
+    CheckSessionRequest, CheckSessionResponse, NegotiationMessagesRequest, NegotiationMessagesResponse, PasswordLoginRequest, PasswordLoginResponse, ResumesRequest, ResumesResponse,
     SendReplyRequest, SendReplyResponse, StartLoginRequest, StartLoginResponse, VerifyLoginRequest, VerifyLoginResponse,
 } from '../domain.js';
 import type {HhDriver} from './driver.js';
@@ -36,6 +36,26 @@ export class StubDriver implements HhDriver {
         }
 
         return {status: 'invalid_code'};
+    }
+
+    async loginWithPassword(request: PasswordLoginRequest): Promise<PasswordLoginResponse> {
+        if (request.contactValue.endsWith('0002')) {
+            return {status: 'error', message: 'Заглушка: вход недоступен'};
+        }
+        switch (request.password) {
+            case 'correct-password':
+                return {
+                    status: 'connected',
+                    storageState: JSON.stringify({cookies: [{name: 'hhtoken', value: 'stub-token', domain: 'hh.ru', path: '/', expires: 1893456000}], origins: []}),
+                    expiresAt: '2030-01-01T00:00:00+00:00',
+                };
+            case 'needs-code':
+                return {status: 'code_required', loginState: Buffer.from(JSON.stringify({stub: true, contact: request.contactValue})).toString('base64')};
+            case 'captcha':
+                return {status: 'captcha'};
+            default:
+                return {status: 'invalid_credentials'};
+        }
     }
 
     async checkSession(request: CheckSessionRequest): Promise<CheckSessionResponse> {

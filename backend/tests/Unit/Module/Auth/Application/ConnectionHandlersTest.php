@@ -12,6 +12,7 @@ use App\Module\Auth\Application\DisconnectHhCommand;
 use App\Module\Auth\Application\DisconnectHhHandler;
 use App\Module\Auth\Application\HhConnectionStatusQuery;
 use App\Module\Auth\Application\HhConnectionStatusQueryHandler;
+use App\Module\Auth\Application\HhSessionConnector;
 use App\Module\Auth\Application\ImportHhSessionCommand;
 use App\Module\Auth\Application\ImportHhSessionHandler;
 use App\Module\Auth\Application\ImportHhSessionStatus;
@@ -334,7 +335,7 @@ final class ConnectionHandlersTest extends TestCase
      */
     private function verifyHandler(FakeHhAuthGateway $gateway): VerifyHhLoginHandler
     {
-        return new VerifyHhLoginHandler($gateway, $this->pendingLogins, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner());
+        return new VerifyHhLoginHandler($gateway, $this->pendingLogins, $this->connector());
     }
 
     /**
@@ -345,6 +346,16 @@ final class ConnectionHandlersTest extends TestCase
      */
     private function importHandler(FakeHhAuthGateway $gateway): ImportHhSessionHandler
     {
-        return new ImportHhSessionHandler($gateway, $this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner(), new RiskConsentGuard($this->consents));
+        return new ImportHhSessionHandler($gateway, new RiskConsentGuard($this->consents), $this->connector());
+    }
+
+    /**
+     * Собирает сохранение подключения над хранилищами теста.
+     *
+     * @return HhSessionConnector Сохранение подключения
+     */
+    private function connector(): HhSessionConnector
+    {
+        return new HhSessionConnector($this->cipher, $this->sessions, $this->pause, new ImmediateTransactionRunner());
     }
 }
