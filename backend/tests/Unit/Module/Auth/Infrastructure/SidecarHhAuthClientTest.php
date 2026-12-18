@@ -9,6 +9,7 @@ use App\Module\Auth\Application\AuthVerifyStatus;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Domain\ContactType;
 use App\Module\Auth\Infrastructure\SidecarHhAuthClient;
+use App\Shared\Infrastructure\Sidecar\SidecarHttpClient;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -103,7 +104,7 @@ final class SidecarHhAuthClientTest extends TestCase
             return new MockResponse('{}');
         });
 
-        $outcome = (new SidecarHhAuthClient($httpClient, $breaker, 'http://playwright:3001'))->requestCode(ContactType::Phone, '+7999');
+        $outcome = (new SidecarHhAuthClient(new SidecarHttpClient($httpClient, $breaker, 'http://playwright:3001')))->requestCode(ContactType::Phone, '+7999');
 
         self::assertSame(AuthStartStatus::Unavailable, $outcome->status);
         self::assertSame(0, $requestCount);
@@ -117,6 +118,6 @@ final class SidecarHhAuthClientTest extends TestCase
      */
     private function client(MockHttpClient $httpClient): SidecarHhAuthClient
     {
-        return new SidecarHhAuthClient($httpClient, new InMemoryCircuitBreaker(), 'http://playwright:3001');
+        return new SidecarHhAuthClient(new SidecarHttpClient($httpClient, new InMemoryCircuitBreaker(), 'http://playwright:3001'));
     }
 }

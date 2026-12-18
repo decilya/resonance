@@ -7,6 +7,7 @@ namespace Tests\Unit\Module\Reply\Infrastructure;
 use App\Module\Reply\Application\HhReplyRequest;
 use App\Module\Reply\Application\HhReplyStatus;
 use App\Module\Reply\Infrastructure\SidecarHhReplyClient;
+use App\Shared\Infrastructure\Sidecar\SidecarHttpClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -137,7 +138,7 @@ final class SidecarHhReplyClientTest extends TestCase
      */
     private function createClient(MockHttpClient $httpClient, ?InMemoryCircuitBreaker $breaker = null): SidecarHhReplyClient
     {
-        return new SidecarHhReplyClient($httpClient, $breaker ?? new InMemoryCircuitBreaker(), self::SIDECAR_URL);
+        return new SidecarHhReplyClient(new SidecarHttpClient($httpClient, $breaker ?? new InMemoryCircuitBreaker(), self::SIDECAR_URL));
     }
 
     /**

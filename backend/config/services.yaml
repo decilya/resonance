@@ -179,6 +179,12 @@ services:
     App\Module\Letter\Application\ReplyQueueInterface:
         alias: App\Module\Reply\Infrastructure\DoctrineReplyQueue
 
+    # Все клиенты браузерного процесса ходят через один клиент с общим предохранителем.
+    App\Shared\Infrastructure\Sidecar\SidecarHttpClient:
+        arguments:
+            $circuitBreaker: '@app.circuit_breaker.sidecar'
+            $sidecarBaseUrl: '%env(PLAYWRIGHT_SIDECAR_URL)%'
+
     App\Module\Reply\Application\HhReplyClientInterface:
         alias: App\Module\Reply\Infrastructure\SidecarHhReplyClient
 
@@ -189,11 +195,6 @@ services:
             $failureThreshold: 5
             $failureWindowSeconds: 60
             $openSeconds: 60
-
-    App\Module\Reply\Infrastructure\SidecarHhReplyClient:
-        arguments:
-            $circuitBreaker: '@app.circuit_breaker.sidecar'
-            $sidecarBaseUrl: '%env(PLAYWRIGHT_SIDECAR_URL)%'
 
     App\Module\Reply\Application\SlidingReplyWindowInterface:
         alias: App\Module\Reply\Infrastructure\RedisSlidingReplyWindow
@@ -218,11 +219,6 @@ services:
 
     App\Module\Message\Application\NegotiationsGatewayInterface:
         alias: App\Module\Message\Infrastructure\SidecarNegotiationsClient
-
-    App\Module\Message\Infrastructure\SidecarNegotiationsClient:
-        arguments:
-            $circuitBreaker: '@app.circuit_breaker.sidecar'
-            $sidecarBaseUrl: '%env(PLAYWRIGHT_SIDECAR_URL)%'
 
     App\Module\Message\Application\AiMessageClassifierInterface:
         alias: App\Module\Message\Infrastructure\OllamaAiMessageClassifier
@@ -267,11 +263,6 @@ services:
     App\Module\Auth\Application\HhAuthGatewayInterface:
         alias: App\Module\Auth\Infrastructure\SidecarHhAuthClient
 
-    App\Module\Auth\Infrastructure\SidecarHhAuthClient:
-        arguments:
-            $circuitBreaker: '@app.circuit_breaker.sidecar'
-            $sidecarBaseUrl: '%env(PLAYWRIGHT_SIDECAR_URL)%'
-
     App\Module\Auth\Domain\RiskConsentRepositoryInterface:
         alias: App\Module\Auth\Infrastructure\DoctrineRiskConsentRepository
 
@@ -286,6 +277,12 @@ services:
 
     App\Module\Letter\Domain\LetterSettingsRepositoryInterface:
         alias: App\Module\Letter\Infrastructure\DoctrineLetterSettingsRepository
+
+    App\Module\Letter\Domain\ResumeRepositoryInterface:
+        alias: App\Module\Letter\Infrastructure\DbalResumeRepository
+
+    App\Module\Letter\Application\HhResumesGatewayInterface:
+        alias: App\Module\Letter\Infrastructure\SidecarHhResumesClient
 
     App\Module\Letter\Application\ActiveResumeProviderInterface:
         alias: App\Module\Letter\Infrastructure\DbalActiveResumeProvider

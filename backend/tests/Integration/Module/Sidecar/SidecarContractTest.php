@@ -10,6 +10,8 @@ use App\Module\Auth\Application\PasswordLoginStatus;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Domain\ContactType;
 use App\Module\Auth\Infrastructure\SidecarHhAuthClient;
+use App\Module\Letter\Application\HhResumesFetchStatus;
+use App\Module\Letter\Infrastructure\SidecarHhResumesClient;
 use App\Module\Message\Application\NegotiationFetchStatus;
 use App\Module\Message\Domain\MessageSender;
 use App\Module\Message\Infrastructure\SidecarNegotiationsClient;
@@ -17,6 +19,7 @@ use App\Module\Reply\Application\HhReplyOutcome;
 use App\Module\Reply\Application\HhReplyRequest;
 use App\Module\Reply\Application\HhReplyStatus;
 use App\Module\Reply\Infrastructure\SidecarHhReplyClient;
+use App\Shared\Infrastructure\Sidecar\SidecarHttpClient;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\HttpClient;
 use Tests\Support\InMemoryCircuitBreaker;
@@ -57,7 +60,7 @@ final class SidecarContractTest extends TestCase
      */
     public function testAuthClientAgainstStubProcess(): void
     {
-        $client = new SidecarHhAuthClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl);
+        $client = new SidecarHhAuthClient(new SidecarHttpClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl));
 
         $started = $client->requestCode(ContactType::Phone, '+79990000000');
         self::assertSame(AuthStartStatus::CodeSent, $started->status);
@@ -84,7 +87,7 @@ final class SidecarContractTest extends TestCase
      */
     public function testPasswordLoginAgainstStubProcess(): void
     {
-        $client = new SidecarHhAuthClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl);
+        $client = new SidecarHhAuthClient(new SidecarHttpClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl));
 
         $connected = $client->loginWithPassword(ContactType::Phone, '+79990000000', 'correct-password');
         self::assertSame(PasswordLoginStatus::Connected, $connected->status);
@@ -106,7 +109,7 @@ final class SidecarContractTest extends TestCase
      */
     public function testReplyClientAgainstStubProcess(): void
     {
-        $client = new SidecarHhReplyClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl);
+        $client = new SidecarHhReplyClient(new SidecarHttpClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl));
         $send = fn (string $suffix): HhReplyOutcome => $client->send(new HhReplyRequest(self::STORAGE_STATE, 'https://hh.ru/vacancy/' . $suffix, 'Письмо', 'resume-1'));
 
         $sent = $send('100500');
@@ -126,7 +129,7 @@ final class SidecarContractTest extends TestCase
      */
     public function testNegotiationsClientAgainstStubProcess(): void
     {
-        $client = new SidecarNegotiationsClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl);
+        $client = new SidecarNegotiationsClient(new SidecarHttpClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl));
 
         $fetched = $client->fetchMessages(self::STORAGE_STATE, '555');
         self::assertSame(NegotiationFetchStatus::Ok, $fetched->status);
@@ -136,5 +139,20 @@ final class SidecarContractTest extends TestCase
         self::assertSame(NegotiationFetchStatus::Captcha, $client->fetchMessages(self::STORAGE_STATE, 'captcha')->status);
         self::assertSame(NegotiationFetchStatus::AuthExpired, $client->fetchMessages(self::STORAGE_STATE, 'expired')->status);
         self::assertSame(NegotiationFetchStatus::TemporaryFailure, $client->fetchMessages(self::STORAGE_STATE, 'boom')->status);
+    }
+
+    /**
+     * Резюме: список разобран клиентом, вход устарел и сбой — свои исходы.
+     *
+     * @return void
+     */
+    public function testResumesClientAgainstStubProcess(): void
+    {
+        $client = new SidecarHhResumesClient(new SidecarHttpClient(HttpClient::create(), new InMemoryCircuitBreaker(), $this->sidecarUrl));
+
+        $fetched = $client->fetchResumes(self::STORAGE_STATE);
+        self::assertSame(HhResumesFetchStatus::Ok, $fetched->status);
+        self::assertSame(['stub-resume-1'], array_map(static fn ($resume): string => $resume->hhResumeId, $fetched->resumes));
+        self::assertSame(HhResumesFetchStatus::AuthExpired, $client->fetchResumes('{"expired":true}')->status);
     }
 }

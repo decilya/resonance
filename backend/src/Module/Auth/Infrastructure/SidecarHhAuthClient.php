@@ -13,11 +13,8 @@ use App\Module\Auth\Application\PasswordLoginOutcome;
 use App\Module\Auth\Application\PasswordLoginStatus;
 use App\Module\Auth\Application\SessionCheckOutcome;
 use App\Module\Auth\Domain\ContactType;
-use App\Shared\Domain\CircuitBreakerInterface;
+use App\Shared\Infrastructure\Sidecar\SidecarHttpClient;
 use DateTimeImmutable;
-use JsonException;
-use Symfony\Component\HttpClient\Exception\TransportException;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Клиент входа во вспомогательном браузерном процессе (TZ 13).
@@ -30,22 +27,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class SidecarHhAuthClient implements HhAuthGatewayInterface
 {
-    /** Имя источника в предохранителе (общий для всех обращений к процессу). */
-    private const BREAKER_SERVICE = 'playwright-sidecar';
-
     /** Таймаут входа, секунд (TZ 13). */
     private const LOGIN_TIMEOUT_SECONDS = 60;
 
     /**
-     * @param HttpClientInterface $httpClient HTTP-клиент
-     * @param CircuitBreakerInterface $circuitBreaker Предохранитель процесса
-     * @param string $sidecarBaseUrl Адрес процесса
+     * @param SidecarHttpClient $sidecar Обращение к браузерному процессу
      */
-    public function __construct(
-        private readonly HttpClientInterface $httpClient,
-        private readonly CircuitBreakerInterface $circuitBreaker,
-        private readonly string $sidecarBaseUrl,
-    ) {
+    public function __construct(private readonly SidecarHttpClient $sidecar)
+    {
     }
 
     /**
@@ -156,37 +145,14 @@ final class SidecarHhAuthClient implements HhAuthGatewayInterface
     }
 
     /**
-     * Отправляет запрос процессу. Сбой сети и ответ 5xx возвращаются пустым ответом (статус «недоступно»).
+     * Обращается к методу входа процесса.
      *
-     * @param string $path Путь метода процесса
-     * @param array<string, string> $body Тело запроса
-     * @return array<string, mixed> Разобранный JSON-ответ; пустой массив при сбое
+     * @param string $path Метод процесса
+     * @param array<string, mixed> $body Тело запроса
+     * @return array<array-key, mixed> Ответ; пустой, если процесс недоступен (клиенты трактуют это как «недоступно»)
      */
     private function post(string $path, array $body): array
     {
-        if (!$this->circuitBreaker->allows(self::BREAKER_SERVICE)) {
-            return [];
-        }
-
-        try {
-            $response = $this->httpClient->request('POST', rtrim($this->sidecarBaseUrl, '/') . $path, [
-                'json' => $body,
-                'timeout' => self::LOGIN_TIMEOUT_SECONDS,
-            ]);
-            if ($response->getStatusCode() >= 500) {
-                $this->circuitBreaker->recordFailure(self::BREAKER_SERVICE);
-
-                return [];
-            }
-            /** @var array<string, mixed> $answer */
-            $answer = $response->toArray(false);
-        } catch (TransportException | JsonException) {
-            $this->circuitBreaker->recordFailure(self::BREAKER_SERVICE);
-
-            return [];
-        }
-        $this->circuitBreaker->recordSuccess(self::BREAKER_SERVICE);
-
-        return $answer;
+        return $this->sidecar->post($path, $body, self::LOGIN_TIMEOUT_SECONDS)->body;
     }
 }

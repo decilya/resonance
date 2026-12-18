@@ -7,6 +7,7 @@ namespace Tests\Unit\Module\Message\Infrastructure;
 use App\Module\Message\Application\NegotiationFetchStatus;
 use App\Module\Message\Domain\MessageSender;
 use App\Module\Message\Infrastructure\SidecarNegotiationsClient;
+use App\Shared\Infrastructure\Sidecar\SidecarHttpClient;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -80,6 +81,6 @@ final class SidecarNegotiationsClientTest extends TestCase
      */
     private function createClient(MockResponse $response, ?InMemoryCircuitBreaker $breaker = null): SidecarNegotiationsClient
     {
-        return new SidecarNegotiationsClient(new MockHttpClient($response), $breaker ?? new InMemoryCircuitBreaker(), 'http://playwright:3001');
+        return new SidecarNegotiationsClient(new SidecarHttpClient(new MockHttpClient($response), $breaker ?? new InMemoryCircuitBreaker(), 'http://playwright:3001'));
     }
 }

@@ -8,11 +8,8 @@ use App\Module\Message\Application\NegotiationFetchResult;
 use App\Module\Message\Application\NegotiationMessage;
 use App\Module\Message\Application\NegotiationsGatewayInterface;
 use App\Module\Message\Domain\MessageSender;
-use App\Shared\Domain\CircuitBreakerInterface;
+use App\Shared\Infrastructure\Sidecar\SidecarHttpClient;
 use DateTimeImmutable;
-use JsonException;
-use Symfony\Component\HttpClient\Exception\TransportException;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Клиент переписки вспомогательного браузерного процесса.
@@ -24,21 +21,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class SidecarNegotiationsClient implements NegotiationsGatewayInterface
 {
     /** Имя источника в предохранителе (общий с отправкой откликов: это один и тот же процесс). */
-    private const BREAKER_SERVICE = 'playwright-sidecar';
-
     /** Таймаут обычного запроса к процессу, секунд (TZ 13). */
     private const REQUEST_TIMEOUT_SECONDS = 30;
 
     /**
-     * @param HttpClientInterface $httpClient HTTP-клиент
-     * @param CircuitBreakerInterface $circuitBreaker Предохранитель процесса
-     * @param string $sidecarBaseUrl Адрес процесса, например http://playwright:3001
+     * @param SidecarHttpClient $sidecar Обращение к браузерному процессу
      */
-    public function __construct(
-        private readonly HttpClientInterface $httpClient,
-        private readonly CircuitBreakerInterface $circuitBreaker,
-        private readonly string $sidecarBaseUrl,
-    ) {
+    public function __construct(private readonly SidecarHttpClient $sidecar)
+    {
     }
 
     /**
@@ -51,30 +41,13 @@ final class SidecarNegotiationsClient implements NegotiationsGatewayInterface
     #[\Override]
     public function fetchMessages(string $storageState, string $hhNegotiationId): NegotiationFetchResult
     {
-        if (!$this->circuitBreaker->allows(self::BREAKER_SERVICE)) {
-            return NegotiationFetchResult::temporaryFailure('Предохранитель браузерного процесса закрыт');
+        $reply = $this->sidecar->post('/negotiations/messages', ['storageState' => $storageState, 'hhNegotiationId' => $hhNegotiationId], self::REQUEST_TIMEOUT_SECONDS);
+        if (!$reply->reached) {
+            return NegotiationFetchResult::temporaryFailure($reply->unreachableReason);
         }
 
-        try {
-            $response = $this->httpClient->request('POST', rtrim($this->sidecarBaseUrl, '/') . '/negotiations/messages', [
-                'json' => ['storageState' => $storageState, 'hhNegotiationId' => $hhNegotiationId],
-                'timeout' => self::REQUEST_TIMEOUT_SECONDS,
-            ]);
-            if ($response->getStatusCode() >= 500) {
-                $this->circuitBreaker->recordFailure(self::BREAKER_SERVICE);
-
-                return NegotiationFetchResult::temporaryFailure(sprintf('Браузерный процесс ответил кодом %d', $response->getStatusCode()));
-            }
-            $sidecarAnswer = $response->toArray(false);
-        } catch (TransportException | JsonException $failure) {
-            $this->circuitBreaker->recordFailure(self::BREAKER_SERVICE);
-
-            return NegotiationFetchResult::temporaryFailure('Браузерный процесс недоступен (' . $failure::class . ')');
-        }
-        $this->circuitBreaker->recordSuccess(self::BREAKER_SERVICE);
-
-        return match ($sidecarAnswer['status'] ?? null) {
-            'ok' => NegotiationFetchResult::ok($this->parseMessages($sidecarAnswer['messages'] ?? [])),
+        return match ($reply->body['status'] ?? null) {
+            'ok' => NegotiationFetchResult::ok($this->parseMessages($reply->body['messages'] ?? [])),
             'auth_expired' => NegotiationFetchResult::authExpired(),
             'captcha' => NegotiationFetchResult::captcha(),
             default => NegotiationFetchResult::temporaryFailure('Браузерный процесс вернул ошибку'),

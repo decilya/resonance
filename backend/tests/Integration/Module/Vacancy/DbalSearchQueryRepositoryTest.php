@@ -37,6 +37,32 @@ final class DbalSearchQueryRepositoryTest extends IntegrationTestCase
     }
 
     /**
+     * Повторное добавление той же фразы не создаёт вторую строку и включает выключенную; удалять можно только свою фразу.
+     *
+     * @return void
+     */
+    public function testAddIsIdempotentCountsAndDeletesOnlyOwn(): void
+    {
+        $userId = $this->insertUser();
+        $otherUserId = $this->insertUser();
+        $repository = new DbalSearchQueryRepository($this->connection);
+        $disabledId = $this->insertQuery($userId, 'выключенная', false);
+
+        $first = $repository->add($userId, 'php symfony');
+        $second = $repository->add($userId, 'php symfony');
+        $reenabled = $repository->add($userId, 'выключенная');
+
+        self::assertSame($first->id, $second->id);
+        self::assertSame($disabledId, $reenabled->id);
+        self::assertSame(2, $repository->countActive($userId));
+        self::assertSame(0, $repository->countActive($otherUserId));
+        self::assertFalse($repository->delete($otherUserId, $first->id));
+        self::assertTrue($repository->delete($userId, $first->id));
+        self::assertFalse($repository->delete($userId, $first->id));
+        self::assertSame(1, $repository->countActive($userId));
+    }
+
+    /**
      * Вставляет поисковую фразу.
      *
      * @param string $userId Владелец
