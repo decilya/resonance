@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Языковые модели (TZ 10): состояние источников и пробное письмо без создания отклика.
  */
-final class LlmController
+final readonly class LlmController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -29,9 +29,9 @@ final class LlmController
      * @param TestLetterHandler $testLetterHandler Пробное письмо
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly ListLlmProvidersQueryHandler $providersHandler,
-        private readonly TestLetterHandler $testLetterHandler,
+        private OwnerProviderInterface $owner,
+        private ListLlmProvidersQueryHandler $providersHandler,
+        private TestLetterHandler $testLetterHandler,
     ) {
     }
 

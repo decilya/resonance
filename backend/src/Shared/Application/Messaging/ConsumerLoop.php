@@ -21,13 +21,13 @@ use Throwable;
  * Сообщения с заголовком «не раньше» откладываются без потери и возвращаются по наступлении срока.
  * По сигналу остановки получатель дорабатывает текущее сообщение и выходит; по пределам переработки выходит сам.
  */
-final class ConsumerLoop
+final readonly class ConsumerLoop
 {
     /** Как часто подаётся сердцебиение, секунд (TZ 5.6). */
-    private const HEARTBEAT_INTERVAL_SECONDS = 30;
+    private const int HEARTBEAT_INTERVAL_SECONDS = 30;
 
     /** Сколько ждать сообщения за один заход, миллисекунд. */
-    private const POLL_TIMEOUT_MS = 1000;
+    private const int POLL_TIMEOUT_MS = 1000;
 
     /**
      * @param string $processName Имя процесса для сердцебиения (имя группы получателей)
@@ -44,18 +44,18 @@ final class ConsumerLoop
      * @param RecycleLimits $limits Пределы плановой переработки
      */
     public function __construct(
-        private readonly string $processName,
-        private readonly MessageSourceInterface $source,
-        private readonly MessageRouter $router,
-        private readonly FailureRouterInterface $failures,
-        private readonly RetrySchedule $retrySchedule,
-        private readonly HeartbeatReporterInterface $heartbeat,
-        private readonly ClockInterface $clock,
-        private readonly CorrelationContext $correlation,
-        private readonly OperatorNotifierInterface $operatorNotifier,
-        private readonly LoggerInterface $logger,
-        private readonly StopSignalInterface $stopSignal,
-        private readonly RecycleLimits $limits,
+        private string $processName,
+        private MessageSourceInterface $source,
+        private MessageRouter $router,
+        private FailureRouterInterface $failures,
+        private RetrySchedule $retrySchedule,
+        private HeartbeatReporterInterface $heartbeat,
+        private ClockInterface $clock,
+        private CorrelationContext $correlation,
+        private OperatorNotifierInterface $operatorNotifier,
+        private LoggerInterface $logger,
+        private StopSignalInterface $stopSignal,
+        private RecycleLimits $limits,
     ) {
     }
 

@@ -7,7 +7,7 @@ namespace App\Module\Message\Application;
 /**
  * Итог одного цикла опроса переписки.
  */
-final class PollMessagesResult
+final readonly class PollMessagesResult
 {
     /**
      * @param int $checkedReplies Сколько откликов проверено
@@ -15,9 +15,9 @@ final class PollMessagesResult
      * @param int $failedReplies По скольким откликам запрос не удался (будут проверены в следующем цикле)
      */
     public function __construct(
-        public readonly int $checkedReplies,
-        public readonly int $newMessages,
-        public readonly int $failedReplies,
+        public int $checkedReplies,
+        public int $newMessages,
+        public int $failedReplies,
     ) {
     }
 }

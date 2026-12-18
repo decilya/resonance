@@ -12,19 +12,19 @@ use Symfony\Component\Uid\Uuid;
  * Служебные заголовки повторов (TZ 5.4): attempt — номер попытки, not-before — не обрабатывать раньше этого
  * момента (unix-секунды), source-topic — топик, из которого сообщение ушло на повтор, correlation-id — сквозной номер.
  */
-final class InboundMessage
+final readonly class InboundMessage
 {
     /** Заголовок: номер попытки обработки. */
-    public const HEADER_ATTEMPT = 'attempt';
+    public const string HEADER_ATTEMPT = 'attempt';
 
     /** Заголовок: момент, раньше которого сообщение обрабатывать нельзя (unix-секунды). */
-    public const HEADER_NOT_BEFORE = 'not-before';
+    public const string HEADER_NOT_BEFORE = 'not-before';
 
     /** Заголовок: исходный топик сообщения, ушедшего на повтор. */
-    public const HEADER_SOURCE_TOPIC = 'source-topic';
+    public const string HEADER_SOURCE_TOPIC = 'source-topic';
 
     /** Заголовок: сквозной номер цепочки. */
-    public const HEADER_CORRELATION_ID = 'correlation-id';
+    public const string HEADER_CORRELATION_ID = 'correlation-id';
 
     /**
      * @param string $topic Топик, из которого прочитано сообщение
@@ -35,12 +35,12 @@ final class InboundMessage
      * @param array<string, string> $headers Заголовки сообщения
      */
     public function __construct(
-        public readonly string $topic,
-        public readonly int $partition,
-        public readonly int $offset,
-        public readonly string $key,
-        public readonly string $body,
-        public readonly array $headers = [],
+        public string $topic,
+        public int $partition,
+        public int $offset,
+        public string $key,
+        public string $body,
+        public array $headers = [],
     ) {
     }
 

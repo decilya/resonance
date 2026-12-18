@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Тело запроса «добавить поисковую фразу».
  */
-final class AddSearchQueryPayload
+final readonly class AddSearchQueryPayload
 {
     /**
      * @param string $queryText Текст фразы для поиска на hh.ru
@@ -17,7 +17,7 @@ final class AddSearchQueryPayload
     public function __construct(
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
-        public readonly string $queryText,
+        public string $queryText,
     ) {
     }
 }

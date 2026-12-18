@@ -9,17 +9,17 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Параметры запроса графика и причин отсева: за сколько последних дней (по умолчанию 30).
  */
-final class DaysQuery
+final readonly class DaysQuery
 {
     /** Наибольший период, дней: год. */
-    private const MAX_DAYS = 365;
+    private const int MAX_DAYS = 365;
 
     /**
      * @param int $days Сколько последних дней, включая сегодняшний (1–365)
      */
     public function __construct(
         #[Assert\Range(min: 1, max: self::MAX_DAYS)]
-        public readonly int $days = 30,
+        public int $days = 30,
     ) {
     }
 }

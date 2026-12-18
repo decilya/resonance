@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * Отклик в том виде, в каком он нужен для отправки: письмо, адрес вакансии и номер резюме на hh.ru.
  */
-final class ReplyToSend
+final readonly class ReplyToSend
 {
     /**
      * @param string $replyId UUID отклика
@@ -21,13 +21,13 @@ final class ReplyToSend
      * @param string|null $hhResumeId Номер резюме на hh.ru; null — резюме не привязано, hh.ru выберет по умолчанию
      */
     public function __construct(
-        public readonly string $replyId,
-        public readonly string $userId,
-        public readonly ReplyStatus $status,
-        public readonly DateTimeImmutable $availableAt,
-        public readonly string $letterText,
-        public readonly string $vacancyUrl,
-        public readonly ?string $hhResumeId,
+        public string $replyId,
+        public string $userId,
+        public ReplyStatus $status,
+        public DateTimeImmutable $availableAt,
+        public string $letterText,
+        public string $vacancyUrl,
+        public ?string $hhResumeId,
     ) {
     }
 }

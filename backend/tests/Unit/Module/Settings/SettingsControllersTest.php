@@ -26,12 +26,15 @@ use Tests\Support\FixedOwner;
 use Tests\Support\InMemoryFilterSettingsRepository;
 use Tests\Support\InMemoryLetterSettingsRepository;
 use Tests\Support\InMemoryPacingSettingsRepository;
+use Tests\Support\ReadsJsonResponses;
 
 /**
  * Тесты контроллеров настроек: отбор, письма, распределение откликов (TZ 6.4, 10).
  */
 final class SettingsControllersTest extends TestCase
 {
+    use ReadsJsonResponses;
+
     /**
      * Настройки отбора: до сохранения — «без ограничений»; после сохранения списки очищены от пробелов,
      * пустых записей и повторов без учёта регистра.
@@ -147,20 +150,6 @@ final class SettingsControllersTest extends TestCase
         $validator = Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator();
 
         self::assertSame($expectedValid, count($validator->validate($payload)) === 0);
-    }
-
-    /**
-     * Разбирает JSON-ответ.
-     *
-     * @param JsonResponse $response Ответ
-     * @return array<string, mixed> Тело ответа
-     */
-    private function decode(JsonResponse $response): array
-    {
-        /** @var array<string, mixed> $body */
-        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        return $body;
     }
 
     /**

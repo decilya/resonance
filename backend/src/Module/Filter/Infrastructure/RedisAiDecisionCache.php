@@ -11,18 +11,18 @@ use Redis;
 /**
  * Решения модели в Redis на сутки. Ключ — вакансия и хеш текста правил: смена правил даёт новый ключ.
  */
-final class RedisAiDecisionCache implements AiDecisionCacheInterface
+final readonly class RedisAiDecisionCache implements AiDecisionCacheInterface
 {
     /** Срок хранения решения: сутки (TZ 8.5.6). */
-    private const TTL_SECONDS = 86400;
+    private const int TTL_SECONDS = 86400;
 
     /**
      * @param Redis $redis Подключение к Redis
      * @param string $keyPrefix Префикс ключей
      */
     public function __construct(
-        private readonly Redis $redis,
-        private readonly string $keyPrefix = 'ai-decision:',
+        private Redis $redis,
+        private string $keyPrefix = 'ai-decision:',
     ) {
     }
 

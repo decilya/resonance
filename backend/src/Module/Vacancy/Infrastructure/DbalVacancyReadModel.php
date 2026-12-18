@@ -21,13 +21,13 @@ use OutOfBoundsException;
 final class DbalVacancyReadModel implements VacancyReadModelInterface
 {
     /** Условие «отсеяна»: простым правилом или моделью. */
-    private const REJECTED_CONDITION = '(e.hard_filter_passed = FALSE OR e.ai_match = FALSE)';
+    private const string REJECTED_CONDITION = '(e.hard_filter_passed = FALSE OR e.ai_match = FALSE)';
 
     /** Условие «прошла»: оценка есть, правила пройдены, модель не против. */
-    private const PASSED_CONDITION = '(e.id IS NOT NULL AND e.hard_filter_passed = TRUE AND (e.ai_match IS NULL OR e.ai_match = TRUE))';
+    private const string PASSED_CONDITION = '(e.id IS NOT NULL AND e.hard_filter_passed = TRUE AND (e.ai_match IS NULL OR e.ai_match = TRUE))';
 
     /** Столбцы краткого описания вместе с оценкой. */
-    private const SUMMARY_COLUMNS = 'v.id, v.hh_vacancy_id, v.title, v.company_name, v.salary_from, v.salary_to, v.currency, v.city, v.url,
+    private const string SUMMARY_COLUMNS = 'v.id, v.hh_vacancy_id, v.title, v.company_name, v.salary_from, v.salary_to, v.currency, v.city, v.url,
         v.code_word, v.published_at, e.id AS evaluation_id, e.hard_filter_passed, e.hard_filter_reason, e.ai_match, e.ai_score, e.ai_reason';
 
     /**

@@ -8,6 +8,7 @@ use App\Module\Letter\Application\LlmRequest;
 use App\Module\Letter\Application\LlmUnavailableException;
 use App\Module\Letter\Infrastructure\Llm\DeepSeekLlmProvider;
 use App\Module\Letter\Infrastructure\Llm\OllamaLlmProvider;
+use App\Shared\Infrastructure\Ollama\OllamaChatClient;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -29,7 +30,7 @@ final class LlmProvidersTest extends TestCase
             'prompt_eval_count' => 40,
             'eval_count' => 60,
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)));
-        $provider = new OllamaLlmProvider($httpClient, 'http://ollama:11434');
+        $provider = new OllamaLlmProvider(new OllamaChatClient($httpClient, 'http://ollama:11434'));
 
         $response = $provider->complete(new LlmRequest('qwen2.5:14b-instruct-q4_K_M', 'система', 'пользователь', 120));
 
@@ -48,7 +49,7 @@ final class LlmProvidersTest extends TestCase
      */
     public function testOllamaServerErrorIsUnavailable(): void
     {
-        $provider = new OllamaLlmProvider(new MockHttpClient(new MockResponse('', ['http_code' => 500])), 'http://ollama:11434');
+        $provider = new OllamaLlmProvider(new OllamaChatClient(new MockHttpClient(new MockResponse('', ['http_code' => 500])), 'http://ollama:11434'));
 
         $this->expectException(LlmUnavailableException::class);
 

@@ -12,14 +12,14 @@ use App\Module\Message\Application\PollMessagesHandler;
 /**
  * Задача планировщика «опрос переписки»: раз в 5 минут проверяет ответы работодателей, пока помощник включён.
  */
-final class PollMessagesTask implements ScheduledTaskInterface
+final readonly class PollMessagesTask implements ScheduledTaskInterface
 {
-    private readonly IntervalSchedule $schedule;
+    private IntervalSchedule $schedule;
 
     /**
      * @param PollMessagesHandler $pollMessages Опрос переписки по отправленным откликам
      */
-    public function __construct(private readonly PollMessagesHandler $pollMessages)
+    public function __construct(private PollMessagesHandler $pollMessages)
     {
         $this->schedule = new IntervalSchedule(300);
     }

@@ -7,6 +7,7 @@ namespace Tests\Unit\Module\Filter\Infrastructure;
 use App\Module\Filter\Application\AiFilterResponseInvalidException;
 use App\Module\Filter\Application\AiFilterUnavailableException;
 use App\Module\Filter\Infrastructure\OllamaAiVacancyFilter;
+use App\Shared\Infrastructure\Ollama\OllamaChatClient;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -20,7 +21,7 @@ use Tests\Support\VacancyFactory;
  */
 final class OllamaAiVacancyFilterTest extends TestCase
 {
-    private const BASE_URL = 'http://ollama:11434';
+    private const string BASE_URL = 'http://ollama:11434';
 
     /**
      * Корректный ответ превращается в решение; запрос содержит модель, схему ответа и правила владельца.
@@ -46,7 +47,7 @@ final class OllamaAiVacancyFilterTest extends TestCase
 
             return $this->ollamaAnswer(['match' => true, 'score' => 77, 'reason' => 'подходит по стеку']);
         });
-        $filter = new OllamaAiVacancyFilter($httpClient, self::BASE_URL, 'qwen2.5:7b-instruct-q4_K_M');
+        $filter = new OllamaAiVacancyFilter(new OllamaChatClient($httpClient, self::BASE_URL), 'qwen2.5:7b-instruct-q4_K_M');
 
         $decision = $filter->evaluate(VacancyFactory::create(title: 'Symfony-разработчик'), 'Ищу Symfony, удалённо');
 
@@ -67,7 +68,7 @@ final class OllamaAiVacancyFilterTest extends TestCase
             $this->ollamaAnswer(['match' => 'maybe']),
             $this->ollamaAnswer(['match' => false, 'score' => 10, 'reason' => 'не подходит']),
         ];
-        $filter = new OllamaAiVacancyFilter(new MockHttpClient($answers), self::BASE_URL, 'm');
+        $filter = new OllamaAiVacancyFilter(new OllamaChatClient(new MockHttpClient($answers), self::BASE_URL), 'm');
 
         $decision = $filter->evaluate(VacancyFactory::create(), 'правила');
 
@@ -83,7 +84,7 @@ final class OllamaAiVacancyFilterTest extends TestCase
     public function testTwoInvalidShapesThrow(): void
     {
         $answers = [$this->ollamaAnswer(['foo' => 'bar']), $this->ollamaAnswer(['match' => true, 'score' => 500, 'reason' => 'x'])];
-        $filter = new OllamaAiVacancyFilter(new MockHttpClient($answers), self::BASE_URL, 'm');
+        $filter = new OllamaAiVacancyFilter(new OllamaChatClient(new MockHttpClient($answers), self::BASE_URL), 'm');
 
         $this->expectException(AiFilterResponseInvalidException::class);
 
@@ -97,7 +98,7 @@ final class OllamaAiVacancyFilterTest extends TestCase
      */
     public function testServerErrorMeansUnavailable(): void
     {
-        $filter = new OllamaAiVacancyFilter(new MockHttpClient(new MockResponse('', ['http_code' => 500])), self::BASE_URL, 'm');
+        $filter = new OllamaAiVacancyFilter(new OllamaChatClient(new MockHttpClient(new MockResponse('', ['http_code' => 500])), self::BASE_URL), 'm');
 
         $this->expectException(AiFilterUnavailableException::class);
 

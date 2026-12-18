@@ -7,7 +7,7 @@ namespace App\Module\Letter\Domain;
 /**
  * Резюме владельца, с которым он откликается.
  */
-final class Resume
+final readonly class Resume
 {
     /**
      * @param string $id UUID резюме
@@ -17,11 +17,11 @@ final class Resume
      * @param bool $isActive Участвует ли в откликах
      */
     public function __construct(
-        public readonly string $id,
-        public readonly ?string $hhResumeId,
-        public readonly string $title,
-        public readonly string $text,
-        public readonly bool $isActive,
+        public string $id,
+        public ?string $hhResumeId,
+        public string $title,
+        public string $text,
+        public bool $isActive,
     ) {
     }
 }

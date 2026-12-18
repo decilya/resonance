@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Сводка на главной странице (TZ 10, «Сводка»): показатели, график по дням, причины отсева.
  */
-final class DashboardController
+final readonly class DashboardController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -27,10 +27,10 @@ final class DashboardController
      * @param FilterStatsQueryHandler $filterStatsHandler Причины отсева
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly StatsQueryHandler $statsHandler,
-        private readonly ChartQueryHandler $chartHandler,
-        private readonly FilterStatsQueryHandler $filterStatsHandler,
+        private OwnerProviderInterface $owner,
+        private StatsQueryHandler $statsHandler,
+        private ChartQueryHandler $chartHandler,
+        private FilterStatsQueryHandler $filterStatsHandler,
     ) {
     }
 

@@ -24,16 +24,16 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class OutboxPublisherCommand extends Command
 {
     /** Имя процесса в сердцебиении. */
-    private const HEARTBEAT_NAME = 'outbox-publisher';
+    private const string HEARTBEAT_NAME = 'outbox-publisher';
 
     /** Пауза между проходами, микросекунд (1 секунда). */
     private const POLL_INTERVAL_MICROSECONDS = 1_000_000;
 
     /** Плановое завершение по времени, секунд. */
-    private const MAX_RUNTIME_SECONDS = 3600;
+    private const int MAX_RUNTIME_SECONDS = 3600;
 
     /** Плановое завершение по числу отправленных сообщений. */
-    private const MAX_MESSAGES = 500;
+    private const int MAX_MESSAGES = 500;
 
     /**
      * @param OutboxBatchPublisher $batchPublisher Один проход по пачке

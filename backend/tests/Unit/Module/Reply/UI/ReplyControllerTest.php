@@ -27,13 +27,16 @@ use Tests\Support\ImmediateTransactionRunner;
 use Tests\Support\InMemoryReplyRepository;
 use Tests\Support\RecordingLetterFeedback;
 use Tests\Support\RecordingOutboxRecorder;
+use Tests\Support\ReadsJsonResponses;
 
 /**
  * Тесты контроллера откликов: список, переписка, ручной повтор, пометка плохого письма (TZ 10).
  */
 final class ReplyControllerTest extends TestCase
 {
-    private const REPLY_ID = '018f0000-0000-7000-8000-00000000cccc';
+    use ReadsJsonResponses;
+
+    private const string REPLY_ID = '018f0000-0000-7000-8000-00000000cccc';
 
     private InMemoryReplyRepository $replies;
 
@@ -226,19 +229,5 @@ final class ReplyControllerTest extends TestCase
     private function reply(ReplyStatus $status, string $userId = FixedOwner::ID): ReplyToSend
     {
         return new ReplyToSend(self::REPLY_ID, $userId, $status, new DateTimeImmutable('2026-12-16T10:00:00+00:00'), 'Текст письма', 'https://hh.ru/vacancy/1', null);
-    }
-
-    /**
-     * Разбирает JSON-ответ.
-     *
-     * @param JsonResponse $response Ответ
-     * @return array<string, mixed> Тело ответа
-     */
-    private function decode(JsonResponse $response): array
-    {
-        /** @var array<string, mixed> $body */
-        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        return $body;
     }
 }

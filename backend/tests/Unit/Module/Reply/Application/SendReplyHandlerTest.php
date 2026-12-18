@@ -28,6 +28,7 @@ use Tests\Support\InMemoryReplyRepository;
 use Tests\Support\InMemoryReplyWindow;
 use Tests\Support\InMemorySendingPause;
 use Tests\Support\RecordingOperatorNotifier;
+use Tests\Support\SendReplyHandlerFactory;
 use Tests\Support\RecordingOutboxRecorder;
 
 /**
@@ -38,9 +39,9 @@ use Tests\Support\RecordingOutboxRecorder;
  */
 final class SendReplyHandlerTest extends TestCase
 {
-    private const REPLY_ID = '018f0000-0000-7000-8000-00000000cccc';
+    private const string REPLY_ID = '018f0000-0000-7000-8000-00000000cccc';
 
-    private const USER_ID = '018f0000-0000-7000-8000-00000000aaaa';
+    private const string USER_ID = '018f0000-0000-7000-8000-00000000aaaa';
 
     private InMemoryReplyRepository $replies;
 
@@ -280,7 +281,7 @@ final class SendReplyHandlerTest extends TestCase
         for ($used = 1; $used < 10; ++$used) {
             $this->window->reserve(self::USER_ID, $this->clock->now());
         }
-        $handler = new SendReplyHandler(
+        $handler = SendReplyHandlerFactory::create(
             $this->replies,
             $client,
             $this->window,
@@ -434,7 +435,7 @@ final class SendReplyHandlerTest extends TestCase
             }
         };
 
-        return new SendReplyHandler(
+        return SendReplyHandlerFactory::create(
             $this->replies,
             $client,
             $window ?? $this->window,

@@ -15,17 +15,17 @@ use Psr\Log\LoggerInterface;
  * Задача планировщика «очистка»: раз в сутки в 04:00 по Москве удаляет устаревшие данные.
  * Идёт всегда, в том числе при выключенном помощнике: хранилище нужно чистить в любом случае.
  */
-final class PurgeTask implements ScheduledTaskInterface
+final readonly class PurgeTask implements ScheduledTaskInterface
 {
-    private readonly DailySchedule $schedule;
+    private DailySchedule $schedule;
 
     /**
      * @param ExpiredDataPurger $purger Очистка устаревших данных
      * @param LoggerInterface $logger Журнал
      */
     public function __construct(
-        private readonly ExpiredDataPurger $purger,
-        private readonly LoggerInterface $logger,
+        private ExpiredDataPurger $purger,
+        private LoggerInterface $logger,
     ) {
         $this->schedule = new DailySchedule(4, 0, new DateTimeZone('Europe/Moscow'));
     }

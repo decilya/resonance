@@ -15,7 +15,7 @@ use Tests\Support\InMemorySearchQueryRepository;
  */
 final class AddSearchQueryHandlerTest extends TestCase
 {
-    private const OWNER = 'owner-1';
+    private const string OWNER = 'owner-1';
 
     /**
      * Лишние пробелы убираются, и «php  symfony» и «php symfony» — одна фраза.

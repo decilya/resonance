@@ -10,7 +10,7 @@ use DateTimeImmutable;
 /**
  * Отклик в списке (форма replyDto из TZ 10).
  */
-final class ReplyListItem
+final readonly class ReplyListItem
 {
     /**
      * @param string $id UUID отклика
@@ -22,13 +22,13 @@ final class ReplyListItem
      * @param DateTimeImmutable|null $sentAt Когда отправлен; null — ещё не отправлен
      */
     public function __construct(
-        public readonly string $id,
-        public readonly string $vacancyTitle,
-        public readonly ?string $companyName,
-        public readonly ?int $salaryFrom,
-        public readonly ?int $salaryTo,
-        public readonly ReplyStatus $status,
-        public readonly ?DateTimeImmutable $sentAt,
+        public string $id,
+        public string $vacancyTitle,
+        public ?string $companyName,
+        public ?int $salaryFrom,
+        public ?int $salaryTo,
+        public ReplyStatus $status,
+        public ?DateTimeImmutable $sentAt,
     ) {
     }
 }

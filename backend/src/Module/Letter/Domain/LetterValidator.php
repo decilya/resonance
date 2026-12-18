@@ -11,16 +11,16 @@ namespace App\Module\Letter\Domain;
 final class LetterValidator
 {
     /** Наименьшее допустимое число предложений. */
-    private const MIN_SENTENCES = 3;
+    private const int MIN_SENTENCES = 3;
 
     /** Наибольшее допустимое число предложений. */
-    private const MAX_SENTENCES = 6;
+    private const int MAX_SENTENCES = 6;
 
     /**
      * Запрещённые обороты в виде выражений по тексту в нижнем регистре с «е» вместо «ё»
      * и одинарными пробелами. Род («рад/рада», «готов/готова») учтён необязательным окончанием.
      */
-    private const FORBIDDEN_PHRASE_PATTERNS = [
+    private const array FORBIDDEN_PHRASE_PATTERNS = [
         'спасибо за внимание',
         'с уважением',
         'буду рад[а]? обсудить',
@@ -36,7 +36,7 @@ final class LetterValidator
     ];
 
     /** Фразы о недостающем опыте: письмо пишет только о совпадениях. */
-    private const MISSING_EXPERIENCE_PATTERNS = [
+    private const array MISSING_EXPERIENCE_PATTERNS = [
         'нет опыта',
         'не работал[а]?',
         'в резюме не указано',

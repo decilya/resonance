@@ -7,7 +7,7 @@ namespace App\Module\Message\Application;
 /**
  * Отправленный отклик, по которому проверяется переписка.
  */
-final class TrackedReply
+final readonly class TrackedReply
 {
     /**
      * @param string $replyId UUID отклика
@@ -16,10 +16,10 @@ final class TrackedReply
      * @param string $vacancyUrl Ссылка на вакансию (для уведомления)
      */
     public function __construct(
-        public readonly string $replyId,
-        public readonly string $userId,
-        public readonly string $hhNegotiationId,
-        public readonly string $vacancyUrl,
+        public string $replyId,
+        public string $userId,
+        public string $hhNegotiationId,
+        public string $vacancyUrl,
     ) {
     }
 }

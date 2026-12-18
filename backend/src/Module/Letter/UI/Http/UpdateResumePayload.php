@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Тело запроса «изменить резюме» (PUT /resumes/{id}): название, текст для модели и участие в откликах.
  */
-final class UpdateResumePayload
+final readonly class UpdateResumePayload
 {
     /**
      * @param string $title Название резюме
@@ -19,10 +19,10 @@ final class UpdateResumePayload
     public function __construct(
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
-        public readonly string $title,
+        public string $title,
         #[Assert\Length(max: 20000)]
-        public readonly string $text,
-        public readonly bool $isActive,
+        public string $text,
+        public bool $isActive,
     ) {
     }
 }

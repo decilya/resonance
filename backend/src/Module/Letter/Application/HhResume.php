@@ -7,7 +7,7 @@ namespace App\Module\Letter\Application;
 /**
  * Резюме, как его отдал hh.ru через браузерный процесс.
  */
-final class HhResume
+final readonly class HhResume
 {
     /**
      * @param string $hhResumeId Номер резюме на hh.ru
@@ -15,9 +15,9 @@ final class HhResume
      * @param string $text Текст резюме; пустой, если страница списка его не показывает
      */
     public function __construct(
-        public readonly string $hhResumeId,
-        public readonly string $title,
-        public readonly string $text,
+        public string $hhResumeId,
+        public string $title,
+        public string $text,
     ) {
     }
 }

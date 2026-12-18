@@ -9,7 +9,7 @@ use App\Module\Auth\Domain\ContactType;
 /**
  * Задание войти в hh.ru по логину (телефон или почта) и паролю. Пароль нигде не сохраняется.
  */
-final class LoginWithPasswordCommand
+final readonly class LoginWithPasswordCommand
 {
     /**
      * @param string $userId UUID владельца
@@ -19,12 +19,12 @@ final class LoginWithPasswordCommand
      * @param bool $riskAccepted Владелец подтвердил согласие с риском блокировки
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly ContactType $contactType,
-        public readonly string $contactValue,
+        public string $userId,
+        public ContactType $contactType,
+        public string $contactValue,
         #[\SensitiveParameter]
-        public readonly string $password,
-        public readonly bool $riskAccepted = false,
+        public string $password,
+        public bool $riskAccepted = false,
     ) {
     }
 }

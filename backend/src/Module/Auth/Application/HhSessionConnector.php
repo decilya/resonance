@@ -16,7 +16,7 @@ use Symfony\Component\Uid\Uuid;
  * Сохраняет подключение к hh.ru независимо от способа входа (по коду, по паролю, ручной импорт): данные браузера шифруются,
  * прежняя сессия заменяется одной транзакцией, а пауза отправки, наступившая из-за потери входа, снимается.
  */
-final class HhSessionConnector
+final readonly class HhSessionConnector
 {
     /**
      * @param SessionCipherInterface $cipher Шифрование данных браузера
@@ -25,10 +25,10 @@ final class HhSessionConnector
      * @param TransactionRunnerInterface $transactions Граница транзакции
      */
     public function __construct(
-        private readonly SessionCipherInterface $cipher,
-        private readonly HhSessionRepositoryInterface $sessions,
-        private readonly SendingPauseInterface $sendingPause,
-        private readonly TransactionRunnerInterface $transactions,
+        private SessionCipherInterface $cipher,
+        private HhSessionRepositoryInterface $sessions,
+        private SendingPauseInterface $sendingPause,
+        private TransactionRunnerInterface $transactions,
     ) {
     }
 

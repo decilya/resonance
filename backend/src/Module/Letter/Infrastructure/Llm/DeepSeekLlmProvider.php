@@ -8,8 +8,8 @@ use App\Module\Letter\Application\LlmProviderInterface;
 use App\Module\Letter\Application\LlmRequest;
 use App\Module\Letter\Application\LlmResponse;
 use App\Module\Letter\Application\LlmUnavailableException;
-use JsonException;
-use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -17,7 +17,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * Используется своя настроенная модель, а не та, что запрошена для локального источника.
  * Без ключа недоступен: ни одного обращения в сеть не делается.
  */
-final class DeepSeekLlmProvider implements LlmProviderInterface
+final readonly class DeepSeekLlmProvider implements LlmProviderInterface
 {
     /**
      * @param HttpClientInterface $httpClient HTTP-клиент
@@ -26,10 +26,10 @@ final class DeepSeekLlmProvider implements LlmProviderInterface
      * @param string $model Модель этого источника, например deepseek-chat
      */
     public function __construct(
-        private readonly HttpClientInterface $httpClient,
-        private readonly string $apiKey,
-        private readonly string $baseUrl,
-        private readonly string $model,
+        private HttpClientInterface $httpClient,
+        private string $apiKey,
+        private string $baseUrl,
+        private string $model,
     ) {
     }
 
@@ -88,7 +88,7 @@ final class DeepSeekLlmProvider implements LlmProviderInterface
                 throw new LlmUnavailableException(sprintf('DeepSeek ответил кодом %d', $response->getStatusCode()));
             }
             $answer = $response->toArray();
-        } catch (TransportException | JsonException $failure) {
+        } catch (TransportExceptionInterface | DecodingExceptionInterface $failure) {
             throw new LlmUnavailableException('DeepSeek недоступен', 0, $failure);
         }
 

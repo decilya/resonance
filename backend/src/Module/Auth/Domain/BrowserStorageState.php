@@ -17,7 +17,7 @@ use JsonException;
 final class BrowserStorageState
 {
     /** Домен hh.ru, cookie которого подтверждает, что вставлено именно оно. */
-    private const HH_DOMAIN_SUFFIX = 'hh.ru';
+    private const string HH_DOMAIN_SUFFIX = 'hh.ru';
 
     /**
      * @param string $json Проверенное состояние браузера в виде JSON

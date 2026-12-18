@@ -29,13 +29,13 @@ use Symfony\Component\Routing\Attribute\Route;
  * Тонкий слой: данные уже проверены описанием в Payload, контроллер превращает их в задание
  * для обработчика и исход обработчика — в ответ.
  */
-final class ConnectController
+final readonly class ConnectController
 {
-    private const CONSENT_REQUIRED_MESSAGE = 'Нужно согласие: соглашение hh.ru запрещает массовые отклики, риск блокировки аккаунта на вас';
+    private const string CONSENT_REQUIRED_MESSAGE = 'Нужно согласие: соглашение hh.ru запрещает массовые отклики, риск блокировки аккаунта на вас';
 
-    private const CAPTCHA_MESSAGE = 'hh.ru показал проверку на робота: подключитесь вручную вставкой данных браузера';
+    private const string CAPTCHA_MESSAGE = 'hh.ru показал проверку на робота: подключитесь вручную вставкой данных браузера';
 
-    private const UNAVAILABLE_MESSAGE = 'Не удалось связаться с hh.ru, попробуйте позже';
+    private const string UNAVAILABLE_MESSAGE = 'Не удалось связаться с hh.ru, попробуйте позже';
 
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -46,12 +46,12 @@ final class ConnectController
      * @param HhConnectionStatusQueryHandler $connectionStatusHandler Состояние подключения
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly StartHhLoginHandler $startLoginHandler,
-        private readonly VerifyHhLoginHandler $verifyLoginHandler,
-        private readonly LoginWithPasswordHandler $passwordLoginHandler,
-        private readonly DisconnectHhHandler $disconnectHandler,
-        private readonly HhConnectionStatusQueryHandler $connectionStatusHandler,
+        private OwnerProviderInterface $owner,
+        private StartHhLoginHandler $startLoginHandler,
+        private VerifyHhLoginHandler $verifyLoginHandler,
+        private LoginWithPasswordHandler $passwordLoginHandler,
+        private DisconnectHhHandler $disconnectHandler,
+        private HhConnectionStatusQueryHandler $connectionStatusHandler,
     ) {
     }
 

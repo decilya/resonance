@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * Ответ браузерного процесса на вход по паролю.
  */
-final class PasswordLoginOutcome
+final readonly class PasswordLoginOutcome
 {
     /**
      * @param PasswordLoginStatus $status Итог
@@ -18,11 +18,11 @@ final class PasswordLoginOutcome
      * @param string $loginState Состояние незавершённого входа; пусто, если код не запрашивался
      */
     public function __construct(
-        public readonly PasswordLoginStatus $status,
+        public PasswordLoginStatus $status,
         #[\SensitiveParameter]
-        public readonly string $storageState = '',
-        public readonly ?DateTimeImmutable $expiresAt = null,
-        public readonly string $loginState = '',
+        public string $storageState = '',
+        public ?DateTimeImmutable $expiresAt = null,
+        public string $loginState = '',
     ) {
     }
 }

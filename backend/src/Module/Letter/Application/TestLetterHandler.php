@@ -15,10 +15,10 @@ use OutOfBoundsException;
  * исправлений и показывает замечания проверки как есть, поэтому письмо, на котором настоящая генерация исправилась бы,
  * здесь покажет замечания. Расходует токены источника (в том числе платного).
  */
-final class TestLetterHandler
+final readonly class TestLetterHandler
 {
     /** Таймаут письма, секунд (TZ 12). */
-    private const LETTER_TIMEOUT_SECONDS = 120;
+    private const int LETTER_TIMEOUT_SECONDS = 120;
 
     /**
      * @param LlmProviderInterface $llm Цепочка источников моделей
@@ -29,12 +29,12 @@ final class TestLetterHandler
      * @param ActiveResumeProviderInterface $resumes Поставщик активного резюме
      */
     public function __construct(
-        private readonly LlmProviderInterface $llm,
-        private readonly PromptBuilder $promptBuilder,
-        private readonly LetterValidator $validator,
-        private readonly VacancyRepositoryInterface $vacancies,
-        private readonly LetterSettingsRepositoryInterface $settings,
-        private readonly ActiveResumeProviderInterface $resumes,
+        private LlmProviderInterface $llm,
+        private PromptBuilder $promptBuilder,
+        private LetterValidator $validator,
+        private VacancyRepositoryInterface $vacancies,
+        private LetterSettingsRepositoryInterface $settings,
+        private ActiveResumeProviderInterface $resumes,
     ) {
     }
 

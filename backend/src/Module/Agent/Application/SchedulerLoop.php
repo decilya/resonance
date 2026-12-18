@@ -12,13 +12,13 @@ use App\Shared\Domain\HeartbeatReporterInterface;
  * Долгоживущий цикл планировщика: раз в проход подаёт сердцебиение «scheduler» (не чаще раза в 30 секунд)
  * и запускает наступившие задачи; выходит по сигналу остановки между проходами (TZ 5.3, п. 6).
  */
-final class SchedulerLoop
+final readonly class SchedulerLoop
 {
     /** Имя процесса в сердцебиении. */
-    private const HEARTBEAT_NAME = 'scheduler';
+    private const string HEARTBEAT_NAME = 'scheduler';
 
     /** Как часто подаётся сердцебиение, секунд (TZ 5.6). */
-    private const HEARTBEAT_INTERVAL_SECONDS = 30;
+    private const int HEARTBEAT_INTERVAL_SECONDS = 30;
 
     /**
      * @param Scheduler $scheduler Ядро планировщика
@@ -28,11 +28,11 @@ final class SchedulerLoop
      * @param int $pauseMicroseconds Пауза между проходами, микросекунд
      */
     public function __construct(
-        private readonly Scheduler $scheduler,
-        private readonly HeartbeatReporterInterface $heartbeat,
-        private readonly ClockInterface $clock,
-        private readonly StopSignalInterface $stopSignal,
-        private readonly int $pauseMicroseconds = 1_000_000,
+        private Scheduler $scheduler,
+        private HeartbeatReporterInterface $heartbeat,
+        private ClockInterface $clock,
+        private StopSignalInterface $stopSignal,
+        private int $pauseMicroseconds = 1_000_000,
     ) {
     }
 

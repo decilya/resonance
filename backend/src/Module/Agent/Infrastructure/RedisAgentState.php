@@ -13,7 +13,7 @@ use Redis;
  * Состояние помощника в Redis: флаг «включён» и момент последнего цикла.
  * Планировщик и получатели читают его из своих процессов, поэтому состояние общее.
  */
-final class RedisAgentState implements AgentStateInterface
+final readonly class RedisAgentState implements AgentStateInterface
 {
     /**
      * @param Redis $redis Подключение к Redis
@@ -21,9 +21,9 @@ final class RedisAgentState implements AgentStateInterface
      * @param string $keyPrefix Префикс ключей
      */
     public function __construct(
-        private readonly Redis $redis,
-        private readonly ClockInterface $clock,
-        private readonly string $keyPrefix = 'agent:',
+        private Redis $redis,
+        private ClockInterface $clock,
+        private string $keyPrefix = 'agent:',
     ) {
     }
 

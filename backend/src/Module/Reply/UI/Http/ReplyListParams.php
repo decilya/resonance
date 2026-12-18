@@ -10,10 +10,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Параметры списка откликов: GET /replies?tab=all|invitation|writing|rejected&page=1&perPage=20.
  */
-final class ReplyListParams
+final readonly class ReplyListParams
 {
     /** Наибольший размер страницы. */
-    private const MAX_PER_PAGE = 100;
+    private const int MAX_PER_PAGE = 100;
 
     /**
      * @param ReplyListTab $tab Вкладка
@@ -21,11 +21,11 @@ final class ReplyListParams
      * @param int $perPage Размер страницы (1–100)
      */
     public function __construct(
-        public readonly ReplyListTab $tab = ReplyListTab::All,
+        public ReplyListTab $tab = ReplyListTab::All,
         #[Assert\Positive]
-        public readonly int $page = 1,
+        public int $page = 1,
         #[Assert\Range(min: 1, max: self::MAX_PER_PAGE)]
-        public readonly int $perPage = 20,
+        public int $perPage = 20,
     ) {
     }
 }

@@ -7,7 +7,7 @@ namespace App\Module\Letter\Application;
 /**
  * Запрос к языковой модели: какую модель просим, что говорим и сколько ждём.
  */
-final class LlmRequest
+final readonly class LlmRequest
 {
     /**
      * @param string $model Желаемая модель (локальный источник использует её; платные — свою настроенную)
@@ -16,10 +16,10 @@ final class LlmRequest
      * @param int $timeoutSeconds Сколько секунд ждать ответа (для письма — 120)
      */
     public function __construct(
-        public readonly string $model,
-        public readonly string $systemPrompt,
-        public readonly string $userPrompt,
-        public readonly int $timeoutSeconds,
+        public string $model,
+        public string $systemPrompt,
+        public string $userPrompt,
+        public int $timeoutSeconds,
     ) {
     }
 }

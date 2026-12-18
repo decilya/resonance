@@ -10,18 +10,18 @@ use DateTimeZone;
 /**
  * Строит график по дням. Дни без данных заполняются нулями, чтобы линия не имела разрывов.
  */
-final class ChartQueryHandler
+final readonly class ChartQueryHandler
 {
     /** Часовой пояс календарных суток. */
-    private const TIMEZONE = 'Europe/Moscow';
+    private const string TIMEZONE = 'Europe/Moscow';
 
     /**
      * @param DashboardReadModelInterface $readModel Запросы к таблицам
      * @param ClockInterface $clock Часы
      */
     public function __construct(
-        private readonly DashboardReadModelInterface $readModel,
-        private readonly ClockInterface $clock,
+        private DashboardReadModelInterface $readModel,
+        private ClockInterface $clock,
     ) {
     }
 

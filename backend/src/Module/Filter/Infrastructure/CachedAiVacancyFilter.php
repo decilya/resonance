@@ -13,15 +13,15 @@ use App\Module\Vacancy\Domain\Vacancy;
  * Оценка моделью с суточным кэшем (TZ 8.5.6): повторная оценка той же вакансии при тех же правилах — из хранилища.
  * Работает и для пробной оценки, и для повторной оценки командой app:vacancy:reevaluate.
  */
-final class CachedAiVacancyFilter implements AiVacancyFilterInterface
+final readonly class CachedAiVacancyFilter implements AiVacancyFilterInterface
 {
     /**
      * @param AiVacancyFilterInterface $inner Настоящая оценка моделью
      * @param AiDecisionCacheInterface $cache Хранилище решений
      */
     public function __construct(
-        private readonly AiVacancyFilterInterface $inner,
-        private readonly AiDecisionCacheInterface $cache,
+        private AiVacancyFilterInterface $inner,
+        private AiDecisionCacheInterface $cache,
     ) {
     }
 

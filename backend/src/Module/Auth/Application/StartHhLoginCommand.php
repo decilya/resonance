@@ -9,7 +9,7 @@ use App\Module\Auth\Domain\ContactType;
 /**
  * Задание начать вход в hh.ru: запросить код на контакт владельца.
  */
-final class StartHhLoginCommand
+final readonly class StartHhLoginCommand
 {
     /**
      * @param string $userId UUID владельца
@@ -18,10 +18,10 @@ final class StartHhLoginCommand
      * @param bool $riskAccepted Отметил ли владелец согласие с риском блокировки (нужно при первом подключении)
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly ContactType $contactType,
-        public readonly string $contactValue,
-        public readonly bool $riskAccepted = false,
+        public string $userId,
+        public ContactType $contactType,
+        public string $contactValue,
+        public bool $riskAccepted = false,
     ) {
     }
 }

@@ -23,9 +23,9 @@ use RdKafka\TopicPartition;
  */
 final class RdKafkaMessageSourceTest extends TestCase
 {
-    private const TOPIC = 'agent.events';
+    private const string TOPIC = 'agent.events';
 
-    private const POLL_DEADLINE_SECONDS = 30;
+    private const int POLL_DEADLINE_SECONDS = 30;
 
     private string $brokers;
 

@@ -22,7 +22,7 @@ final class SidecarNegotiationsClient implements NegotiationsGatewayInterface
 {
     /** Имя источника в предохранителе (общий с отправкой откликов: это один и тот же процесс). */
     /** Таймаут обычного запроса к процессу, секунд (TZ 13). */
-    private const REQUEST_TIMEOUT_SECONDS = 30;
+    private const int REQUEST_TIMEOUT_SECONDS = 30;
 
     /**
      * @param SidecarHttpClient $sidecar Обращение к браузерному процессу

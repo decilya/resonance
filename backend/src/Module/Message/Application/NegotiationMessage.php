@@ -10,7 +10,7 @@ use DateTimeImmutable;
 /**
  * Сообщение из переписки на hh.ru в том виде, как его отдал источник.
  */
-final class NegotiationMessage
+final readonly class NegotiationMessage
 {
     /**
      * @param string $hhMessageId Номер сообщения на hh.ru
@@ -19,10 +19,10 @@ final class NegotiationMessage
      * @param DateTimeImmutable $receivedAt Время сообщения
      */
     public function __construct(
-        public readonly string $hhMessageId,
-        public readonly MessageSender $sender,
-        public readonly string $text,
-        public readonly DateTimeImmutable $receivedAt,
+        public string $hhMessageId,
+        public MessageSender $sender,
+        public string $text,
+        public DateTimeImmutable $receivedAt,
     ) {
     }
 }

@@ -14,7 +14,7 @@ use App\Module\Vacancy\Domain\SearchQueryRepositoryInterface;
 final class AddSearchQueryHandler
 {
     /** Наибольшее число включённых фраз: каждая обходится раз в 5 минут до трёх страниц выдачи. */
-    public const MAX_ACTIVE_QUERIES = 20;
+    public const int MAX_ACTIVE_QUERIES = 20;
 
     /**
      * @param SearchQueryRepositoryInterface $searchQueries Хранилище поисковых фраз

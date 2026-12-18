@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * Состояние помощника для интерфейса (TZ 8.10.2).
  */
-final class AgentStatusResult
+final readonly class AgentStatusResult
 {
     /**
      * @param bool $running Работает ли помощник
@@ -25,17 +25,17 @@ final class AgentStatusResult
      * @param list<string> $alerts Тревоги: превышены пороги отставания, очереди необработанных, протухшие процессы
      */
     public function __construct(
-        public readonly bool $running,
-        public readonly ?DateTimeImmutable $lastCycleAt,
-        public readonly int $sentToday,
-        public readonly array $consumerLags,
-        public readonly array $deadLetters,
-        public readonly array $heartbeats,
-        public readonly int $outboxBacklog,
-        public readonly int $parkedOutboxEvents,
-        public readonly bool $sendingPaused,
-        public readonly string $sendingPauseReason,
-        public readonly array $alerts,
+        public bool $running,
+        public ?DateTimeImmutable $lastCycleAt,
+        public int $sentToday,
+        public array $consumerLags,
+        public array $deadLetters,
+        public array $heartbeats,
+        public int $outboxBacklog,
+        public int $parkedOutboxEvents,
+        public bool $sendingPaused,
+        public string $sendingPauseReason,
+        public array $alerts,
     ) {
     }
 }

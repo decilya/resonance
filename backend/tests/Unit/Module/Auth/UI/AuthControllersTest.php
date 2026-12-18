@@ -38,6 +38,7 @@ use Tests\Support\ImmediateTransactionRunner;
 use Tests\Support\InMemoryPendingLoginStore;
 use Tests\Support\InMemoryRiskConsentRepository;
 use Tests\Support\InMemorySendingPause;
+use Tests\Support\ReadsJsonResponses;
 use Tests\Unit\Module\Auth\InMemoryHhSessionRepository;
 
 /**
@@ -46,7 +47,9 @@ use Tests\Unit\Module\Auth\InMemoryHhSessionRepository;
  */
 final class AuthControllersTest extends TestCase
 {
-    private const STORAGE_STATE = '{"cookies":[{"name":"hhtoken","value":"abc","domain":".hh.ru"}]}';
+    use ReadsJsonResponses;
+
+    private const string STORAGE_STATE = '{"cookies":[{"name":"hhtoken","value":"abc","domain":".hh.ru"}]}';
 
     private InMemoryHhSessionRepository $sessions;
 
@@ -314,35 +317,6 @@ final class AuthControllersTest extends TestCase
                 return 'owner-1';
             }
         };
-    }
-
-    /**
-     * Разбирает JSON-ответ.
-     *
-     * @param JsonResponse $response Ответ
-     * @return array<string, mixed> Тело ответа
-     */
-    private function decode(JsonResponse $response): array
-    {
-        /** @var array<string, mixed> $body */
-        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        return $body;
-    }
-
-    /**
-     * Код ошибки из ответа единой формы.
-     *
-     * @param JsonResponse $response Ответ с ошибкой
-     * @return string Код ошибки
-     */
-    private function errorCode(JsonResponse $response): string
-    {
-        $error = $this->decode($response)['error'] ?? null;
-        self::assertIsArray($error);
-        self::assertIsString($error['code'] ?? null);
-
-        return $error['code'];
     }
 
     /**

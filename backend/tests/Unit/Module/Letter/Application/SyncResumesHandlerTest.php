@@ -20,7 +20,7 @@ use Tests\Support\InMemoryResumeRepository;
  */
 final class SyncResumesHandlerTest extends TestCase
 {
-    private const OWNER = 'owner-1';
+    private const string OWNER = 'owner-1';
 
     /**
      * Резюме сохраняются, а на втором проходе обновляется название, но вписанный владельцем текст остаётся.

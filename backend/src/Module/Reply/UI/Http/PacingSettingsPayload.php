@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 /**
  * Тело запроса PUT /settings/pacing: промежуток между откликами — от 10 до 600 секунд (TZ 6.4).
  */
-final class PacingSettingsPayload
+final readonly class PacingSettingsPayload
 {
     /**
      * @param int $minGapSeconds Наименьший промежуток, секунд
@@ -19,10 +19,10 @@ final class PacingSettingsPayload
      */
     public function __construct(
         #[Assert\Range(min: 10, max: 600)]
-        public readonly int $minGapSeconds,
+        public int $minGapSeconds,
         #[Assert\Range(min: 10, max: 600)]
-        public readonly int $maxGapSeconds,
-        public readonly bool $nightPauseEnabled,
+        public int $maxGapSeconds,
+        public bool $nightPauseEnabled,
     ) {
     }
 

@@ -19,7 +19,7 @@ use Tests\Support\InMemoryCircuitBreaker;
  */
 final class SidecarHhReplyClientTest extends TestCase
 {
-    private const SIDECAR_URL = 'http://playwright:3001';
+    private const string SIDECAR_URL = 'http://playwright:3001';
 
     /**
      * Запрос уходит на /replies/send с состоянием браузера, адресом вакансии и письмом.

@@ -22,7 +22,7 @@ final class SidecarHhReplyClient implements HhReplyClientInterface
 {
     /** Имя источника в предохранителе. */
     /** Таймаут обычного запроса к процессу, секунд (TZ 13). */
-    private const REQUEST_TIMEOUT_SECONDS = 30;
+    private const int REQUEST_TIMEOUT_SECONDS = 30;
 
     /**
      * @param SidecarHttpClient $sidecar Обращение к браузерному процессу

@@ -11,7 +11,7 @@ use App\Module\Reply\Application\HhSessionUnavailableException;
 /**
  * Подтягивает резюме владельца с hh.ru под его данными входа и сохраняет их (POST /resumes/sync).
  */
-final class SyncResumesHandler
+final readonly class SyncResumesHandler
 {
     /**
      * @param HhSessionStateProviderInterface $sessionState Данные входа владельца (модуль Auth)
@@ -19,9 +19,9 @@ final class SyncResumesHandler
      * @param ResumeRepositoryInterface $resumes Хранилище резюме
      */
     public function __construct(
-        private readonly HhSessionStateProviderInterface $sessionState,
-        private readonly HhResumesGatewayInterface $hh,
-        private readonly ResumeRepositoryInterface $resumes,
+        private HhSessionStateProviderInterface $sessionState,
+        private HhResumesGatewayInterface $hh,
+        private ResumeRepositoryInterface $resumes,
     ) {
     }
 

@@ -32,7 +32,7 @@ use Tests\Support\InMemoryCircuitBreaker;
  */
 final class SidecarContractTest extends TestCase
 {
-    private const STORAGE_STATE = '{"cookies":[]}';
+    private const string STORAGE_STATE = '{"cookies":[]}';
 
     private string $sidecarUrl;
 

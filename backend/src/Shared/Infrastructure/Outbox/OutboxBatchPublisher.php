@@ -16,7 +16,7 @@ use App\Shared\Domain\OperatorNotifierInterface;
  * Доставка «не реже одного раза»: если упасть между отправкой и отметкой, событие уйдёт
  * повторно — получатели идемпотентны (TZ 5.3).
  */
-final class OutboxBatchPublisher
+final readonly class OutboxBatchPublisher
 {
     /**
      * @param LeaseClaimRepository $claims Захват и отметки событий
@@ -25,10 +25,10 @@ final class OutboxBatchPublisher
      * @param string $instanceId Имя этой копии отправителя для пометки аренды
      */
     public function __construct(
-        private readonly LeaseClaimRepository $claims,
-        private readonly EventProducerInterface $producer,
-        private readonly OperatorNotifierInterface $operatorNotifier,
-        private readonly string $instanceId,
+        private LeaseClaimRepository $claims,
+        private EventProducerInterface $producer,
+        private OperatorNotifierInterface $operatorNotifier,
+        private string $instanceId,
     ) {
     }
 

@@ -24,7 +24,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
 /**
  * Отклики (TZ 10, «Отклики»): список, переписка, ручной повтор, пометка плохого письма.
  */
-final class ReplyController
+final readonly class ReplyController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -34,11 +34,11 @@ final class ReplyController
      * @param MarkBadLetterHandler $badLetterHandler Пометка плохого письма
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly ListRepliesQueryHandler $listHandler,
-        private readonly ListReplyMessagesQueryHandler $messagesHandler,
-        private readonly RetryReplyHandler $retryHandler,
-        private readonly MarkBadLetterHandler $badLetterHandler,
+        private OwnerProviderInterface $owner,
+        private ListRepliesQueryHandler $listHandler,
+        private ListReplyMessagesQueryHandler $messagesHandler,
+        private RetryReplyHandler $retryHandler,
+        private MarkBadLetterHandler $badLetterHandler,
     ) {
     }
 

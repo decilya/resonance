@@ -9,13 +9,13 @@ namespace App\Module\Auth\Domain;
  *
  * Неизменяемая: смена шифртекста при ротации ключа даёт новый объект (withBlob).
  */
-final class HhSession
+final readonly class HhSession
 {
     /** Тип контакта у сессии, подключённой ручной вставкой данных браузера (ADR-008). */
-    public const IMPORT_CONTACT_TYPE = 'import';
+    public const string IMPORT_CONTACT_TYPE = 'import';
 
     /** Значение контакта у такой сессии: колонка обязательна, а контакта при импорте нет. */
-    public const IMPORT_CONTACT_VALUE = 'manual-import';
+    public const string IMPORT_CONTACT_VALUE = 'manual-import';
 
     /**
      * @param string $id Идентификатор сессии (UUID)
@@ -26,12 +26,12 @@ final class HhSession
      * @param \DateTimeImmutable|null $expiresAt Когда сессия истекает; null — срок неизвестен
      */
     public function __construct(
-        public readonly string $id,
-        public readonly string $userId,
-        public readonly EncryptedSessionBlob $blob,
-        public readonly string $contactType,
-        public readonly string $contactValue,
-        public readonly ?\DateTimeImmutable $expiresAt = null,
+        public string $id,
+        public string $userId,
+        public EncryptedSessionBlob $blob,
+        public string $contactType,
+        public string $contactValue,
+        public ?\DateTimeImmutable $expiresAt = null,
     ) {
     }
 

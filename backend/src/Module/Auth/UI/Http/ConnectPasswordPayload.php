@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Тело запроса «войти по логину и паролю» (второй способ входа).
  */
-final class ConnectPasswordPayload
+final readonly class ConnectPasswordPayload
 {
     /**
      * @param ContactType $contactType Способ входа: phone или email
@@ -19,15 +19,15 @@ final class ConnectPasswordPayload
      * @param bool $acceptRisk Согласие с риском блокировки (нужно при первом подключении)
      */
     public function __construct(
-        public readonly ContactType $contactType,
+        public ContactType $contactType,
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
-        public readonly string $contactValue,
+        public string $contactValue,
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
         #[\SensitiveParameter]
-        public readonly string $password,
-        public readonly bool $acceptRisk = false,
+        public string $password,
+        public bool $acceptRisk = false,
     ) {
     }
 }

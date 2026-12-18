@@ -17,12 +17,15 @@ use Tests\Support\FakeHhResumesGateway;
 use Tests\Support\FixedOwner;
 use Tests\Support\FixedSessionStateProvider;
 use Tests\Support\InMemoryResumeRepository;
+use Tests\Support\ReadsJsonResponses;
 
 /**
  * Тесты API резюме: синхронизация и список, правка, ошибки и проверка тела запроса.
  */
 final class ResumeControllerTest extends TestCase
 {
+    use ReadsJsonResponses;
+
     /**
      * Синхронизация отвечает числом резюме, список показывает их с названием и пустым текстом; правка меняет текст и участие.
      *
@@ -100,34 +103,5 @@ final class ResumeControllerTest extends TestCase
             $resumes,
             new SyncResumesHandler(new FixedSessionStateProvider($connected ? '{"cookies":[]}' : null), new FakeHhResumesGateway($fetchResult), $resumes),
         );
-    }
-
-    /**
-     * Разбирает JSON-ответ.
-     *
-     * @param JsonResponse $response Ответ
-     * @return array<string, mixed> Тело ответа
-     */
-    private function decode(JsonResponse $response): array
-    {
-        /** @var array<string, mixed> $body */
-        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        return $body;
-    }
-
-    /**
-     * Код ошибки из ответа единой формы.
-     *
-     * @param JsonResponse $response Ответ с ошибкой
-     * @return string Код ошибки
-     */
-    private function errorCode(JsonResponse $response): string
-    {
-        $error = $this->decode($response)['error'] ?? null;
-        self::assertIsArray($error);
-        self::assertIsString($error['code'] ?? null);
-
-        return $error['code'];
     }
 }

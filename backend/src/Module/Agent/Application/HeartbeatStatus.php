@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * Сердцебиение процесса с признаком протухания для показа в состоянии помощника.
  */
-final class HeartbeatStatus
+final readonly class HeartbeatStatus
 {
     /**
      * @param string $processName Имя процесса
@@ -17,9 +17,9 @@ final class HeartbeatStatus
      * @param bool $stale true, если процесс не бился дольше 90 секунд
      */
     public function __construct(
-        public readonly string $processName,
-        public readonly DateTimeImmutable $lastBeatAt,
-        public readonly bool $stale,
+        public string $processName,
+        public DateTimeImmutable $lastBeatAt,
+        public bool $stale,
     ) {
     }
 }

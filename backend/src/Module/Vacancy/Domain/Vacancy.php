@@ -13,7 +13,7 @@ use InvalidArgumentException;
  * Неизменяемая. Необязательные поля (компания, город, формат, занятость, кодовое слово)
  * равны null, когда hh.ru их не указал: пустая строка вместо null не допускается.
  */
-final class Vacancy
+final readonly class Vacancy
 {
     /**
      * @param string $id Внутренний идентификатор (UUID)
@@ -32,19 +32,19 @@ final class Vacancy
      * @throws InvalidArgumentException Если обязательное поле пустое
      */
     public function __construct(
-        public readonly string $id,
-        public readonly string $hhVacancyId,
-        public readonly string $title,
-        public readonly string $description,
-        public readonly ?string $companyName,
-        public readonly ?string $companyHhId,
-        public readonly SalaryRange $salary,
-        public readonly ?string $city,
-        public readonly ?string $workFormat,
-        public readonly ?string $employment,
-        public readonly string $url,
-        public readonly ?string $codeWord,
-        public readonly DateTimeImmutable $publishedAt,
+        public string $id,
+        public string $hhVacancyId,
+        public string $title,
+        public string $description,
+        public ?string $companyName,
+        public ?string $companyHhId,
+        public SalaryRange $salary,
+        public ?string $city,
+        public ?string $workFormat,
+        public ?string $employment,
+        public string $url,
+        public ?string $codeWord,
+        public DateTimeImmutable $publishedAt,
     ) {
         if ($hhVacancyId === '' || $title === '' || $url === '') {
             throw new InvalidArgumentException('Номер, название и ссылка вакансии обязательны');

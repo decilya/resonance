@@ -10,7 +10,7 @@ use App\Shared\Domain\CircuitBreakerInterface;
  * Список источников языковых моделей с состоянием предохранителя (GET /llm/providers). Сеть не трогает:
  * «недоступен» означает, что недавняя серия отказов закрыла источник, а не что его проверили сейчас.
  */
-final class ListLlmProvidersQueryHandler
+final readonly class ListLlmProvidersQueryHandler
 {
     /**
      * @param LlmProviderInterface $localProvider Основной (локальный) источник
@@ -18,9 +18,9 @@ final class ListLlmProvidersQueryHandler
      * @param CircuitBreakerInterface $circuitBreaker Предохранитель источников моделей
      */
     public function __construct(
-        private readonly LlmProviderInterface $localProvider,
-        private readonly array $paidProviders,
-        private readonly CircuitBreakerInterface $circuitBreaker,
+        private LlmProviderInterface $localProvider,
+        private array $paidProviders,
+        private CircuitBreakerInterface $circuitBreaker,
     ) {
     }
 

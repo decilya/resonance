@@ -7,7 +7,7 @@ namespace App\Module\Auth\Application;
 /**
  * Начинает вход в hh.ru: просит браузерный процесс запросить код и запоминает незавершённый вход (TZ 8.1.1).
  */
-final class StartHhLoginHandler
+final readonly class StartHhLoginHandler
 {
     /**
      * @param HhAuthGatewayInterface $gateway Вход в hh.ru
@@ -15,9 +15,9 @@ final class StartHhLoginHandler
      * @param RiskConsentGuard $consentGuard Согласие с риском при первом подключении
      */
     public function __construct(
-        private readonly HhAuthGatewayInterface $gateway,
-        private readonly PendingLoginStoreInterface $pendingLogins,
-        private readonly RiskConsentGuard $consentGuard,
+        private HhAuthGatewayInterface $gateway,
+        private PendingLoginStoreInterface $pendingLogins,
+        private RiskConsentGuard $consentGuard,
     ) {
     }
 

@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
  * Каждый источник защищён предохранителем: после череды отказов к нему перестают обращаться
  * на время, затем пускают одну пробу.
  */
-final class FallbackLlmProvider implements LlmProviderInterface
+final readonly class FallbackLlmProvider implements LlmProviderInterface
 {
     /**
      * @param LlmProviderInterface $localProvider Локальная модель (бесплатная), пробуется первой
@@ -30,11 +30,11 @@ final class FallbackLlmProvider implements LlmProviderInterface
      * @param LoggerInterface $logger Журнал переключений
      */
     public function __construct(
-        private readonly LlmProviderInterface $localProvider,
-        private readonly array $paidProviders,
-        private readonly MonthlySpendGuardInterface $spendGuard,
-        private readonly CircuitBreakerInterface $circuitBreaker,
-        private readonly LoggerInterface $logger,
+        private LlmProviderInterface $localProvider,
+        private array $paidProviders,
+        private MonthlySpendGuardInterface $spendGuard,
+        private CircuitBreakerInterface $circuitBreaker,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -72,9 +72,12 @@ final class FallbackLlmProvider implements LlmProviderInterface
     #[\Override]
     public function complete(LlmRequest $request): LlmResponse
     {
-        $localResponse = $this->tryProvider($this->localProvider, $request);
-        if ($localResponse !== null) {
-            return $localResponse;
+        if ($this->circuitBreaker->allows($this->localProvider->name())) {
+            try {
+                return $this->completeThroughBreaker($this->localProvider, $request);
+            } catch (LlmUnavailableException) {
+                // Локальная модель не ответила: пробуем платные источники.
+            }
         }
 
         $skippedByBudget = false;
@@ -89,8 +92,9 @@ final class FallbackLlmProvider implements LlmProviderInterface
                 continue;
             }
 
-            $paidResponse = $this->tryProvider($paidProvider, $request);
-            if ($paidResponse === null) {
+            try {
+                $paidResponse = $this->completeThroughBreaker($paidProvider, $request);
+            } catch (LlmUnavailableException) {
                 $this->spendGuard->release($reservation);
                 continue;
             }
@@ -106,26 +110,24 @@ final class FallbackLlmProvider implements LlmProviderInterface
     }
 
     /**
-     * Пробует один источник с учётом предохранителя.
+     * Обращается к источнику, предохранитель которого уже пропустил запрос, и записывает в предохранитель исход.
+     * Разрешение предохранителя спрашивается ровно один раз на обращение: повторный вопрос в состоянии «одна проба»
+     * отказал бы тому, кому проба уже выдана.
      *
      * @param LlmProviderInterface $provider Источник
      * @param LlmRequest $request Запрос
-     * @return LlmResponse|null Ответ; null, если предохранитель закрыт или источник не ответил.
-     *                          Здесь null — осмысленное «не ответил, пробуем следующего», наружу он не уходит
+     * @return LlmResponse Ответ источника
+     * @throws LlmUnavailableException Если источник не ответил
      */
-    private function tryProvider(LlmProviderInterface $provider, LlmRequest $request): ?LlmResponse
+    private function completeThroughBreaker(LlmProviderInterface $provider, LlmRequest $request): LlmResponse
     {
-        if (!$this->circuitBreaker->allows($provider->name())) {
-            return null;
-        }
-
         try {
             $response = $provider->complete($request);
         } catch (LlmUnavailableException $failure) {
             $this->circuitBreaker->recordFailure($provider->name());
             $this->logger->warning('Источник модели недоступен', ['provider' => $provider->name(), 'exception' => $failure]);
 
-            return null;
+            throw $failure;
         }
         $this->circuitBreaker->recordSuccess($provider->name());
 

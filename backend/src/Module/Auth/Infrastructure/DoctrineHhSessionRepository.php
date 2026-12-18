@@ -22,7 +22,7 @@ use Doctrine\DBAL\ParameterType;
 final class DoctrineHhSessionRepository implements HhSessionRepositoryInterface
 {
     /** Столбцы сессии, которые читает репозиторий. */
-    private const COLUMNS = 'id, user_id, encrypted_cookies, nonce, key_version, contact_type, contact_value, expires_at';
+    private const string COLUMNS = 'id, user_id, encrypted_cookies, nonce, key_version, contact_type, contact_value, expires_at';
 
     /**
      * @param Connection $connection Подключение к базе

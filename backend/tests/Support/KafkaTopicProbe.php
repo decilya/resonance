@@ -17,7 +17,7 @@ use RdKafka\Message;
  */
 final class KafkaTopicProbe
 {
-    private const PARTITION_SCAN_LIMIT = 8;
+    private const int PARTITION_SCAN_LIMIT = 8;
 
     private Consumer $consumer;
 

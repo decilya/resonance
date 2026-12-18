@@ -15,10 +15,10 @@ use LogicException;
 final class RetrySchedule
 {
     /** Паузы перед повторами, секунд: по порядку неудач. */
-    private const BASE_DELAYS_SECONDS = [30, 300];
+    private const array BASE_DELAYS_SECONDS = [30, 300];
 
     /** Наибольший случайный добавок к паузе, секунд. */
-    private const MAX_JITTER_SECONDS = 5;
+    private const int MAX_JITTER_SECONDS = 5;
 
     /**
      * @param RandomIntegerSourceInterface $random Источник случайных чисел для разброса

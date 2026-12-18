@@ -20,10 +20,10 @@ use Psr\Log\LoggerInterface;
  * Повторная обработка того же задания безопасна: известные вакансии пропускаются,
  * а гонку двух получателей снимает уникальный ключ в базе.
  */
-final class ParseSearchHandler
+final readonly class ParseSearchHandler
 {
     /** Сколько страниц выдачи обходим за один цикл (100 вакансий на страницу у hh.ru). */
-    private const MAX_PAGES_PER_CYCLE = 3;
+    private const int MAX_PAGES_PER_CYCLE = 3;
 
     /**
      * @param VacancySearchGatewayInterface $gateway Источник вакансий (hh.ru)
@@ -34,12 +34,12 @@ final class ParseSearchHandler
      * @param LoggerInterface $logger Журнал цикла
      */
     public function __construct(
-        private readonly VacancySearchGatewayInterface $gateway,
-        private readonly VacancyRepositoryInterface $vacancies,
-        private readonly CodeWordExtractor $codeWordExtractor,
-        private readonly OutboxRecorderInterface $outbox,
-        private readonly TransactionRunnerInterface $transactions,
-        private readonly LoggerInterface $logger,
+        private VacancySearchGatewayInterface $gateway,
+        private VacancyRepositoryInterface $vacancies,
+        private CodeWordExtractor $codeWordExtractor,
+        private OutboxRecorderInterface $outbox,
+        private TransactionRunnerInterface $transactions,
+        private LoggerInterface $logger,
     ) {
     }
 

@@ -14,7 +14,7 @@ use OutOfBoundsException;
  * Повторяет отклик вручную (TZ 8.11): только из «ошибка» и «предел». Возвращает отклик в очередь
  * и записывает событие letter.generated — так отправка запускается тем же путём, что и в первый раз.
  */
-final class RetryReplyHandler
+final readonly class RetryReplyHandler
 {
     /**
      * @param ReplyRepositoryInterface $replies Хранилище откликов
@@ -22,9 +22,9 @@ final class RetryReplyHandler
      * @param TransactionRunnerInterface $transactions Граница транзакции
      */
     public function __construct(
-        private readonly ReplyRepositoryInterface $replies,
-        private readonly OutboxRecorderInterface $outbox,
-        private readonly TransactionRunnerInterface $transactions,
+        private ReplyRepositoryInterface $replies,
+        private OutboxRecorderInterface $outbox,
+        private TransactionRunnerInterface $transactions,
     ) {
     }
 

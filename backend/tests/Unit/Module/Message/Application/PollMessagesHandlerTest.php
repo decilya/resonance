@@ -6,6 +6,8 @@ namespace Tests\Unit\Module\Message\Application;
 
 use App\Module\Message\Application\NegotiationFetchResult;
 use App\Module\Message\Application\NegotiationMessage;
+use App\Module\Message\Application\IncomingMessageRecorder;
+use App\Module\Message\Application\MessageTypeResolver;
 use App\Module\Message\Application\PollMessagesHandler;
 use App\Module\Message\Application\TrackedReply;
 use App\Module\Message\Domain\MessageClassifier;
@@ -301,16 +303,12 @@ final class PollMessagesHandlerTest extends TestCase
 
         return new PollMessagesHandler(
             $replies,
-            $replies,
             $this->gateway,
-            $this->messages,
-            new MessageClassifier(),
-            $aiClassifier ?? $this->aiClassifier,
+            new MessageTypeResolver(new MessageClassifier(), $aiClassifier ?? $this->aiClassifier),
+            new IncomingMessageRecorder($this->messages, $replies, $this->outbox, new ImmediateTransactionRunner()),
             $sessionState,
             $this->pause,
             $this->notifier,
-            $this->outbox,
-            new ImmediateTransactionRunner(),
             new NullLogger(),
         );
     }

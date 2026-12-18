@@ -20,10 +20,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class DeadLetterReplayCommand extends Command
 {
     /** Группа получателей, которая помнит, что из очереди уже переиграно. */
-    private const REPLAY_GROUP = 'dlq-replay';
+    private const string REPLAY_GROUP = 'dlq-replay';
 
     /** Сколько пустых чтений подряд (по 3 секунды) считать концом очереди. */
-    private const MAX_IDLE_POLLS = 3;
+    private const int MAX_IDLE_POLLS = 3;
 
     /**
      * @param DeadLetterReplayer $replayer Переигрывание очереди

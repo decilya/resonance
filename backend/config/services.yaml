@@ -121,9 +121,13 @@ services:
     App\Module\Filter\Application\AiDecisionCacheInterface:
         alias: App\Module\Filter\Infrastructure\RedisAiDecisionCache
 
-    App\Module\Filter\Infrastructure\OllamaAiVacancyFilter:
+    # Общий клиент локальной модели: письма, отбор вакансий и распознавание сообщений ходят через него.
+    App\Shared\Infrastructure\Ollama\OllamaChatClient:
         arguments:
             $ollamaBaseUrl: '%env(OLLAMA_BASE_URL)%'
+
+    App\Module\Filter\Infrastructure\OllamaAiVacancyFilter:
+        arguments:
             $model: 'qwen2.5:7b-instruct-q4_K_M'
 
     App\Module\Letter\Domain\PromptBuilder: ~
@@ -138,10 +142,6 @@ services:
             $failureThreshold: 3
             $failureWindowSeconds: 120
             $openSeconds: 120
-
-    App\Module\Letter\Infrastructure\Llm\OllamaLlmProvider:
-        arguments:
-            $ollamaBaseUrl: '%env(OLLAMA_BASE_URL)%'
 
     App\Module\Letter\Infrastructure\Llm\DeepSeekLlmProvider:
         arguments:
@@ -182,7 +182,7 @@ services:
 
     App\Shared\Domain\RetrySchedule: ~
 
-    App\Module\Reply\Application\SendReplyHandler:
+    App\Module\Reply\Application\SentReplyRecorder:
         arguments:
             $softDailyLimit: '%app.soft_daily_reply_limit%'
             $hardDailyLimit: '%app.daily_reply_limit%'
@@ -239,7 +239,6 @@ services:
 
     App\Module\Message\Infrastructure\OllamaAiMessageClassifier:
         arguments:
-            $ollamaBaseUrl: '%env(OLLAMA_BASE_URL)%'
             $model: 'qwen2.5:7b-instruct-q4_K_M'
 
     App\Shared\Domain\OutboxBacklogInterface:

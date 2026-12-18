@@ -5,18 +5,11 @@ declare(strict_types=1);
 namespace App\Module\Message\Application;
 
 use App\Module\Message\Domain\IncomingMessage;
-use App\Module\Message\Domain\MessageClassifier;
-use App\Module\Message\Domain\MessageRepositoryInterface;
 use App\Module\Message\Domain\MessageSender;
-use App\Module\Message\Domain\MessageType;
 use App\Module\Reply\Application\HhSessionStateProviderInterface;
 use App\Module\Reply\Application\HhSessionUnavailableException;
-use App\Module\Reply\Domain\ReplyStatus;
 use App\Shared\Domain\OperatorNotifierInterface;
-use App\Shared\Domain\OutboxEvent;
-use App\Shared\Domain\OutboxRecorderInterface;
 use App\Shared\Domain\SendingPauseInterface;
-use App\Shared\Domain\TransactionRunnerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -25,35 +18,27 @@ use Symfony\Component\Uid\Uuid;
  * сохраняет новые сообщения без дублей, распознаёт тип, сдвигает состояние отклика
  * и уведомляет владельца. Ответы от имени владельца в первой версии не отправляются.
  */
-final class PollMessagesHandler
+final readonly class PollMessagesHandler
 {
     /**
      * @param TrackedRepliesProviderInterface $trackedReplies Отклики под наблюдением (модуль Reply)
-     * @param ConversationStatusUpdaterInterface $statusUpdater Сдвиг состояния отклика (модуль Reply)
      * @param NegotiationsGatewayInterface $negotiations Источник переписки
-     * @param MessageRepositoryInterface $messages Хранилище сообщений
-     * @param MessageClassifier $ruleClassifier Распознавание по правилам
-     * @param AiMessageClassifierInterface $aiClassifier Распознавание моделью при неуверенности правил
+     * @param MessageTypeResolver $messageTypes Определение типа сообщения
+     * @param IncomingMessageRecorder $recorder Сохранение новых сообщений
      * @param HhSessionStateProviderInterface $sessionState Данные входа владельца (модуль Auth)
      * @param SendingPauseInterface $sendingPause Общая пауза отправки
      * @param OperatorNotifierInterface $operatorNotifier Уведомления владельцу
-     * @param OutboxRecorderInterface $outbox Запись исходящих событий
-     * @param TransactionRunnerInterface $transactions Граница транзакции
      * @param LoggerInterface $logger Журнал
      */
     public function __construct(
-        private readonly TrackedRepliesProviderInterface $trackedReplies,
-        private readonly ConversationStatusUpdaterInterface $statusUpdater,
-        private readonly NegotiationsGatewayInterface $negotiations,
-        private readonly MessageRepositoryInterface $messages,
-        private readonly MessageClassifier $ruleClassifier,
-        private readonly AiMessageClassifierInterface $aiClassifier,
-        private readonly HhSessionStateProviderInterface $sessionState,
-        private readonly SendingPauseInterface $sendingPause,
-        private readonly OperatorNotifierInterface $operatorNotifier,
-        private readonly OutboxRecorderInterface $outbox,
-        private readonly TransactionRunnerInterface $transactions,
-        private readonly LoggerInterface $logger,
+        private TrackedRepliesProviderInterface $trackedReplies,
+        private NegotiationsGatewayInterface $negotiations,
+        private MessageTypeResolver $messageTypes,
+        private IncomingMessageRecorder $recorder,
+        private HhSessionStateProviderInterface $sessionState,
+        private SendingPauseInterface $sendingPause,
+        private OperatorNotifierInterface $operatorNotifier,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -101,7 +86,7 @@ final class PollMessagesHandler
     }
 
     /**
-     * Сохраняет сообщение, сдвигает отклик, пишет событие и уведомляет владельца.
+     * Сохраняет сообщение и уведомляет владельца, если оно новое.
      *
      * @param TrackedReply $reply Отклик
      * @param NegotiationMessage $negotiationMessage Сообщение работодателя
@@ -109,10 +94,7 @@ final class PollMessagesHandler
      */
     private function saveAndNotify(TrackedReply $reply, NegotiationMessage $negotiationMessage): bool
     {
-        $classification = $this->ruleClassifier->classify($negotiationMessage->text);
-        // Правила не уверены — спрашиваем модель; если и она не уверена, получится «прочее».
-        $messageType = $classification->confident ? $classification->type : $this->aiClassifier->classify($negotiationMessage->text);
-
+        $messageType = $this->messageTypes->resolve($negotiationMessage->text);
         $message = new IncomingMessage(
             Uuid::v7()->toRfc4122(),
             $reply->replyId,
@@ -123,23 +105,7 @@ final class PollMessagesHandler
             $negotiationMessage->receivedAt,
         );
 
-        $isNew = $this->transactions->run(function () use ($message, $reply): bool {
-            if (!$this->messages->insertIfNew($message)) {
-                return false;
-            }
-            $this->outbox->record(new OutboxEvent(
-                'message',
-                $message->id,
-                'message.received',
-                'message.received',
-                $message->id,
-                ['messageId' => $message->id, 'replyId' => $reply->replyId, 'type' => $message->type->value],
-            ));
-            $this->statusUpdater->moveTo($reply->replyId, $this->replyStatusAfter($message->type));
-
-            return true;
-        });
-
+        $isNew = $this->recorder->recordIfNew($message, $reply->replyId);
         if ($isNew) {
             $this->operatorNotifier->notify(sprintf(
                 "Новое сообщение по отклику (%s):\n%s\n%s",
@@ -150,21 +116,6 @@ final class PollMessagesHandler
         }
 
         return $isNew;
-    }
-
-    /**
-     * Состояние отклика после сообщения указанного типа: приглашение и отказ — свои, остальное — «пишут».
-     *
-     * @param MessageType $messageType Тип сообщения
-     * @return ReplyStatus Новое состояние отклика
-     */
-    private function replyStatusAfter(MessageType $messageType): ReplyStatus
-    {
-        return match ($messageType) {
-            MessageType::Invitation => ReplyStatus::Invitation,
-            MessageType::Rejection => ReplyStatus::Rejected,
-            default => ReplyStatus::Writing,
-        };
     }
 
     /**

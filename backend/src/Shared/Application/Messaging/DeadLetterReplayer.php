@@ -16,10 +16,10 @@ use App\Shared\Domain\EventPublishFailedException;
 final class DeadLetterReplayer
 {
     /** Сколько ждать сообщения за одно чтение, миллисекунд: первое чтение включает вступление в группу. */
-    private const POLL_TIMEOUT_MS = 3000;
+    private const int POLL_TIMEOUT_MS = 3000;
 
     /** Заголовки, описывающие прежние неудачи: в исходный топик они не возвращаются. */
-    private const FAILURE_HEADERS = [
+    private const array FAILURE_HEADERS = [
         InboundMessage::HEADER_NOT_BEFORE,
         InboundMessage::HEADER_SOURCE_TOPIC,
         'error-code',

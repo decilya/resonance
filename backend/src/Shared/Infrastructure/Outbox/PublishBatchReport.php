@@ -7,7 +7,7 @@ namespace App\Shared\Infrastructure\Outbox;
 /**
  * Итог одного прохода отправителя по пачке событий.
  */
-final class PublishBatchReport
+final readonly class PublishBatchReport
 {
     /**
      * @param int $publishedCount Сколько событий отправлено в Kafka
@@ -15,9 +15,9 @@ final class PublishBatchReport
      * @param int $parkedCount Сколько событий исчерпали попытки и припаркованы для ручного разбора
      */
     public function __construct(
-        public readonly int $publishedCount,
-        public readonly int $failedCount,
-        public readonly int $parkedCount,
+        public int $publishedCount,
+        public int $failedCount,
+        public int $parkedCount,
     ) {
     }
 }

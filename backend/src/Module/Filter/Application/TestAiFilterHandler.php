@@ -13,7 +13,7 @@ use OutOfBoundsException;
  * (POST /llm/test-filter): позволяет подбирать правила, не запуская конвейер. Простые правила не применяются:
  * они детерминированы, а проверяется именно модель.
  */
-final class TestAiFilterHandler
+final readonly class TestAiFilterHandler
 {
     /**
      * @param AiVacancyFilterInterface $aiFilter Оценка моделью
@@ -21,9 +21,9 @@ final class TestAiFilterHandler
      * @param FilterSettingsRepositoryInterface $settings Настройки отбора владельца
      */
     public function __construct(
-        private readonly AiVacancyFilterInterface $aiFilter,
-        private readonly VacancyRepositoryInterface $vacancies,
-        private readonly FilterSettingsRepositoryInterface $settings,
+        private AiVacancyFilterInterface $aiFilter,
+        private VacancyRepositoryInterface $vacancies,
+        private FilterSettingsRepositoryInterface $settings,
     ) {
     }
 

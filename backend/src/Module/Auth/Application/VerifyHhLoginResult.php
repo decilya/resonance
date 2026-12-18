@@ -9,15 +9,15 @@ use DateTimeImmutable;
 /**
  * Результат подтверждения кода входа.
  */
-final class VerifyHhLoginResult
+final readonly class VerifyHhLoginResult
 {
     /**
      * @param VerifyHhLoginStatus $status Итог
      * @param DateTimeImmutable|null $expiresAt Срок сессии при успехе; null, если неизвестен или вход не выполнен
      */
     public function __construct(
-        public readonly VerifyHhLoginStatus $status,
-        public readonly ?DateTimeImmutable $expiresAt,
+        public VerifyHhLoginStatus $status,
+        public ?DateTimeImmutable $expiresAt,
     ) {
     }
 }

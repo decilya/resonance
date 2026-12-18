@@ -18,15 +18,15 @@ use OutOfBoundsException;
  * Адаптер сообщения letter.generated: отправляет отклик на hh.ru и сопоставляет итог с исходом сообщения.
  * Номер попытки берётся из заголовка: так расписание повторов знает, когда они закончились.
  */
-final class SendReplyMessageHandler implements MessageHandlerInterface
+final readonly class SendReplyMessageHandler implements MessageHandlerInterface
 {
     /**
      * @param SendReplyHandler $sendReply Обработчик отправки отклика
      * @param PacingSettingsRepositoryInterface $pacingSettings Настройки распределения откликов во времени
      */
     public function __construct(
-        private readonly SendReplyHandler $sendReply,
-        private readonly PacingSettingsRepositoryInterface $pacingSettings,
+        private SendReplyHandler $sendReply,
+        private PacingSettingsRepositoryInterface $pacingSettings,
     ) {
     }
 

@@ -15,10 +15,10 @@ use Redis;
  * и флаг единственной пробы. После закрытия по истечении паузы пробу получает
  * один процесс (SET NX), остальные продолжают ждать результата пробы.
  */
-final class RedisCircuitBreaker implements CircuitBreakerInterface
+final readonly class RedisCircuitBreaker implements CircuitBreakerInterface
 {
     /** Срок жизни метки «закрыт до»: с большим запасом, чтобы состояние пережило паузу. */
-    private const OPEN_MARK_TTL_SECONDS = 3600;
+    private const int OPEN_MARK_TTL_SECONDS = 3600;
 
     /**
      * @param Redis $redis Подключение к Redis
@@ -28,11 +28,11 @@ final class RedisCircuitBreaker implements CircuitBreakerInterface
      * @param int $openSeconds На сколько секунд источник закрывается
      */
     public function __construct(
-        private readonly Redis $redis,
-        private readonly ClockInterface $clock,
-        private readonly int $failureThreshold,
-        private readonly int $failureWindowSeconds,
-        private readonly int $openSeconds,
+        private Redis $redis,
+        private ClockInterface $clock,
+        private int $failureThreshold,
+        private int $failureWindowSeconds,
+        private int $openSeconds,
     ) {
     }
 

@@ -9,7 +9,7 @@ namespace App\Module\Auth\Application;
  * (TZ 8.1.2). Прежняя сессия владельца заменяется, пауза отправки (если стояла из-за устаревшего
  * входа) снимается. Код нигде не сохраняется.
  */
-final class VerifyHhLoginHandler
+final readonly class VerifyHhLoginHandler
 {
     /**
      * @param HhAuthGatewayInterface $gateway Вход в hh.ru
@@ -17,9 +17,9 @@ final class VerifyHhLoginHandler
      * @param HhSessionConnector $connector Сохранение подключения
      */
     public function __construct(
-        private readonly HhAuthGatewayInterface $gateway,
-        private readonly PendingLoginStoreInterface $pendingLogins,
-        private readonly HhSessionConnector $connector,
+        private HhAuthGatewayInterface $gateway,
+        private PendingLoginStoreInterface $pendingLogins,
+        private HhSessionConnector $connector,
     ) {
     }
 

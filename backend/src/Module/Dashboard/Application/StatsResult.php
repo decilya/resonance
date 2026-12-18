@@ -7,7 +7,7 @@ namespace App\Module\Dashboard\Application;
 /**
  * Показатели главной страницы: за сегодня (московские календарные сутки), за скользящие 24 часа (предел откликов) и общие (TZ 8.9.1–8.9.2).
  */
-final class StatsResult
+final readonly class StatsResult
 {
     /**
      * @param int $sentToday Отправлено сегодня
@@ -21,15 +21,15 @@ final class StatsResult
      * @param float $invitationRatePercent Доля приглашений среди отправленных, процентов с одним знаком
      */
     public function __construct(
-        public readonly int $sentToday,
-        public readonly int $rejectedByRulesToday,
-        public readonly int $rejectedByModelToday,
-        public readonly int $invitationsToday,
-        public readonly int $sentLast24Hours,
-        public readonly int $remainingToLimit,
-        public readonly int $totalSent,
-        public readonly int $totalInvitations,
-        public readonly float $invitationRatePercent,
+        public int $sentToday,
+        public int $rejectedByRulesToday,
+        public int $rejectedByModelToday,
+        public int $invitationsToday,
+        public int $sentLast24Hours,
+        public int $remainingToLimit,
+        public int $totalSent,
+        public int $totalInvitations,
+        public float $invitationRatePercent,
     ) {
     }
 }

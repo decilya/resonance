@@ -9,15 +9,15 @@ use DateTimeImmutable;
 /**
  * Последнее сердцебиение процесса, как оно записано в Redis.
  */
-final class ProcessHeartbeat
+final readonly class ProcessHeartbeat
 {
     /**
      * @param string $processName Имя процесса
      * @param DateTimeImmutable $lastBeatAt Момент последнего удара
      */
     public function __construct(
-        public readonly string $processName,
-        public readonly DateTimeImmutable $lastBeatAt,
+        public string $processName,
+        public DateTimeImmutable $lastBeatAt,
     ) {
     }
 }

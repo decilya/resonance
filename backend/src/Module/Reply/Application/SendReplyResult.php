@@ -7,7 +7,7 @@ namespace App\Module\Reply\Application;
 /**
  * Итог обработки задания на отправку отклика.
  */
-final class SendReplyResult
+final readonly class SendReplyResult
 {
     /**
      * @param SendReplyOutcome $outcome Что произошло
@@ -15,9 +15,9 @@ final class SendReplyResult
      * @param string $detail Пояснение для журнала (причина отсрочки или неудачи)
      */
     public function __construct(
-        public readonly SendReplyOutcome $outcome,
-        public readonly int $delaySeconds,
-        public readonly string $detail,
+        public SendReplyOutcome $outcome,
+        public int $delaySeconds,
+        public string $detail,
     ) {
     }
 }

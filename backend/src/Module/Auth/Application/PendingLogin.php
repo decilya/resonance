@@ -9,7 +9,7 @@ use App\Module\Auth\Domain\ContactType;
 /**
  * Начатый, но не завершённый вход: ждём код от владельца.
  */
-final class PendingLogin
+final readonly class PendingLogin
 {
     /**
      * @param ContactType $contactType Телефон или почта
@@ -17,9 +17,9 @@ final class PendingLogin
      * @param string $loginState Состояние входа с первого шага
      */
     public function __construct(
-        public readonly ContactType $contactType,
-        public readonly string $contactValue,
-        public readonly string $loginState,
+        public ContactType $contactType,
+        public string $contactValue,
+        public string $loginState,
     ) {
     }
 }

@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * Сообщение переписки по отклику для показа в интерфейсе.
  */
-final class ReplyMessageView
+final readonly class ReplyMessageView
 {
     /**
      * @param string $id UUID сообщения
@@ -19,11 +19,11 @@ final class ReplyMessageView
      * @param DateTimeImmutable $receivedAt Когда получено
      */
     public function __construct(
-        public readonly string $id,
-        public readonly string $fromType,
-        public readonly string $text,
-        public readonly string $messageType,
-        public readonly DateTimeImmutable $receivedAt,
+        public string $id,
+        public string $fromType,
+        public string $text,
+        public string $messageType,
+        public DateTimeImmutable $receivedAt,
     ) {
     }
 }

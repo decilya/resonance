@@ -7,15 +7,15 @@ namespace App\Module\Reply\Application;
 /**
  * Запрос переписки по отклику.
  */
-final class ListReplyMessagesQuery
+final readonly class ListReplyMessagesQuery
 {
     /**
      * @param string $userId UUID владельца
      * @param string $replyId UUID отклика
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly string $replyId,
+        public string $userId,
+        public string $replyId,
     ) {
     }
 }

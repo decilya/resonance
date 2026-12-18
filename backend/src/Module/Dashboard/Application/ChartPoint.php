@@ -7,7 +7,7 @@ namespace App\Module\Dashboard\Application;
 /**
  * Точка графика: отправки и приглашения за один день.
  */
-final class ChartPoint
+final readonly class ChartPoint
 {
     /**
      * @param string $date День в формате Y-m-d (по Москве)
@@ -15,9 +15,9 @@ final class ChartPoint
      * @param int $invitations Сколько приглашений получено
      */
     public function __construct(
-        public readonly string $date,
-        public readonly int $sent,
-        public readonly int $invitations,
+        public string $date,
+        public int $sent,
+        public int $invitations,
     ) {
     }
 }

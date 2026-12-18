@@ -32,6 +32,7 @@ use Tests\Support\FakeDashboardReadModel;
 use Tests\Support\FixedClock;
 use Tests\Support\InMemoryAgentState;
 use Tests\Support\InMemorySendingPause;
+use Tests\Support\ReadsJsonResponses;
 
 /**
  * Тесты контроллеров сводки и управления помощником: форма ответов в camelCase (TZ 10).
@@ -39,6 +40,8 @@ use Tests\Support\InMemorySendingPause;
  */
 final class DashboardAndAgentControllersTest extends TestCase
 {
+    use ReadsJsonResponses;
+
     private FakeDashboardReadModel $readModel;
 
     private FixedClock $clock;
@@ -255,19 +258,5 @@ final class DashboardAndAgentControllersTest extends TestCase
                 return 'owner-1';
             }
         };
-    }
-
-    /**
-     * Разбирает JSON-ответ.
-     *
-     * @param JsonResponse $response Ответ
-     * @return array<string, mixed> Тело ответа
-     */
-    private function decode(JsonResponse $response): array
-    {
-        /** @var array<string, mixed> $body */
-        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        return $body;
     }
 }

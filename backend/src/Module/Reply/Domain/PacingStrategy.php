@@ -15,13 +15,13 @@ use DateTimeZone;
 final class PacingStrategy
 {
     /** Начало ночной паузы, час по Москве. */
-    private const NIGHT_STARTS_AT_HOUR = 23;
+    private const int NIGHT_STARTS_AT_HOUR = 23;
 
     /** Конец ночной паузы, час по Москве. */
-    private const NIGHT_ENDS_AT_HOUR = 7;
+    private const int NIGHT_ENDS_AT_HOUR = 7;
 
     /** Часовой пояс, по которому считается ночь: у московского времени нет перехода на летнее. */
-    private const TIMEZONE = 'Europe/Moscow';
+    private const string TIMEZONE = 'Europe/Moscow';
 
     /**
      * @param RandomIntegerSourceInterface $random Источник случайных чисел для промежутка

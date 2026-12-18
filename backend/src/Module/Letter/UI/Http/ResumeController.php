@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
 /**
  * Резюме владельца (TZ 10): список, синхронизация с hh.ru, правка названия, текста и участия в откликах.
  */
-final class ResumeController
+final readonly class ResumeController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -26,9 +26,9 @@ final class ResumeController
      * @param SyncResumesHandler $syncHandler Синхронизация с hh.ru
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly ResumeRepositoryInterface $resumes,
-        private readonly SyncResumesHandler $syncHandler,
+        private OwnerProviderInterface $owner,
+        private ResumeRepositoryInterface $resumes,
+        private SyncResumesHandler $syncHandler,
     ) {
     }
 

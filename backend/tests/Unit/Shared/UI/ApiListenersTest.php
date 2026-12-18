@@ -31,9 +31,9 @@ use Symfony\Component\Validator\Exception\ValidationFailedException;
  */
 final class ApiListenersTest extends TestCase
 {
-    private const TOKEN = 'secret-token-123';
+    private const string TOKEN = 'secret-token-123';
 
-    private const FRONTEND_ORIGIN = 'http://localhost:5173';
+    private const string FRONTEND_ORIGIN = 'http://localhost:5173';
 
     /**
      * Без заголовка Authorization защищённый метод отвечает 401 в единой форме ошибки.

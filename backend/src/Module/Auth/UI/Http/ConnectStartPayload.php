@@ -10,7 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Тело запроса POST /hh/connect/start: чем входить и куда прислать код.
  */
-final class ConnectStartPayload
+final readonly class ConnectStartPayload
 {
     /**
      * @param ContactType $contactType Телефон или почта
@@ -18,11 +18,11 @@ final class ConnectStartPayload
      * @param bool $acceptRisk Согласие с тем, что соглашение hh.ru запрещает массовые отклики и риск блокировки на владельце (обязательно при первом подключении)
      */
     public function __construct(
-        public readonly ContactType $contactType,
+        public ContactType $contactType,
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
-        public readonly string $contactValue,
-        public readonly bool $acceptRisk = false,
+        public string $contactValue,
+        public bool $acceptRisk = false,
     ) {
     }
 }

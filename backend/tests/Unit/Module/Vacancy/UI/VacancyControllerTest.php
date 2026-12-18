@@ -23,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Validation;
 use Tests\Support\VacancyFactory;
+use Tests\Support\ReadsJsonResponses;
 use Tests\Unit\Module\Vacancy\InMemoryVacancyRepository;
 
 /**
@@ -30,6 +31,8 @@ use Tests\Unit\Module\Vacancy\InMemoryVacancyRepository;
  */
 final class VacancyControllerTest extends TestCase
 {
+    use ReadsJsonResponses;
+
     private InMemoryVacancyRepository $vacancies;
 
     private VacancyController $controller;
@@ -206,19 +209,5 @@ final class VacancyControllerTest extends TestCase
         self::assertGreaterThan(0, count($validator->validate(new VacancyListParams(perPage: 101))));
         self::assertCount(0, $validator->validate(new CodeWordPayload(null)));
         self::assertGreaterThan(0, count($validator->validate(new CodeWordPayload(str_repeat('я', 101)))));
-    }
-
-    /**
-     * Разбирает JSON-ответ.
-     *
-     * @param JsonResponse $response Ответ
-     * @return array<string, mixed> Тело ответа
-     */
-    private function decode(JsonResponse $response): array
-    {
-        /** @var array<string, mixed> $body */
-        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        return $body;
     }
 }

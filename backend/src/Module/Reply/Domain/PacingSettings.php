@@ -9,13 +9,13 @@ use InvalidArgumentException;
 /**
  * Настройки распределения откликов во времени (user_settings.pacing_*, night_pause_enabled).
  */
-final class PacingSettings
+final readonly class PacingSettings
 {
     /** Наименьший допустимый минимальный промежуток, секунд (CHECK в базе). */
-    public const MIN_ALLOWED_GAP_SECONDS = 10;
+    public const int MIN_ALLOWED_GAP_SECONDS = 10;
 
     /** Наибольший допустимый максимальный промежуток, секунд (CHECK в базе). */
-    public const MAX_ALLOWED_GAP_SECONDS = 600;
+    public const int MAX_ALLOWED_GAP_SECONDS = 600;
 
     /**
      * @param int $minGapSeconds Наименьший промежуток между откликами, секунд (от 10)
@@ -24,9 +24,9 @@ final class PacingSettings
      * @throws InvalidArgumentException Если границы вне допустимых или перепутаны
      */
     public function __construct(
-        public readonly int $minGapSeconds,
-        public readonly int $maxGapSeconds,
-        public readonly bool $nightPauseEnabled,
+        public int $minGapSeconds,
+        public int $maxGapSeconds,
+        public bool $nightPauseEnabled,
     ) {
         if ($minGapSeconds < self::MIN_ALLOWED_GAP_SECONDS || $maxGapSeconds > self::MAX_ALLOWED_GAP_SECONDS) {
             throw new InvalidArgumentException('Промежуток между откликами должен быть от 10 до 600 секунд');

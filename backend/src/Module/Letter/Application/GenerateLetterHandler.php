@@ -16,13 +16,13 @@ use Psr\Log\LoggerInterface;
  * и при замечаниях просит исправить (не больше двух повторов), затем в одной транзакции
  * ставит отклик в очередь и записывает событие «письмо готово» (TZ 4.3, п. 4; 8.6).
  */
-final class GenerateLetterHandler
+final readonly class GenerateLetterHandler
 {
     /** Основная попытка и не больше двух повторных (TZ 8.6.5). */
-    private const MAX_ATTEMPTS = 3;
+    private const int MAX_ATTEMPTS = 3;
 
     /** Таймаут письма, секунд (TZ 12). */
-    private const LETTER_TIMEOUT_SECONDS = 120;
+    private const int LETTER_TIMEOUT_SECONDS = 120;
 
     /**
      * @param LlmProviderInterface $llm Источник модели (в рабочей сборке — цепочка с запасными путями)
@@ -34,13 +34,13 @@ final class GenerateLetterHandler
      * @param LoggerInterface $logger Журнал (расход токенов)
      */
     public function __construct(
-        private readonly LlmProviderInterface $llm,
-        private readonly PromptBuilder $promptBuilder,
-        private readonly LetterValidator $validator,
-        private readonly ReplyQueueInterface $replyQueue,
-        private readonly OutboxRecorderInterface $outbox,
-        private readonly TransactionRunnerInterface $transactions,
-        private readonly LoggerInterface $logger,
+        private LlmProviderInterface $llm,
+        private PromptBuilder $promptBuilder,
+        private LetterValidator $validator,
+        private ReplyQueueInterface $replyQueue,
+        private OutboxRecorderInterface $outbox,
+        private TransactionRunnerInterface $transactions,
+        private LoggerInterface $logger,
     ) {
     }
 

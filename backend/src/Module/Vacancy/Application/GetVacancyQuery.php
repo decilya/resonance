@@ -7,15 +7,15 @@ namespace App\Module\Vacancy\Application;
 /**
  * Запрос вакансии с оценкой по номеру.
  */
-final class GetVacancyQuery
+final readonly class GetVacancyQuery
 {
     /**
      * @param string $userId UUID владельца
      * @param string $vacancyId UUID вакансии
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly string $vacancyId,
+        public string $userId,
+        public string $vacancyId,
     ) {
     }
 }

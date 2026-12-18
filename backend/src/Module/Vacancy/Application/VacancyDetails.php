@@ -7,7 +7,7 @@ namespace App\Module\Vacancy\Application;
 /**
  * Вакансия целиком вместе с оценкой (GET /vacancies/{id}).
  */
-final class VacancyDetails
+final readonly class VacancyDetails
 {
     /**
      * @param VacancySummary $summary Основные поля и итог отбора
@@ -16,10 +16,10 @@ final class VacancyDetails
      * @param string|null $employment Занятость
      */
     public function __construct(
-        public readonly VacancySummary $summary,
-        public readonly string $description,
-        public readonly ?string $workFormat,
-        public readonly ?string $employment,
+        public VacancySummary $summary,
+        public string $description,
+        public ?string $workFormat,
+        public ?string $employment,
     ) {
     }
 }

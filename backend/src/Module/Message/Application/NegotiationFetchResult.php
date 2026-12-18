@@ -7,7 +7,7 @@ namespace App\Module\Message\Application;
 /**
  * Результат запроса переписки: статус и сообщения (только при успехе).
  */
-final class NegotiationFetchResult
+final readonly class NegotiationFetchResult
 {
     /**
      * @param NegotiationFetchStatus $status Итог запроса
@@ -15,9 +15,9 @@ final class NegotiationFetchResult
      * @param string $detail Пояснение к неудаче
      */
     private function __construct(
-        public readonly NegotiationFetchStatus $status,
-        public readonly array $messages,
-        public readonly string $detail,
+        public NegotiationFetchStatus $status,
+        public array $messages,
+        public string $detail,
     ) {
     }
 

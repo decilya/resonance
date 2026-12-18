@@ -17,7 +17,7 @@ use App\Module\Reply\Application\HhSessionUnavailableException;
  * Сессия может быть зашифрована как текущим ключом, так и одним из прежних (до ротации),
  * поэтому шифратор выбирается по версии ключа в блобе.
  */
-final class DecryptingHhSessionStateProvider implements HhSessionStateProviderInterface
+final readonly class DecryptingHhSessionStateProvider implements HhSessionStateProviderInterface
 {
     /**
      * @param HhSessionRepositoryInterface $sessions Хранилище сессий
@@ -25,9 +25,9 @@ final class DecryptingHhSessionStateProvider implements HhSessionStateProviderIn
      * @param LegacyCiphersProviderInterface $legacyCiphers Шифраторы прежних версий
      */
     public function __construct(
-        private readonly HhSessionRepositoryInterface $sessions,
-        private readonly SessionCipherInterface $currentCipher,
-        private readonly LegacyCiphersProviderInterface $legacyCiphers,
+        private HhSessionRepositoryInterface $sessions,
+        private SessionCipherInterface $currentCipher,
+        private LegacyCiphersProviderInterface $legacyCiphers,
     ) {
     }
 

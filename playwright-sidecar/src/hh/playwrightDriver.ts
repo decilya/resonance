@@ -42,10 +42,7 @@ export class PlaywrightDriver implements HhDriver {
                 throw new StepFailedError('появление поля кода', `элемент ${this.selectors.login.codeInput} не появился`);
             }
 
-            // Незавершённый вход — это cookies окружения: процесс не хранит состояние, поэтому отдаёт их серверной части.
-            const loginState = Buffer.from(JSON.stringify(await context.storageState())).toString('base64');
-
-            return {status: 'code_sent', loginState};
+            return {status: 'code_sent', loginState: await this.encodeLoginState(context)};
         });
     }
 
@@ -80,10 +77,7 @@ export class PlaywrightDriver implements HhDriver {
                 throw new StepFailedError('результат ввода кода', 'не появились ни признак входа, ни сообщение об ошибке');
             }
 
-            const storageState = await context.storageState();
-            const expiresAt = this.authCookieExpiry(storageState);
-
-            return {status: 'connected', storageState: JSON.stringify(storageState), ...(expiresAt === null ? {} : {expiresAt})};
+            return this.connectedResult(context);
         });
     }
 
@@ -112,16 +106,13 @@ export class PlaywrightDriver implements HhDriver {
             }
             if (outcome === 'codeInput') {
                 // hh.ru дополнительно просит код: незавершённый вход передаётся как при обычном входе по коду.
-                return {status: 'code_required', loginState: Buffer.from(JSON.stringify(await context.storageState())).toString('base64')};
+                return {status: 'code_required', loginState: await this.encodeLoginState(context)};
             }
             if (outcome === null) {
                 throw new StepFailedError('результат входа по паролю', 'не появились ни признак входа, ни сообщение об ошибке');
             }
 
-            const storageState = await context.storageState();
-            const expiresAt = this.authCookieExpiry(storageState);
-
-            return {status: 'connected', storageState: JSON.stringify(storageState), ...(expiresAt === null ? {} : {expiresAt})};
+            return this.connectedResult(context);
         });
     }
 
@@ -384,6 +375,19 @@ export class PlaywrightDriver implements HhDriver {
             // Непригодные данные входа ничем не отличаются от устаревших.
         }
         throw new AuthExpiredError();
+    }
+
+    /** Незавершённый вход — это cookies окружения: процесс не хранит состояние, поэтому отдаёт их серверной части. */
+    private async encodeLoginState(context: BrowserContext): Promise<string> {
+        return Buffer.from(JSON.stringify(await context.storageState())).toString('base64');
+    }
+
+    /** Итог успешного входа: данные браузера и срок входа, если он известен. */
+    private async connectedResult(context: BrowserContext): Promise<{status: 'connected'; storageState: string; expiresAt?: string}> {
+        const storageState = await context.storageState();
+        const expiresAt = this.authCookieExpiry(storageState);
+
+        return {status: 'connected', storageState: JSON.stringify(storageState), ...(expiresAt === null ? {} : {expiresAt})};
     }
 
     private decodeLoginState(loginState: string): object | null {

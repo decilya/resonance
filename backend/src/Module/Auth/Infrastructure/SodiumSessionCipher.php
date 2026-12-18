@@ -14,17 +14,17 @@ use InvalidArgumentException;
  * Poly1305 аутентифицирует шифртекст, поэтому любое его изменение
  * обнаруживается при расшифровке.
  */
-final class SodiumSessionCipher implements SessionCipherInterface
+final readonly class SodiumSessionCipher implements SessionCipherInterface
 {
     /** Бинарный ключ в 32 байта, полученный из base64. */
-    private readonly string $secretKey;
+    private string $secretKey;
 
     /**
      * @param string $base64Key Ключ в base64 (32 байта после декодирования)
      * @param int $keyVersion Версия ключа (от 1), записывается в каждый блоб
      * @throws InvalidArgumentException Если ключ не base64 нужной длины или версия некорректна
      */
-    public function __construct(string $base64Key, private readonly int $keyVersion)
+    public function __construct(string $base64Key, private int $keyVersion)
     {
         $binaryKey = base64_decode($base64Key, true);
         if ($binaryKey === false || strlen($binaryKey) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {

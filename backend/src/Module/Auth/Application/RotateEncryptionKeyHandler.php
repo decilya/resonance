@@ -15,7 +15,7 @@ use App\Module\Auth\Domain\SessionCipherInterface;
  * а все сессии переписываются под новый, после чего старый ключ можно удалить.
  * Операция идемпотентна: сессии, уже зашифрованные текущим ключом, не затрагиваются.
  */
-final class RotateEncryptionKeyHandler
+final readonly class RotateEncryptionKeyHandler
 {
     /**
      * @param SessionCipherInterface $currentCipher Шифратор актуальной версии ключа
@@ -23,9 +23,9 @@ final class RotateEncryptionKeyHandler
      * @param LegacyCiphersProviderInterface $legacyCiphers Шифраторы прежних версий ключа
      */
     public function __construct(
-        private readonly SessionCipherInterface $currentCipher,
-        private readonly HhSessionRepositoryInterface $sessions,
-        private readonly LegacyCiphersProviderInterface $legacyCiphers,
+        private SessionCipherInterface $currentCipher,
+        private HhSessionRepositoryInterface $sessions,
+        private LegacyCiphersProviderInterface $legacyCiphers,
     ) {
     }
 

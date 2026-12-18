@@ -17,10 +17,10 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 final class ApiAuthenticationListener
 {
     /** Префикс путей API. */
-    public const API_PREFIX = '/api/v1/';
+    public const string API_PREFIX = '/api/v1/';
 
     /** Путь проверки живости, открытый без токена. */
-    private const HEALTH_PATH = '/api/v1/health';
+    private const string HEALTH_PATH = '/api/v1/health';
 
     /**
      * @param string $bearerToken Ожидаемый токен доступа

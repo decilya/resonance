@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Тело запроса PUT /settings/letter. Ограничения — из TZ 6.4: задание до 8000 знаков,
  * указания до 2000, контакты до 300.
  */
-final class UpdateLetterSettingsPayload
+final readonly class UpdateLetterSettingsPayload
 {
     /**
      * @param string $systemPrompt Основное задание модели; пустое — заводской текст
@@ -22,15 +22,15 @@ final class UpdateLetterSettingsPayload
      */
     public function __construct(
         #[Assert\Length(max: 8000)]
-        public readonly string $systemPrompt,
+        public string $systemPrompt,
         #[Assert\Length(max: 2000)]
-        public readonly string $aiInstructions,
-        public readonly LetterTone $tone,
+        public string $aiInstructions,
+        public LetterTone $tone,
         #[Assert\Length(max: 300)]
-        public readonly string $contacts,
+        public string $contacts,
         #[Assert\NotBlank]
         #[Assert\Length(max: 50)]
-        public readonly string $llmModel,
+        public string $llmModel,
     ) {
     }
 }

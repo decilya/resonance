@@ -18,10 +18,10 @@ use RdKafka\TopicPartition;
  * Отставание раздела — конец раздела минус позиция, зафиксированная группой; если группа
  * ещё ничего не фиксировала, отставанием считается весь раздел. Сумма по разделам и топикам группы.
  */
-final class KafkaLagReporter implements KafkaLagReporterInterface
+final readonly class KafkaLagReporter implements KafkaLagReporterInterface
 {
     /** Таймаут запросов к брокеру, миллисекунд. */
-    private const TIMEOUT_MS = 10000;
+    private const int TIMEOUT_MS = 10000;
 
     /**
      * @param string $brokers Адреса брокеров через запятую
@@ -29,9 +29,9 @@ final class KafkaLagReporter implements KafkaLagReporterInterface
      * @param list<string> $deadLetterTopics Топики очередей необработанных
      */
     public function __construct(
-        private readonly string $brokers,
-        private readonly array $topicsByGroup,
-        private readonly array $deadLetterTopics,
+        private string $brokers,
+        private array $topicsByGroup,
+        private array $deadLetterTopics,
     ) {
     }
 

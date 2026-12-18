@@ -7,15 +7,15 @@ namespace App\Module\Letter\Domain;
 /**
  * Итог проверки письма: текст после нормализации и список замечаний.
  */
-final class LetterValidation
+final readonly class LetterValidation
 {
     /**
      * @param string $text Письмо с заменёнными тире (его и сохраняем)
      * @param list<string> $violations Замечания; пусто, если письмо годится
      */
     public function __construct(
-        public readonly string $text,
-        public readonly array $violations,
+        public string $text,
+        public array $violations,
     ) {
     }
 

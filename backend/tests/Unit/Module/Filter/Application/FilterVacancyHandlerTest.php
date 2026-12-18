@@ -25,7 +25,7 @@ use Tests\Support\VacancyFactory;
  */
 final class FilterVacancyHandlerTest extends TestCase
 {
-    private const USER_ID = '018f0000-0000-7000-8000-00000000aaaa';
+    private const string USER_ID = '018f0000-0000-7000-8000-00000000aaaa';
 
     private InMemoryVacancyEvaluationRepository $evaluations;
 

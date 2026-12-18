@@ -13,7 +13,7 @@ use DateTimeZone;
  * Если процесс был остановлен в нужный час, задача выполнится при первом проходе после запуска:
  * сутки отсчитываются по поясу расписания, а не по поясу переданных моментов.
  */
-final class DailySchedule implements ScheduleInterface
+final readonly class DailySchedule implements ScheduleInterface
 {
     /**
      * @param int $hour Час запуска (0–23) в поясе расписания
@@ -21,9 +21,9 @@ final class DailySchedule implements ScheduleInterface
      * @param DateTimeZone $timeZone Пояс, в котором отсчитываются сутки (для очистки — Москва)
      */
     public function __construct(
-        private readonly int $hour,
-        private readonly int $minute,
-        private readonly DateTimeZone $timeZone,
+        private int $hour,
+        private int $minute,
+        private DateTimeZone $timeZone,
     ) {
     }
 

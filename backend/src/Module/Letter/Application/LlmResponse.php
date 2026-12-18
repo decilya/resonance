@@ -7,7 +7,7 @@ namespace App\Module\Letter\Application;
 /**
  * Ответ языковой модели: текст, число потраченных токенов и кто ответил.
  */
-final class LlmResponse
+final readonly class LlmResponse
 {
     /**
      * @param string $text Текст ответа модели
@@ -15,9 +15,9 @@ final class LlmResponse
      * @param string $providerName Имя источника, давшего ответ
      */
     public function __construct(
-        public readonly string $text,
-        public readonly int $tokensUsed,
-        public readonly string $providerName,
+        public string $text,
+        public int $tokensUsed,
+        public string $providerName,
     ) {
     }
 }

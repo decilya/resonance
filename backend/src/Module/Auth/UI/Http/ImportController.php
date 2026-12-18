@@ -16,15 +16,15 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Запасное подключение hh.ru вставкой данных браузера (TZ 8.2, POST /hh/connect/import).
  */
-final class ImportController
+final readonly class ImportController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
      * @param ImportHhSessionHandler $importHandler Обработчик импорта
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly ImportHhSessionHandler $importHandler,
+        private OwnerProviderInterface $owner,
+        private ImportHhSessionHandler $importHandler,
     ) {
     }
 

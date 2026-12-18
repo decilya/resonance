@@ -22,16 +22,16 @@ use UnexpectedValueException;
  * это не цена товара, поэтому правило «деньги — строки и bcmath» второй версии здесь не применяется (ADR-006).
  * У каждого источника своя цена за тысячу токенов; расход округляется вверх.
  */
-final class RedisMonthlySpendGuard implements MonthlySpendGuardInterface
+final readonly class RedisMonthlySpendGuard implements MonthlySpendGuardInterface
 {
     /** Копеек в рубле. */
-    private const KOPECKS_IN_RUBLE = 100;
+    private const int KOPECKS_IN_RUBLE = 100;
 
     /** Токенов в расчётной единице цены. */
-    private const TOKENS_PER_PRICE_UNIT = 1000;
+    private const int TOKENS_PER_PRICE_UNIT = 1000;
 
     /** Ожидаемый расход одного письма, токенов: вход (резюме, вакансия, правила) плюс ответ. Уточняется после вызова. */
-    private const ESTIMATED_TOKENS_PER_CALL = 4000;
+    private const int ESTIMATED_TOKENS_PER_CALL = 4000;
 
     /** Срок хранения счётчика месяца: чуть больше месяца, затем ключ исчезает сам. */
     private const KEY_TTL_SECONDS = 3_000_000;
@@ -57,11 +57,11 @@ LUA;
      * @param string $keyPrefix Префикс ключей в Redis
      */
     public function __construct(
-        private readonly Redis $redis,
-        private readonly ClockInterface $clock,
-        private readonly int $monthlyLimitRubles,
-        private readonly array $kopecksPerThousandTokens,
-        private readonly string $keyPrefix = 'llm-spend:',
+        private Redis $redis,
+        private ClockInterface $clock,
+        private int $monthlyLimitRubles,
+        private array $kopecksPerThousandTokens,
+        private string $keyPrefix = 'llm-spend:',
     ) {
     }
 

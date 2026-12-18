@@ -11,16 +11,16 @@ use App\Shared\Domain\SendingPauseInterface;
 /**
  * Собирает состояние помощника из нескольких источников и вычисляет тревоги (TZ 5.6, 8.10.2).
  */
-final class AgentStatusQueryHandler
+final readonly class AgentStatusQueryHandler
 {
     /** Процесс без сердцебиения дольше этого срока считается протухшим, секунд. */
-    private const HEARTBEAT_STALE_AFTER_SECONDS = 90;
+    private const int HEARTBEAT_STALE_AFTER_SECONDS = 90;
 
     /** Отставание группы больше этого числа сообщений — тревога. */
-    private const CONSUMER_LAG_ALERT_THRESHOLD = 100;
+    private const int CONSUMER_LAG_ALERT_THRESHOLD = 100;
 
     /** Отставание публикации больше этого числа строк — тревога. */
-    private const OUTBOX_BACKLOG_ALERT_THRESHOLD = 50;
+    private const int OUTBOX_BACKLOG_ALERT_THRESHOLD = 50;
 
     /**
      * @param AgentStateInterface $state Состояние помощника
@@ -32,13 +32,13 @@ final class AgentStatusQueryHandler
      * @param ClockInterface $clock Часы
      */
     public function __construct(
-        private readonly AgentStateInterface $state,
-        private readonly SendingPauseInterface $sendingPause,
-        private readonly KafkaLagReporterInterface $lagReporter,
-        private readonly HeartbeatReaderInterface $heartbeatReader,
-        private readonly SentTodayCounterInterface $sentToday,
-        private readonly OutboxBacklogInterface $outboxBacklog,
-        private readonly ClockInterface $clock,
+        private AgentStateInterface $state,
+        private SendingPauseInterface $sendingPause,
+        private KafkaLagReporterInterface $lagReporter,
+        private HeartbeatReaderInterface $heartbeatReader,
+        private SentTodayCounterInterface $sentToday,
+        private OutboxBacklogInterface $outboxBacklog,
+        private ClockInterface $clock,
     ) {
     }
 

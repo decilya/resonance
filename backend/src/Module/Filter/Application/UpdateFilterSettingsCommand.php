@@ -9,15 +9,15 @@ use App\Module\Filter\Domain\FilterSettings;
 /**
  * Задание сохранить настройки отбора.
  */
-final class UpdateFilterSettingsCommand
+final readonly class UpdateFilterSettingsCommand
 {
     /**
      * @param string $userId UUID владельца
      * @param FilterSettings $settings Новые настройки (как их прислал владелец)
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly FilterSettings $settings,
+        public string $userId,
+        public FilterSettings $settings,
     ) {
     }
 }

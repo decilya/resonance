@@ -19,7 +19,7 @@ use Doctrine\DBAL\Connection;
 final class DbalDashboardReadModel implements DashboardReadModelInterface, SentTodayCounterInterface
 {
     /** Формат момента для параметров запросов. */
-    private const DATABASE_MOMENT_FORMAT = 'Y-m-d H:i:sP';
+    private const string DATABASE_MOMENT_FORMAT = 'Y-m-d H:i:sP';
 
     /**
      * @param Connection $connection Подключение к базе

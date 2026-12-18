@@ -9,9 +9,9 @@ use App\Module\Filter\Application\AiFilterResponseInvalidException;
 use App\Module\Filter\Application\AiFilterUnavailableException;
 use App\Module\Filter\Application\AiVacancyFilterInterface;
 use App\Module\Vacancy\Domain\Vacancy;
+use App\Shared\Infrastructure\Ollama\OllamaChatClient;
+use App\Shared\Infrastructure\Ollama\OllamaUnavailableException;
 use JsonException;
-use Symfony\Component\HttpClient\Exception\TransportException;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Оценка вакансии локальной моделью через Ollama (/api/chat).
@@ -20,26 +20,21 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * а не просьбой в тексте. Если модель всё же нарушила форму, делается одна повторная попытка
  * (TZ 8.5.3), затем исключение: сообщение уйдёт в очередь необработанных.
  */
-final class OllamaAiVacancyFilter implements AiVacancyFilterInterface
+final readonly class OllamaAiVacancyFilter implements AiVacancyFilterInterface
 {
-    /** Сколько попыток при нарушении формы ответа: основная и одна повторная. */
-    private const MAX_ATTEMPTS = 2;
-
     /** Таймаут оценки вакансии, секунд (TZ 12). */
-    private const TIMEOUT_SECONDS = 30;
+    private const int TIMEOUT_SECONDS = 30;
 
     /** Сколько знаков описания отдаём модели: хвост редко важен, а контекст у модели ограничен. */
-    private const DESCRIPTION_LIMIT_CHARACTERS = 6000;
+    private const int DESCRIPTION_LIMIT_CHARACTERS = 6000;
 
     /**
-     * @param HttpClientInterface $httpClient HTTP-клиент
-     * @param string $ollamaBaseUrl Адрес Ollama, например http://ollama:11434
+     * @param OllamaChatClient $chat Обращение к Ollama
      * @param string $model Модель оценки (7B)
      */
     public function __construct(
-        private readonly HttpClientInterface $httpClient,
-        private readonly string $ollamaBaseUrl,
-        private readonly string $model,
+        private OllamaChatClient $chat,
+        private string $model,
     ) {
     }
 
@@ -66,69 +61,50 @@ final class OllamaAiVacancyFilter implements AiVacancyFilterInterface
             ],
         ];
 
-        for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; ++$attempt) {
-            $decision = $this->parseDecision($this->askModel($requestBody));
-            if ($decision !== null) {
-                return $decision;
-            }
+        try {
+            return $this->parseDecision($this->askModel($requestBody));
+        } catch (AiFilterResponseInvalidException) {
+            // Форма ответа нарушена: одна повторная попытка (TZ 8.5.3); если и она неудачна, ошибка уходит наверх.
+            return $this->parseDecision($this->askModel($requestBody));
         }
-
-        throw new AiFilterResponseInvalidException('Модель дважды ответила не в заданной форме');
     }
 
     /**
-     * Отправляет запрос в Ollama и возвращает текст ответа модели.
+     * Спрашивает модель и возвращает текст ответа.
      *
-     * @param array<string, mixed> $requestBody Тело запроса /api/chat
-     * @return string Содержимое сообщения модели
-     * @throws AiFilterUnavailableException При сетевой ошибке, коде 4xx/5xx или пустом ответе
+     * @param array<string, mixed> $requestBody Тело запроса
+     * @return string Текст ответа модели
+     * @throws AiFilterUnavailableException Если Ollama недоступна
      */
     private function askModel(array $requestBody): string
     {
         try {
-            $response = $this->httpClient->request('POST', rtrim($this->ollamaBaseUrl, '/') . '/api/chat', [
-                'json' => $requestBody,
-                'timeout' => self::TIMEOUT_SECONDS,
-            ]);
-            if ($response->getStatusCode() >= 400) {
-                throw new AiFilterUnavailableException(sprintf('Ollama ответила кодом %d', $response->getStatusCode()));
-            }
-            $answer = $response->toArray();
-        } catch (TransportException | JsonException $failure) {
-            throw new AiFilterUnavailableException('Ollama недоступна', 0, $failure);
+            return $this->chat->chat($requestBody, self::TIMEOUT_SECONDS)->content;
+        } catch (OllamaUnavailableException $failure) {
+            throw new AiFilterUnavailableException($failure->getMessage(), 0, $failure);
         }
-
-        $message = $answer['message'] ?? null;
-        $content = is_array($message) ? ($message['content'] ?? null) : null;
-        if (!is_string($content)) {
-            throw new AiFilterUnavailableException('Ollama вернула ответ без текста модели');
-        }
-
-        return $content;
     }
 
     /**
-     * Разбирает ответ модели в решение, проверяя типы и диапазон оценки.
+     * Разбирает ответ модели в решение.
      *
-     * @param string $modelContent Текст ответа модели (ожидается JSON по схеме)
-     * @return AiDecision|null Решение либо null, если форма нарушена (для этого и нужен повтор)
+     * @param string $modelContent Текст ответа модели
+     * @return AiDecision Решение
+     * @throws AiFilterResponseInvalidException Если ответ нарушает заданную форму
      */
-    private function parseDecision(string $modelContent): ?AiDecision
+    private function parseDecision(string $modelContent): AiDecision
     {
         try {
             $parsedAnswer = json_decode($modelContent, true, 8, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return null;
-        }
-        if (!is_array($parsedAnswer)) {
-            return null;
+        } catch (JsonException $notJson) {
+            throw new AiFilterResponseInvalidException('Модель ответила не JSON', 0, $notJson);
         }
 
-        $match = $parsedAnswer['match'] ?? null;
-        $score = $parsedAnswer['score'] ?? null;
-        $reason = $parsedAnswer['reason'] ?? null;
+        $match = is_array($parsedAnswer) ? ($parsedAnswer['match'] ?? null) : null;
+        $score = is_array($parsedAnswer) ? ($parsedAnswer['score'] ?? null) : null;
+        $reason = is_array($parsedAnswer) ? ($parsedAnswer['reason'] ?? null) : null;
         if (!is_bool($match) || !is_int($score) || $score < 0 || $score > 100 || !is_string($reason) || $reason === '') {
-            return null;
+            throw new AiFilterResponseInvalidException('Ответ модели не соответствует заданной форме');
         }
 
         return new AiDecision($match, $score, $reason);

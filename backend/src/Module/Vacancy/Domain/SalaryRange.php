@@ -13,7 +13,7 @@ use InvalidArgumentException;
  * а не ноль. Если указана только одна граница, она считается предлагаемой суммой
  * при сравнении с порогом владельца.
  */
-final class SalaryRange
+final readonly class SalaryRange
 {
     /**
      * @param int|null $from Нижняя граница (в единицах валюты) или null
@@ -22,9 +22,9 @@ final class SalaryRange
      * @throws InvalidArgumentException Если нижняя граница выше верхней или сумма указана без валюты
      */
     public function __construct(
-        public readonly ?int $from,
-        public readonly ?int $to,
-        public readonly ?string $currency,
+        public ?int $from,
+        public ?int $to,
+        public ?string $currency,
     ) {
         if ($from !== null && $to !== null && $from > $to) {
             throw new InvalidArgumentException('Нижняя граница зарплаты больше верхней');

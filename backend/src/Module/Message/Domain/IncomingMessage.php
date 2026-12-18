@@ -10,7 +10,7 @@ use InvalidArgumentException;
 /**
  * Входящее сообщение работодателя по отклику, сохранённое с распознанным типом.
  */
-final class IncomingMessage
+final readonly class IncomingMessage
 {
     /**
      * @param string $id UUID сообщения
@@ -23,13 +23,13 @@ final class IncomingMessage
      * @throws InvalidArgumentException Если автор — сам соискатель
      */
     public function __construct(
-        public readonly string $id,
-        public readonly string $replyId,
-        public readonly string $hhMessageId,
-        public readonly MessageSender $sender,
-        public readonly string $text,
-        public readonly MessageType $type,
-        public readonly DateTimeImmutable $receivedAt,
+        public string $id,
+        public string $replyId,
+        public string $hhMessageId,
+        public MessageSender $sender,
+        public string $text,
+        public MessageType $type,
+        public DateTimeImmutable $receivedAt,
     ) {
         if ($sender === MessageSender::Applicant) {
             throw new InvalidArgumentException('Собственные сообщения соискателя не сохраняются как входящие');

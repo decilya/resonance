@@ -32,6 +32,7 @@ use Tests\Support\InMemoryLetterSettingsRepository;
 use Tests\Support\ThrowingAiVacancyFilter;
 use Tests\Support\ThrowingLlmProvider;
 use Tests\Support\VacancyFactory;
+use Tests\Support\ReadsJsonResponses;
 use Tests\Unit\Module\Vacancy\InMemoryVacancyRepository;
 
 /**
@@ -39,7 +40,9 @@ use Tests\Unit\Module\Vacancy\InMemoryVacancyRepository;
  */
 final class LlmControllersTest extends TestCase
 {
-    private const GOOD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Ваш стек совпадает с моим опытом.';
+    use ReadsJsonResponses;
+
+    private const string GOOD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Ваш стек совпадает с моим опытом.';
 
     private InMemoryVacancyRepository $vacancies;
 
@@ -152,34 +155,5 @@ final class LlmControllersTest extends TestCase
     private function llmController(TestLetterHandler $handler): LlmController
     {
         return new LlmController(new FixedOwner(), new ListLlmProvidersQueryHandler(new FakeLlmProvider('ollama', ['x']), [], new InMemoryCircuitBreaker()), $handler);
-    }
-
-    /**
-     * Разбирает JSON-ответ.
-     *
-     * @param JsonResponse $response Ответ
-     * @return array<string, mixed> Тело ответа
-     */
-    private function decode(JsonResponse $response): array
-    {
-        /** @var array<string, mixed> $body */
-        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        return $body;
-    }
-
-    /**
-     * Код ошибки из ответа единой формы.
-     *
-     * @param JsonResponse $response Ответ с ошибкой
-     * @return string Код ошибки
-     */
-    private function errorCode(JsonResponse $response): string
-    {
-        $error = $this->decode($response)['error'] ?? null;
-        self::assertIsArray($error);
-        self::assertIsString($error['code'] ?? null);
-
-        return $error['code'];
     }
 }

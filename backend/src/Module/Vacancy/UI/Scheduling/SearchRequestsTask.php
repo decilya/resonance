@@ -12,14 +12,14 @@ use App\Module\Vacancy\Application\EnqueueSearchRequestsHandler;
 /**
  * Задача планировщика «поиск вакансий»: раз в 5 минут ставит задания на поиск, пока помощник включён.
  */
-final class SearchRequestsTask implements ScheduledTaskInterface
+final readonly class SearchRequestsTask implements ScheduledTaskInterface
 {
-    private readonly IntervalSchedule $schedule;
+    private IntervalSchedule $schedule;
 
     /**
      * @param EnqueueSearchRequestsHandler $enqueueSearchRequests Постановка заданий на поиск
      */
-    public function __construct(private readonly EnqueueSearchRequestsHandler $enqueueSearchRequests)
+    public function __construct(private EnqueueSearchRequestsHandler $enqueueSearchRequests)
     {
         $this->schedule = new IntervalSchedule(300);
     }

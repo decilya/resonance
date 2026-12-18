@@ -7,7 +7,7 @@ namespace App\Module\Letter\Application;
 /**
  * Пробное письмо: что написала модель и что в нём не так (POST /llm/test-letter).
  */
-final class TestLetterResult
+final readonly class TestLetterResult
 {
     /**
      * @param string $letterText Текст письма без контактов владельца
@@ -16,10 +16,10 @@ final class TestLetterResult
      * @param list<string> $violations Замечания проверки письма; пусто, если письмо подошло бы для отклика
      */
     public function __construct(
-        public readonly string $letterText,
-        public readonly string $providerName,
-        public readonly int $tokensUsed,
-        public readonly array $violations,
+        public string $letterText,
+        public string $providerName,
+        public int $tokensUsed,
+        public array $violations,
     ) {
     }
 }

@@ -18,15 +18,15 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Пробная оценка вакансии моделью с текущим текстом правил (POST /llm/test-filter): ничего не сохраняет.
  */
-final class AiFilterTestController
+final readonly class AiFilterTestController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
      * @param TestAiFilterHandler $handler Пробная оценка
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly TestAiFilterHandler $handler,
+        private OwnerProviderInterface $owner,
+        private TestAiFilterHandler $handler,
     ) {
     }
 

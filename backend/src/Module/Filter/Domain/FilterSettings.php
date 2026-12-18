@@ -9,7 +9,7 @@ namespace App\Module\Filter\Domain;
  *
  * Неизменяемый объект-значение. Пустой список в любом из списков означает «без ограничений».
  */
-final class FilterSettings
+final readonly class FilterSettings
 {
     /**
      * @param int|null $minSalary Наименьшая приемлемая зарплата; null — порога нет
@@ -23,15 +23,15 @@ final class FilterSettings
      * @param string $aiFilterPrompt Свободный текст правил для модели
      */
     public function __construct(
-        public readonly ?int $minSalary,
-        public readonly bool $allowUnspecifiedSalary,
-        public readonly array $cities,
-        public readonly array $workFormats,
-        public readonly array $employmentTypes,
-        public readonly array $stopWords,
-        public readonly array $excludedCompanies,
-        public readonly bool $aiFilterEnabled,
-        public readonly string $aiFilterPrompt,
+        public ?int $minSalary,
+        public bool $allowUnspecifiedSalary,
+        public array $cities,
+        public array $workFormats,
+        public array $employmentTypes,
+        public array $stopWords,
+        public array $excludedCompanies,
+        public bool $aiFilterEnabled,
+        public string $aiFilterPrompt,
     ) {
     }
 }

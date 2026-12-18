@@ -10,10 +10,10 @@ use DateTimeZone;
 /**
  * Считает показатели главной страницы. «Сегодня» — московские сутки (как и ночная пауза откликов).
  */
-final class StatsQueryHandler
+final readonly class StatsQueryHandler
 {
     /** Часовой пояс календарных суток. */
-    private const TIMEZONE = 'Europe/Moscow';
+    private const string TIMEZONE = 'Europe/Moscow';
 
     /**
      * @param DashboardReadModelInterface $readModel Запросы к таблицам
@@ -21,9 +21,9 @@ final class StatsQueryHandler
      * @param int $dailyReplyLimit Суточный предел откликов (скользящее окно 24 часа)
      */
     public function __construct(
-        private readonly DashboardReadModelInterface $readModel,
-        private readonly ClockInterface $clock,
-        private readonly int $dailyReplyLimit,
+        private DashboardReadModelInterface $readModel,
+        private ClockInterface $clock,
+        private int $dailyReplyLimit,
     ) {
     }
 

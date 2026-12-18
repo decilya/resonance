@@ -17,7 +17,7 @@ use OutOfBoundsException;
  * Если оценка моделью не удалась, прежней оценки уже нет: команду нужно повторить.
  * Дубль отклика исключён уникальным ключом откликов, поэтому повторная оценка уже откликнутой вакансии безопасна.
  */
-final class ReevaluateVacancyHandler
+final readonly class ReevaluateVacancyHandler
 {
     /**
      * @param FilterVacancyHandler $filterVacancy Обработчик отбора
@@ -27,11 +27,11 @@ final class ReevaluateVacancyHandler
      * @param OwnerProviderInterface $owner Владелец системы
      */
     public function __construct(
-        private readonly FilterVacancyHandler $filterVacancy,
-        private readonly VacancyRepositoryInterface $vacancies,
-        private readonly FilterSettingsRepositoryInterface $settings,
-        private readonly VacancyEvaluationRepositoryInterface $evaluations,
-        private readonly OwnerProviderInterface $owner,
+        private FilterVacancyHandler $filterVacancy,
+        private VacancyRepositoryInterface $vacancies,
+        private FilterSettingsRepositoryInterface $settings,
+        private VacancyEvaluationRepositoryInterface $evaluations,
+        private OwnerProviderInterface $owner,
     ) {
     }
 

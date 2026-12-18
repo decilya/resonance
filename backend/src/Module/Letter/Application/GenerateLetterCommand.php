@@ -10,7 +10,7 @@ use App\Module\Vacancy\Domain\Vacancy;
 /**
  * Задание на написание письма к вакансии (из события vacancy.filtered).
  */
-final class GenerateLetterCommand
+final readonly class GenerateLetterCommand
 {
     /**
      * @param string $userId UUID владельца
@@ -20,11 +20,11 @@ final class GenerateLetterCommand
      * @param LetterSettings $settings Настройки генерации владельца
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly string $resumeId,
-        public readonly string $resumeText,
-        public readonly Vacancy $vacancy,
-        public readonly LetterSettings $settings,
+        public string $userId,
+        public string $resumeId,
+        public string $resumeText,
+        public Vacancy $vacancy,
+        public LetterSettings $settings,
     ) {
     }
 }

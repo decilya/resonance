@@ -35,9 +35,9 @@ use Tests\Support\StopWhenQueueEmpty;
  */
 final class ConsumerLoopTest extends TestCase
 {
-    private const SOURCE_TOPIC = 'letter.generated';
+    private const string SOURCE_TOPIC = 'letter.generated';
 
-    private const RETRY_TOPIC = 'reply.send.retry';
+    private const string RETRY_TOPIC = 'reply.send.retry';
 
     private FixedClock $clock;
 

@@ -7,7 +7,7 @@ namespace App\Module\Reply\Application;
 /**
  * Итог обращения к hh.ru за отправкой отклика.
  */
-final class HhReplyOutcome
+final readonly class HhReplyOutcome
 {
     /**
      * @param HhReplyStatus $status Исход попытки
@@ -15,9 +15,9 @@ final class HhReplyOutcome
      * @param string $message Пояснение процесса или ошибки (может быть пустым)
      */
     public function __construct(
-        public readonly HhReplyStatus $status,
-        public readonly ?string $negotiationId,
-        public readonly string $message,
+        public HhReplyStatus $status,
+        public ?string $negotiationId,
+        public string $message,
     ) {
     }
 }

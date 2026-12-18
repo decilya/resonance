@@ -22,12 +22,12 @@ use RdKafka\Producer;
  */
 final class ConsumerGroupRebalanceTest extends TestCase
 {
-    private const TOPIC = 'agent.events';
+    private const string TOPIC = 'agent.events';
 
-    private const PARTITIONS = [0, 1];
+    private const array PARTITIONS = [0, 1];
 
     /** Сколько секунд даём группе на каждую стадию: вступление первого получателя и передачу раздела второму. */
-    private const STAGE_DEADLINE_SECONDS = 60;
+    private const int STAGE_DEADLINE_SECONDS = 60;
 
     private string $brokers;
 

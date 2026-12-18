@@ -7,7 +7,7 @@ namespace App\Shared\Infrastructure\Sidecar;
 /**
  * Ответ браузерного процесса: либо получен JSON, либо процесс недоступен (с причиной для журнала и владельца).
  */
-final class SidecarReply
+final readonly class SidecarReply
 {
     /**
      * @param bool $reached true, если процесс ответил разбираемым JSON
@@ -15,9 +15,9 @@ final class SidecarReply
      * @param string $unreachableReason Причина недоступности; пусто, если процесс ответил
      */
     private function __construct(
-        public readonly bool $reached,
-        public readonly array $body,
-        public readonly string $unreachableReason,
+        public bool $reached,
+        public array $body,
+        public string $unreachableReason,
     ) {
     }
 

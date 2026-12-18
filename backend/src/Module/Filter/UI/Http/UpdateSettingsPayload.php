@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Тело запроса PUT /settings: настройки отбора вакансий. Ограничения — из TZ 6.4.
  */
-final class UpdateSettingsPayload
+final readonly class UpdateSettingsPayload
 {
     /**
      * @param int|null $minSalary Наименьшая приемлемая зарплата; null — порога нет
@@ -24,24 +24,24 @@ final class UpdateSettingsPayload
      */
     public function __construct(
         #[Assert\PositiveOrZero]
-        public readonly ?int $minSalary,
-        public readonly bool $allowUnspecifiedSalary,
+        public ?int $minSalary,
+        public bool $allowUnspecifiedSalary,
         #[Assert\Count(max: 100)]
         #[Assert\All([new Assert\Type('string'), new Assert\Length(max: 100)])]
-        public readonly array $cities,
+        public array $cities,
         #[Assert\All([new Assert\Choice(choices: ['remote', 'office', 'hybrid'])])]
-        public readonly array $workFormats,
+        public array $workFormats,
         #[Assert\All([new Assert\Choice(choices: ['full', 'part'])])]
-        public readonly array $employmentTypes,
+        public array $employmentTypes,
         #[Assert\Count(max: 50)]
         #[Assert\All([new Assert\Type('string'), new Assert\Length(max: 100)])]
-        public readonly array $stopWords,
+        public array $stopWords,
         #[Assert\Count(max: 200)]
         #[Assert\All([new Assert\Type('string'), new Assert\Length(max: 200)])]
-        public readonly array $excludedCompanies,
-        public readonly bool $aiFilterEnabled,
+        public array $excludedCompanies,
+        public bool $aiFilterEnabled,
         #[Assert\Length(max: 8000)]
-        public readonly string $aiFilterPrompt,
+        public string $aiFilterPrompt,
     ) {
     }
 }

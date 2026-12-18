@@ -7,15 +7,15 @@ namespace App\Module\Vacancy\Application;
 /**
  * Страница списка вакансий и общее число подходящих под фильтр.
  */
-final class VacancyPage
+final readonly class VacancyPage
 {
     /**
      * @param list<VacancySummary> $items Вакансии страницы
      * @param int $total Сколько вакансий под фильтром всего
      */
     public function __construct(
-        public readonly array $items,
-        public readonly int $total,
+        public array $items,
+        public int $total,
     ) {
     }
 }

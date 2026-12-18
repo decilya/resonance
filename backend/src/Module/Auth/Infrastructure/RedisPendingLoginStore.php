@@ -18,21 +18,21 @@ use Redis;
  * в Redis открытых cookies нет. Если за это время ключ сменился, запись не расшифруется и
  * вход придётся начать заново — это допустимо.
  */
-final class RedisPendingLoginStore implements PendingLoginStoreInterface
+final readonly class RedisPendingLoginStore implements PendingLoginStoreInterface
 {
     /** Префикс ключей в Redis. */
-    public const KEY_PREFIX = 'hh-login:';
+    public const string KEY_PREFIX = 'hh-login:';
 
     /** Сколько живёт начатый вход, секунд. */
-    private const TTL_SECONDS = 600;
+    private const int TTL_SECONDS = 600;
 
     /**
      * @param Redis $redis Подключение к Redis
      * @param SessionCipherInterface $cipher Шифратор текущей версии ключа
      */
     public function __construct(
-        private readonly Redis $redis,
-        private readonly SessionCipherInterface $cipher,
+        private Redis $redis,
+        private SessionCipherInterface $cipher,
     ) {
     }
 

@@ -10,7 +10,7 @@ use App\Module\Vacancy\Domain\Vacancy;
 /**
  * Задание на отбор: вакансия, настройки владельца и сам владелец.
  */
-final class FilterVacancyCommand
+final readonly class FilterVacancyCommand
 {
     /**
      * @param Vacancy $vacancy Отбираемая вакансия
@@ -18,9 +18,9 @@ final class FilterVacancyCommand
      * @param string $userId UUID владельца
      */
     public function __construct(
-        public readonly Vacancy $vacancy,
-        public readonly FilterSettings $settings,
-        public readonly string $userId,
+        public Vacancy $vacancy,
+        public FilterSettings $settings,
+        public string $userId,
     ) {
     }
 }

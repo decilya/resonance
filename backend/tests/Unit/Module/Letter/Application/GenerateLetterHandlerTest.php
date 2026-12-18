@@ -26,9 +26,9 @@ use Tests\Support\VacancyFactory;
  */
 final class GenerateLetterHandlerTest extends TestCase
 {
-    private const GOOD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Ваш стек совпадает с моим опытом.';
+    private const string GOOD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Ваш стек совпадает с моим опытом.';
 
-    private const BAD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Буду рад обсудить детали. С уважением.';
+    private const string BAD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Буду рад обсудить детали. С уважением.';
 
     private FakeReplyQueue $replyQueue;
 

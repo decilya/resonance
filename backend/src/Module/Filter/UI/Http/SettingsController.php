@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * Настройки отбора вакансий (TZ 10, «Настройки»): GET и PUT /settings.
  * Настройки писем и распределения откликов живут в своих модулях: /settings/letter и /settings/pacing.
  */
-final class SettingsController
+final readonly class SettingsController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -27,9 +27,9 @@ final class SettingsController
      * @param UpdateFilterSettingsHandler $updateHandler Сохранение настроек
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly GetFilterSettingsQueryHandler $getHandler,
-        private readonly UpdateFilterSettingsHandler $updateHandler,
+        private OwnerProviderInterface $owner,
+        private GetFilterSettingsQueryHandler $getHandler,
+        private UpdateFilterSettingsHandler $updateHandler,
     ) {
     }
 

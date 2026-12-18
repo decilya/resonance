@@ -9,15 +9,15 @@ use App\Module\Reply\Domain\PacingSettings;
 /**
  * Задание сохранить настройки распределения откликов во времени.
  */
-final class UpdatePacingSettingsCommand
+final readonly class UpdatePacingSettingsCommand
 {
     /**
      * @param string $userId UUID владельца
      * @param PacingSettings $settings Новые настройки (границы уже проверены самим объектом)
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly PacingSettings $settings,
+        public string $userId,
+        public PacingSettings $settings,
     ) {
     }
 }

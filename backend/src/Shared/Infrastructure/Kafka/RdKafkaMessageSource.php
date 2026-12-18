@@ -26,7 +26,7 @@ use RuntimeException;
 final class RdKafkaMessageSource implements MessageSourceInterface
 {
     /** Ошибки подтверждения, которые означают «раздел уже перераспределён», а не сбой. */
-    private const REBALANCE_COMMIT_ERRORS = [
+    private const array REBALANCE_COMMIT_ERRORS = [
         RD_KAFKA_RESP_ERR_ILLEGAL_GENERATION,
         RD_KAFKA_RESP_ERR_REBALANCE_IN_PROGRESS,
         RD_KAFKA_RESP_ERR_UNKNOWN_MEMBER_ID,

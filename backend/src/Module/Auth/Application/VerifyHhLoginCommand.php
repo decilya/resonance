@@ -7,16 +7,16 @@ namespace App\Module\Auth\Application;
 /**
  * Задание завершить вход: ввести код из сообщения hh.ru.
  */
-final class VerifyHhLoginCommand
+final readonly class VerifyHhLoginCommand
 {
     /**
      * @param string $userId UUID владельца
      * @param string $code Код из сообщения hh.ru; нигде не сохраняется и не попадает в журналы
      */
     public function __construct(
-        public readonly string $userId,
+        public string $userId,
         #[\SensitiveParameter]
-        public readonly string $code,
+        public string $code,
     ) {
     }
 }

@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Тело пробных запросов к модели: вакансия, на которой модель проверяется.
  */
-final class VacancyIdPayload
+final readonly class VacancyIdPayload
 {
     /**
      * @param string $vacancyId UUID вакансии
@@ -17,7 +17,7 @@ final class VacancyIdPayload
     public function __construct(
         #[Assert\NotBlank]
         #[Assert\Uuid]
-        public readonly string $vacancyId,
+        public string $vacancyId,
     ) {
     }
 }

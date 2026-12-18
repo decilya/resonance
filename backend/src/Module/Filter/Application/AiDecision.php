@@ -9,7 +9,7 @@ use InvalidArgumentException;
 /**
  * Решение языковой модели по вакансии: подходит ли, насколько и почему.
  */
-final class AiDecision
+final readonly class AiDecision
 {
     /**
      * @param bool $match true, если вакансия подходит
@@ -18,9 +18,9 @@ final class AiDecision
      * @throws InvalidArgumentException Если оценка вне диапазона
      */
     public function __construct(
-        public readonly bool $match,
-        public readonly int $score,
-        public readonly string $reason,
+        public bool $match,
+        public int $score,
+        public string $reason,
     ) {
         if ($score < 0 || $score > 100) {
             throw new InvalidArgumentException('Оценка модели должна быть от 0 до 100');

@@ -21,16 +21,16 @@ use Psr\Log\LoggerInterface;
  * Собирает цикл получателя для именованной группы: топики группы берутся из настройки, остальное — общее.
  * Пределы плановой переработки — 500 сообщений, 3600 секунд или 128 МБ (TZ 5.3, п. 7).
  */
-final class ConsumerLoopFactory
+final readonly class ConsumerLoopFactory
 {
     /** Сколько сообщений обработать до плановой переработки. */
-    private const MAX_MESSAGES = 500;
+    private const int MAX_MESSAGES = 500;
 
     /** Сколько секунд проработать до плановой переработки. */
-    private const MAX_SECONDS = 3600;
+    private const int MAX_SECONDS = 3600;
 
     /** Сколько байт занятой памяти допустимо до плановой переработки (128 МБ). */
-    private const MAX_MEMORY_BYTES = 128 * 1024 * 1024;
+    private const int MAX_MEMORY_BYTES = 128 * 1024 * 1024;
 
     /**
      * @param MessageSourceFactory $sources Фабрика источников сообщений
@@ -46,17 +46,17 @@ final class ConsumerLoopFactory
      * @param StopSignalInterface $stopSignal Сигнал остановки
      */
     public function __construct(
-        private readonly MessageSourceFactory $sources,
-        private readonly array $topicsByGroup,
-        private readonly MessageRouter $router,
-        private readonly FailureRouterInterface $failures,
-        private readonly RetrySchedule $retrySchedule,
-        private readonly HeartbeatReporterInterface $heartbeat,
-        private readonly ClockInterface $clock,
-        private readonly CorrelationContext $correlation,
-        private readonly OperatorNotifierInterface $operatorNotifier,
-        private readonly LoggerInterface $logger,
-        private readonly StopSignalInterface $stopSignal,
+        private MessageSourceFactory $sources,
+        private array $topicsByGroup,
+        private MessageRouter $router,
+        private FailureRouterInterface $failures,
+        private RetrySchedule $retrySchedule,
+        private HeartbeatReporterInterface $heartbeat,
+        private ClockInterface $clock,
+        private CorrelationContext $correlation,
+        private OperatorNotifierInterface $operatorNotifier,
+        private LoggerInterface $logger,
+        private StopSignalInterface $stopSignal,
     ) {
     }
 

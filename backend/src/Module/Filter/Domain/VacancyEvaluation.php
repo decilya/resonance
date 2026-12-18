@@ -12,7 +12,7 @@ use InvalidArgumentException;
  * Причина отсева простым правилом хранится в виде «имя_правила: причина», чтобы
  * сводка могла посчитать отсев по каждому правилу (TZ 8.5.7).
  */
-final class VacancyEvaluation
+final readonly class VacancyEvaluation
 {
     /**
      * @param string $id UUID оценки
@@ -26,14 +26,14 @@ final class VacancyEvaluation
      * @throws InvalidArgumentException Если оценка модели вне диапазона 0–100
      */
     public function __construct(
-        public readonly string $id,
-        public readonly string $vacancyId,
-        public readonly string $userId,
-        public readonly bool $hardFilterPassed,
-        public readonly ?string $hardFilterReason,
-        public readonly ?bool $aiMatch,
-        public readonly ?int $aiScore,
-        public readonly ?string $aiReason,
+        public string $id,
+        public string $vacancyId,
+        public string $userId,
+        public bool $hardFilterPassed,
+        public ?string $hardFilterReason,
+        public ?bool $aiMatch,
+        public ?int $aiScore,
+        public ?string $aiReason,
     ) {
         if ($aiScore !== null && ($aiScore < 0 || $aiScore > 100)) {
             throw new InvalidArgumentException('Оценка модели должна быть от 0 до 100');

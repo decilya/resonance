@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * Настройки писем (страница /settings/letter): основное задание, указания, тон, контакты, модель.
  * Вместе с настройками отдаётся заводской текст задания для кнопки «вернуть заводской».
  */
-final class LetterSettingsController
+final readonly class LetterSettingsController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -27,9 +27,9 @@ final class LetterSettingsController
      * @param UpdateLetterSettingsHandler $updateHandler Сохранение настроек
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly GetLetterSettingsQueryHandler $getHandler,
-        private readonly UpdateLetterSettingsHandler $updateHandler,
+        private OwnerProviderInterface $owner,
+        private GetLetterSettingsQueryHandler $getHandler,
+        private UpdateLetterSettingsHandler $updateHandler,
     ) {
     }
 

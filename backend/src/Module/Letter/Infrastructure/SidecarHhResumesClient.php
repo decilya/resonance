@@ -16,7 +16,7 @@ use App\Shared\Infrastructure\Sidecar\SidecarHttpClient;
 final class SidecarHhResumesClient implements HhResumesGatewayInterface
 {
     /** Таймаут обычного запроса, секунд (TZ 13). */
-    private const REQUEST_TIMEOUT_SECONDS = 30;
+    private const int REQUEST_TIMEOUT_SECONDS = 30;
 
     /**
      * @param SidecarHttpClient $sidecar Обращение к браузерному процессу

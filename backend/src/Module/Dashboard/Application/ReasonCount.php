@@ -7,15 +7,15 @@ namespace App\Module\Dashboard\Application;
 /**
  * Сколько вакансий отсеяно по одной причине.
  */
-final class ReasonCount
+final readonly class ReasonCount
 {
     /**
      * @param string $reason Имя правила (stop_word, city ...) либо ai_filter для отсева моделью
      * @param int $count Сколько вакансий отсеяно
      */
     public function __construct(
-        public readonly string $reason,
-        public readonly int $count,
+        public string $reason,
+        public int $count,
     ) {
     }
 }

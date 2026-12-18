@@ -13,7 +13,7 @@ use Redis;
 final class RedisSendingPause implements SendingPauseInterface
 {
     /** Ключ с причиной паузы; существование ключа и есть пауза. */
-    public const KEY = 'agent:sending_paused';
+    public const string KEY = 'agent:sending_paused';
 
     /**
      * @param Redis $redis Подключение к Redis

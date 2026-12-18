@@ -9,7 +9,7 @@ namespace App\Module\Auth\Application;
  * который получает данные браузера; ни здесь, ни в базе, ни в журнале пароль не сохраняется: при потере входа его
  * придётся ввести снова. Если hh.ru дополнительно просит код, вход продолжается обычным подтверждением кода.
  */
-final class LoginWithPasswordHandler
+final readonly class LoginWithPasswordHandler
 {
     /**
      * @param HhAuthGatewayInterface $gateway Вход в hh.ru
@@ -18,10 +18,10 @@ final class LoginWithPasswordHandler
      * @param HhSessionConnector $connector Сохранение подключения
      */
     public function __construct(
-        private readonly HhAuthGatewayInterface $gateway,
-        private readonly PendingLoginStoreInterface $pendingLogins,
-        private readonly RiskConsentGuard $consentGuard,
-        private readonly HhSessionConnector $connector,
+        private HhAuthGatewayInterface $gateway,
+        private PendingLoginStoreInterface $pendingLogins,
+        private RiskConsentGuard $consentGuard,
+        private HhSessionConnector $connector,
     ) {
     }
 

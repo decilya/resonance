@@ -19,15 +19,15 @@ use Symfony\Component\Uid\Uuid;
  * В payload кладётся конверт: ключ сообщения, сквозной номер цепочки и данные события,
  * потому что отдельных колонок под них в таблице нет.
  */
-final class OutboxRecorder implements OutboxRecorderInterface
+final readonly class OutboxRecorder implements OutboxRecorderInterface
 {
     /**
      * @param Connection $connection Подключение к базе (то же, что у основной транзакции)
      * @param CorrelationContext $correlation Источник сквозного номера цепочки
      */
     public function __construct(
-        private readonly Connection $connection,
-        private readonly CorrelationContext $correlation,
+        private Connection $connection,
+        private CorrelationContext $correlation,
     ) {
     }
 

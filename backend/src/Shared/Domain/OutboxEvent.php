@@ -10,7 +10,7 @@ namespace App\Shared\Domain;
  * Неизменяемое описание «что случилось и куда отправить». Записывается в таблицу
  * исходящих событий в той же транзакции, что и основные данные.
  */
-final class OutboxEvent
+final readonly class OutboxEvent
 {
     /**
      * @param string $aggregateType Тип сущности-источника: "vacancy", "reply", ...
@@ -21,12 +21,12 @@ final class OutboxEvent
      * @param array<string, mixed> $payload Данные события — тело сообщения
      */
     public function __construct(
-        public readonly string $aggregateType,
-        public readonly string $aggregateId,
-        public readonly string $eventType,
-        public readonly string $topic,
-        public readonly string $messageKey,
-        public readonly array $payload,
+        public string $aggregateType,
+        public string $aggregateId,
+        public string $eventType,
+        public string $topic,
+        public string $messageKey,
+        public array $payload,
     ) {
     }
 }

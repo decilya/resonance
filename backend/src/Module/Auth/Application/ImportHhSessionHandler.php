@@ -12,7 +12,7 @@ use InvalidArgumentException;
  * Подключает hh.ru вставленными данными браузера, когда автоматический вход упирается в проверку на робота:
  * проверяет форму, делает пробный запрос к hh.ru, шифрует и сохраняет (TZ 8.2).
  */
-final class ImportHhSessionHandler
+final readonly class ImportHhSessionHandler
 {
     /**
      * @param HhAuthGatewayInterface $gateway Вход в hh.ru (для пробного запроса)
@@ -20,9 +20,9 @@ final class ImportHhSessionHandler
      * @param HhSessionConnector $connector Сохранение подключения
      */
     public function __construct(
-        private readonly HhAuthGatewayInterface $gateway,
-        private readonly RiskConsentGuard $consentGuard,
-        private readonly HhSessionConnector $connector,
+        private HhAuthGatewayInterface $gateway,
+        private RiskConsentGuard $consentGuard,
+        private HhSessionConnector $connector,
     ) {
     }
 

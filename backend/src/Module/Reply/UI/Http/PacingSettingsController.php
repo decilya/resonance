@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Настройки распределения откликов во времени: промежутки между откликами и ночная пауза.
  */
-final class PacingSettingsController
+final readonly class PacingSettingsController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -25,9 +25,9 @@ final class PacingSettingsController
      * @param UpdatePacingSettingsHandler $updateHandler Сохранение настроек
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly GetPacingSettingsQueryHandler $getHandler,
-        private readonly UpdatePacingSettingsHandler $updateHandler,
+        private OwnerProviderInterface $owner,
+        private GetPacingSettingsQueryHandler $getHandler,
+        private UpdatePacingSettingsHandler $updateHandler,
     ) {
     }
 

@@ -16,7 +16,7 @@ use Redis;
 final class RedisConnectionFactory
 {
     /** Порт Redis по умолчанию, если в адресе он не указан. */
-    private const DEFAULT_PORT = 6379;
+    private const int DEFAULT_PORT = 6379;
 
     /**
      * Подключается к Redis по адресу.

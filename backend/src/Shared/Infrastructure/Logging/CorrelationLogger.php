@@ -21,13 +21,13 @@ use Throwable;
 final class CorrelationLogger extends AbstractLogger
 {
     /** Чем заменяется значение секретного поля. */
-    private const MASK = '***';
+    private const string MASK = '***';
 
     /** Имена ключей контекста целиком (без учёта регистра), значения которых всегда секретны. */
-    private const SENSITIVE_KEYS = ['code', 'password', 'passwd', 'secret', 'token', 'cookie', 'cookies', 'authorization', 'apikey', 'api_key', 'storagestate', 'storagestatejson', 'loginstate'];
+    private const array SENSITIVE_KEYS = ['code', 'password', 'passwd', 'secret', 'token', 'cookie', 'cookies', 'authorization', 'apikey', 'api_key', 'storagestate', 'storagestatejson', 'loginstate'];
 
     /** Окончания имён ключей, по которым значение секретно: accessToken, botToken, clientSecret, dbPassword. */
-    private const SENSITIVE_KEY_SUFFIXES = ['token', 'secret', 'password'];
+    private const array SENSITIVE_KEY_SUFFIXES = ['token', 'secret', 'password'];
 
     /**
      * @param CorrelationContext $correlation Источник сквозного номера

@@ -11,7 +11,7 @@ use App\Shared\Domain\OwnerProviderInterface;
  */
 final class FixedOwner implements OwnerProviderInterface
 {
-    public const ID = 'owner-1';
+    public const string ID = 'owner-1';
 
     /**
      * @param string $ownerId Номер владельца; по умолчанию условный

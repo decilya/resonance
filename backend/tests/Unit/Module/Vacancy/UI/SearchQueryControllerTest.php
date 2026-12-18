@@ -13,12 +13,15 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Validator\Validation;
 use Tests\Support\FixedOwner;
 use Tests\Support\InMemorySearchQueryRepository;
+use Tests\Support\ReadsJsonResponses;
 
 /**
  * Тесты API поисковых фраз: список, добавление (включая предел), удаление и проверка тела запроса.
  */
 final class SearchQueryControllerTest extends TestCase
 {
+    use ReadsJsonResponses;
+
     /**
      * Добавленная фраза появляется в списке; ответ на добавление — 201 с номером и текстом.
      *
@@ -95,34 +98,5 @@ final class SearchQueryControllerTest extends TestCase
     private function controller(InMemorySearchQueryRepository $repository): SearchQueryController
     {
         return new SearchQueryController(new FixedOwner(), new AddSearchQueryHandler($repository), $repository);
-    }
-
-    /**
-     * Разбирает JSON-ответ.
-     *
-     * @param JsonResponse $response Ответ
-     * @return array<string, mixed> Тело ответа
-     */
-    private function decode(JsonResponse $response): array
-    {
-        /** @var array<string, mixed> $body */
-        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        return $body;
-    }
-
-    /**
-     * Код ошибки из ответа единой формы.
-     *
-     * @param JsonResponse $response Ответ с ошибкой
-     * @return string Код ошибки
-     */
-    private function errorCode(JsonResponse $response): string
-    {
-        $error = $this->decode($response)['error'] ?? null;
-        self::assertIsArray($error);
-        self::assertIsString($error['code'] ?? null);
-
-        return $error['code'];
     }
 }

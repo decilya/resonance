@@ -7,7 +7,7 @@ namespace App\Module\Reply\Application;
 /**
  * Запрос страницы списка откликов.
  */
-final class ListRepliesQuery
+final readonly class ListRepliesQuery
 {
     /**
      * @param string $userId UUID владельца
@@ -16,10 +16,10 @@ final class ListRepliesQuery
      * @param int $perPage Размер страницы
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly ReplyListTab $tab,
-        public readonly int $page,
-        public readonly int $perPage,
+        public string $userId,
+        public ReplyListTab $tab,
+        public int $page,
+        public int $perPage,
     ) {
     }
 }

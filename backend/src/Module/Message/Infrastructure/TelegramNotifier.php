@@ -17,10 +17,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * Без токена или чата уведомитель выключен и только пишет в журнал.
  * Токен бота в журнал не попадает: ни в адрес запроса, ни в текст ошибки.
  */
-final class TelegramNotifier implements OperatorNotifierInterface
+final readonly class TelegramNotifier implements OperatorNotifierInterface
 {
     /** Таймаут запроса к Telegram, секунд. */
-    private const REQUEST_TIMEOUT_SECONDS = 10;
+    private const int REQUEST_TIMEOUT_SECONDS = 10;
 
     /**
      * @param HttpClientInterface $httpClient HTTP-клиент
@@ -29,10 +29,10 @@ final class TelegramNotifier implements OperatorNotifierInterface
      * @param string $chatId Номер чата владельца; пустой — уведомления выключены
      */
     public function __construct(
-        private readonly HttpClientInterface $httpClient,
-        private readonly LoggerInterface $logger,
-        private readonly string $botToken,
-        private readonly string $chatId,
+        private HttpClientInterface $httpClient,
+        private LoggerInterface $logger,
+        private string $botToken,
+        private string $chatId,
     ) {
     }
 

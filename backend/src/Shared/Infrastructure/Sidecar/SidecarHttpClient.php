@@ -14,9 +14,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * ответ кодом 5xx или обрыв считаются отказом процесса. Общее для всех клиентов процесса (вход, отклик, переписка, резюме):
  * сопоставление ответа со своими статусами каждый клиент делает сам.
  */
-final class SidecarHttpClient
+final readonly class SidecarHttpClient
 {
-    private const BREAKER_SERVICE = 'playwright-sidecar';
+    private const string BREAKER_SERVICE = 'playwright-sidecar';
 
     /**
      * @param HttpClientInterface $httpClient HTTP-клиент
@@ -24,9 +24,9 @@ final class SidecarHttpClient
      * @param string $sidecarBaseUrl Адрес процесса, например http://playwright:3001
      */
     public function __construct(
-        private readonly HttpClientInterface $httpClient,
-        private readonly CircuitBreakerInterface $circuitBreaker,
-        private readonly string $sidecarBaseUrl,
+        private HttpClientInterface $httpClient,
+        private CircuitBreakerInterface $circuitBreaker,
+        private string $sidecarBaseUrl,
     ) {
     }
 

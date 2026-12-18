@@ -15,7 +15,7 @@ final class TextScrubber
      * Шаблоны секретов внутри текста (сообщения исключений часто содержат адрес запроса с токеном).
      * Каждый шаблон заменяет только секретную часть.
      */
-    private const TEXT_SECRET_PATTERNS = [
+    private const array TEXT_SECRET_PATTERNS = [
         // Токен Telegram-бота в адресе: /bot123456:ABC-def/sendMessage
         '~/bot\d+:[A-Za-z0-9_-]+~' => '/bot***',
         // Заголовки и значения вида «Bearer xxx», «Basic xxx»

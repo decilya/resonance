@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Тело запроса POST /hh/connect/verify: код из сообщения hh.ru.
  */
-final class ConnectVerifyPayload
+final readonly class ConnectVerifyPayload
 {
     /**
      * @param string $code Код из сообщения hh.ru (4–8 цифр); нигде не сохраняется
@@ -18,7 +18,7 @@ final class ConnectVerifyPayload
         #[Assert\NotBlank]
         #[Assert\Regex(pattern: '/^\d{4,8}$/', message: 'Код состоит из 4–8 цифр')]
         #[\SensitiveParameter]
-        public readonly string $code,
+        public string $code,
     ) {
     }
 }

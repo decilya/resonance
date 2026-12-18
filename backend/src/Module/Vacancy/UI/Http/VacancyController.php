@@ -22,7 +22,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
 /**
  * Вакансии (TZ 10, «Вакансии»): список с фильтром, карточка с оценкой, правка кодового слова.
  */
-final class VacancyController
+final readonly class VacancyController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -31,10 +31,10 @@ final class VacancyController
      * @param UpdateCodeWordHandler $codeWordHandler Правка кодового слова
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly ListVacanciesQueryHandler $listHandler,
-        private readonly GetVacancyQueryHandler $getHandler,
-        private readonly UpdateCodeWordHandler $codeWordHandler,
+        private OwnerProviderInterface $owner,
+        private ListVacanciesQueryHandler $listHandler,
+        private GetVacancyQueryHandler $getHandler,
+        private UpdateCodeWordHandler $codeWordHandler,
     ) {
     }
 

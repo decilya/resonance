@@ -16,7 +16,7 @@ use Doctrine\DBAL\Connection;
 final class DoctrineLetterSettingsRepository implements LetterSettingsRepositoryInterface
 {
     /** Модель для писем по умолчанию (совпадает со значением по умолчанию столбца llm_model). */
-    private const DEFAULT_MODEL = 'qwen2.5:14b-instruct-q4_K_M';
+    private const string DEFAULT_MODEL = 'qwen2.5:14b-instruct-q4_K_M';
 
     /**
      * @param Connection $connection Подключение к базе

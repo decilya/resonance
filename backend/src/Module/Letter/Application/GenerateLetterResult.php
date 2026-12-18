@@ -7,7 +7,7 @@ namespace App\Module\Letter\Application;
 /**
  * Итог генерации: созданный отклик и письмо, прошедшее проверку.
  */
-final class GenerateLetterResult
+final readonly class GenerateLetterResult
 {
     /**
      * @param string $replyId UUID отклика в состоянии «в очереди»
@@ -17,11 +17,11 @@ final class GenerateLetterResult
      * @param bool $wasAlreadyQueued true, если отклик для этой пары «владелец и вакансия» уже был (повторная доставка): событие не пишется
      */
     public function __construct(
-        public readonly string $replyId,
-        public readonly string $letterText,
-        public readonly int $attemptCount,
-        public readonly string $providerName,
-        public readonly bool $wasAlreadyQueued = false,
+        public string $replyId,
+        public string $letterText,
+        public int $attemptCount,
+        public string $providerName,
+        public bool $wasAlreadyQueued = false,
     ) {
     }
 }

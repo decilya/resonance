@@ -7,7 +7,7 @@ namespace App\Module\Letter\Domain;
 /**
  * Настройки генерации писем владельца.
  */
-final class LetterSettings
+final readonly class LetterSettings
 {
     /**
      * @param string $systemPrompt Основное задание модели; пустое — применяется заводское (LetterPrompt::DEFAULT)
@@ -17,11 +17,11 @@ final class LetterSettings
      * @param string $model Модель для генерации, например qwen2.5:14b-instruct-q4_K_M
      */
     public function __construct(
-        public readonly string $systemPrompt,
-        public readonly string $aiInstructions,
-        public readonly LetterTone $tone,
-        public readonly string $contacts,
-        public readonly string $model,
+        public string $systemPrompt,
+        public string $aiInstructions,
+        public LetterTone $tone,
+        public string $contacts,
+        public string $model,
     ) {
     }
 }

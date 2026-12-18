@@ -63,6 +63,7 @@ use Tests\Support\InMemoryReplyWindow;
 use Tests\Support\InMemorySendingPause;
 use Tests\Support\RecordingHeartbeatReporter;
 use Tests\Support\RecordingOperatorNotifier;
+use Tests\Support\SendReplyHandlerFactory;
 use Tests\Support\SequenceHhReplyClient;
 use Tests\Support\StopWhenQueueEmpty;
 use Tests\Support\VacancyFactory;
@@ -78,9 +79,9 @@ use Tests\Unit\Module\Vacancy\FakeVacancySearchGateway;
  */
 final class EndToEndPipelineTest extends IntegrationTestCase
 {
-    private const GOOD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Ваш стек совпадает с моим опытом.';
+    private const string GOOD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Ваш стек совпадает с моим опытом.';
 
-    private const RETRY_TOPIC = 'reply.send.retry';
+    private const string RETRY_TOPIC = 'reply.send.retry';
 
     private string $userId;
 
@@ -325,7 +326,7 @@ final class EndToEndPipelineTest extends IntegrationTestCase
                 new DbalActiveResumeProvider($this->connection),
             ),
             new SendReplyMessageHandler(
-                new SendReplyHandler(
+                SendReplyHandlerFactory::create(
                     new DoctrineReplyRepository($this->connection),
                     $this->hhReplies,
                     new InMemoryReplyWindow(),

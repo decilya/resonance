@@ -19,7 +19,7 @@ use Symfony\Component\Uid\Uuid;
  * Модель дорогая, поэтому вызывается только если вакансию не отсеяло ни одно простое правило.
  * Обращение к модели происходит до транзакции: внешних вызовов внутри транзакции быть не должно.
  */
-final class FilterVacancyHandler
+final readonly class FilterVacancyHandler
 {
     /**
      * @param iterable<HardFilterRuleInterface> $hardRules Правила, уже отсортированные по приоритету (контейнер собирает по метке)
@@ -29,11 +29,11 @@ final class FilterVacancyHandler
      * @param TransactionRunnerInterface $transactions Граница транзакции
      */
     public function __construct(
-        private readonly iterable $hardRules,
-        private readonly AiVacancyFilterInterface $aiFilter,
-        private readonly VacancyEvaluationRepositoryInterface $evaluations,
-        private readonly OutboxRecorderInterface $outbox,
-        private readonly TransactionRunnerInterface $transactions,
+        private iterable $hardRules,
+        private AiVacancyFilterInterface $aiFilter,
+        private VacancyEvaluationRepositoryInterface $evaluations,
+        private OutboxRecorderInterface $outbox,
+        private TransactionRunnerInterface $transactions,
     ) {
     }
 

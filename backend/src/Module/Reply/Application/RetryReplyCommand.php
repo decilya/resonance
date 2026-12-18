@@ -7,15 +7,15 @@ namespace App\Module\Reply\Application;
 /**
  * Задание повторить отклик вручную (POST /replies/{id}/retry).
  */
-final class RetryReplyCommand
+final readonly class RetryReplyCommand
 {
     /**
      * @param string $userId UUID владельца
      * @param string $replyId UUID отклика
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly string $replyId,
+        public string $userId,
+        public string $replyId,
     ) {
     }
 }

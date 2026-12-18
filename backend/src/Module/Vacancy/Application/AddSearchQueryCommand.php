@@ -7,15 +7,15 @@ namespace App\Module\Vacancy\Application;
 /**
  * Задание добавить поисковую фразу (POST /search-queries).
  */
-final class AddSearchQueryCommand
+final readonly class AddSearchQueryCommand
 {
     /**
      * @param string $userId UUID владельца
      * @param string $queryText Текст фразы как ввёл владелец
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly string $queryText,
+        public string $userId,
+        public string $queryText,
     ) {
     }
 }

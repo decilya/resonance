@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * Вакансия в списке: основные поля и итог отбора. Без полного описания.
  */
-final class VacancySummary
+final readonly class VacancySummary
 {
     /**
      * @param string $id UUID вакансии
@@ -28,20 +28,20 @@ final class VacancySummary
      * @param int|null $aiScore Оценка модели 0–100; null, если модель не оценивала
      */
     public function __construct(
-        public readonly string $id,
-        public readonly string $hhVacancyId,
-        public readonly string $title,
-        public readonly ?string $companyName,
-        public readonly ?int $salaryFrom,
-        public readonly ?int $salaryTo,
-        public readonly ?string $currency,
-        public readonly ?string $city,
-        public readonly string $url,
-        public readonly ?string $codeWord,
-        public readonly DateTimeImmutable $publishedAt,
-        public readonly VacancyEvaluationState $evaluationState,
-        public readonly ?string $evaluationReason,
-        public readonly ?int $aiScore,
+        public string $id,
+        public string $hhVacancyId,
+        public string $title,
+        public ?string $companyName,
+        public ?int $salaryFrom,
+        public ?int $salaryTo,
+        public ?string $currency,
+        public ?string $city,
+        public string $url,
+        public ?string $codeWord,
+        public DateTimeImmutable $publishedAt,
+        public VacancyEvaluationState $evaluationState,
+        public ?string $evaluationReason,
+        public ?int $aiScore,
     ) {
     }
 }

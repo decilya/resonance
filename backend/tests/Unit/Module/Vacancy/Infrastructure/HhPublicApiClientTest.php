@@ -7,7 +7,9 @@ namespace Tests\Unit\Module\Vacancy\Infrastructure;
 use App\Module\Vacancy\Application\HhAccessDeniedException;
 use App\Module\Vacancy\Application\HhApiUnavailableException;
 use App\Module\Vacancy\Application\HhRateLimitedException;
+use App\Module\Vacancy\Infrastructure\HhJsonReader;
 use App\Module\Vacancy\Infrastructure\HhPublicApiClient;
+use App\Module\Vacancy\Infrastructure\HhVacancyMapper;
 use App\Shared\Infrastructure\Resilience\HhRateBucket;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -21,7 +23,7 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
  */
 final class HhPublicApiClientTest extends TestCase
 {
-    private const API_BASE_URL = 'https://api.hh.ru';
+    private const string API_BASE_URL = 'https://api.hh.ru';
 
     /**
      * Страница выдачи даёт номера вакансий и число страниц.
@@ -154,6 +156,20 @@ final class HhPublicApiClientTest extends TestCase
     }
 
     /**
+     * Ответ hh.ru не JSON (например, страница шлюза): это недоступность hh.ru, а не необработанное исключение разбора.
+     *
+     * @return void
+     */
+    public function testUnreadableBodyBecomesUnavailable(): void
+    {
+        $client = $this->clientAnswering(new MockResponse('<html>bad gateway</html>'));
+
+        $this->expectException(HhApiUnavailableException::class);
+
+        $client->searchPage('php', 0);
+    }
+
+    /**
      * Токен-бакет исчерпан: к hh.ru не ходим, сообщаем сколько ждать.
      *
      * @return void
@@ -166,7 +182,7 @@ final class HhPublicApiClientTest extends TestCase
 
             return new MockResponse(json_encode(['items' => [], 'pages' => 1], JSON_THROW_ON_ERROR));
         }, self::API_BASE_URL);
-        $client = new HhPublicApiClient($httpClient, $this->bucketAllowing(1), self::API_BASE_URL);
+        $client = new HhPublicApiClient($httpClient, $this->bucketAllowing(1), self::API_BASE_URL, $reader = new HhJsonReader(), new HhVacancyMapper($reader));
         $client->searchPage('php', 0);
 
         try {
@@ -186,7 +202,7 @@ final class HhPublicApiClientTest extends TestCase
      */
     private function clientAnswering(MockResponse $response): HhPublicApiClient
     {
-        return new HhPublicApiClient(new MockHttpClient($response, self::API_BASE_URL), $this->bucketAllowing(30), self::API_BASE_URL);
+        return new HhPublicApiClient(new MockHttpClient($response, self::API_BASE_URL), $this->bucketAllowing(30), self::API_BASE_URL, $reader = new HhJsonReader(), new HhVacancyMapper($reader));
     }
 
     /**

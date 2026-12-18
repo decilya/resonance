@@ -11,15 +11,15 @@ use OutOfBoundsException;
 /**
  * Помечает письмо отклика плохим: текст попадает в набор эталонов для ночного прогона (TZ 8.6.7).
  */
-final class MarkBadLetterHandler
+final readonly class MarkBadLetterHandler
 {
     /**
      * @param ReplyRepositoryInterface $replies Хранилище откликов
      * @param LetterFeedbackRepositoryInterface $feedback Пометки писем
      */
     public function __construct(
-        private readonly ReplyRepositoryInterface $replies,
-        private readonly LetterFeedbackRepositoryInterface $feedback,
+        private ReplyRepositoryInterface $replies,
+        private LetterFeedbackRepositoryInterface $feedback,
     ) {
     }
 

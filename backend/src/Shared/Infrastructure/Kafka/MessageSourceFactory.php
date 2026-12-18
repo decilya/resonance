@@ -11,7 +11,7 @@ use Psr\Log\LoggerInterface;
  * Создаёт источники сообщений Kafka для группы: адрес брокеров, часы и журнал задаются один раз, здесь.
  * Ею пользуются получатели групп и ручное переигрывание очереди необработанных.
  */
-final class MessageSourceFactory
+final readonly class MessageSourceFactory
 {
     /**
      * @param string $brokers Адреса брокеров через запятую
@@ -19,9 +19,9 @@ final class MessageSourceFactory
      * @param LoggerInterface $logger Журнал
      */
     public function __construct(
-        private readonly string $brokers,
-        private readonly ClockInterface $clock,
-        private readonly LoggerInterface $logger,
+        private string $brokers,
+        private ClockInterface $clock,
+        private LoggerInterface $logger,
     ) {
     }
 

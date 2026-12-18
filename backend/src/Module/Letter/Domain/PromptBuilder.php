@@ -15,7 +15,7 @@ use App\Module\Vacancy\Domain\Vacancy;
 final class PromptBuilder
 {
     /** Сколько знаков описания вакансии отдаём модели. */
-    private const DESCRIPTION_LIMIT_CHARACTERS = 6000;
+    private const int DESCRIPTION_LIMIT_CHARACTERS = 6000;
 
     /**
      * Собирает системное сообщение и сообщение пользователя.

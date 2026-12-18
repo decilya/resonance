@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * Итог подтверждения кода: исход, состояние браузера после входа и срок сессии.
  */
-final class AuthVerifyOutcome
+final readonly class AuthVerifyOutcome
 {
     /**
      * @param AuthVerifyStatus $status Исход
@@ -17,9 +17,9 @@ final class AuthVerifyOutcome
      * @param DateTimeImmutable|null $expiresAt Когда сессия истекает; null, если hh.ru срок не сообщил
      */
     public function __construct(
-        public readonly AuthVerifyStatus $status,
-        public readonly string $storageState,
-        public readonly ?DateTimeImmutable $expiresAt,
+        public AuthVerifyStatus $status,
+        public string $storageState,
+        public ?DateTimeImmutable $expiresAt,
     ) {
     }
 }

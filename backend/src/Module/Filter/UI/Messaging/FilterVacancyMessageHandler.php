@@ -20,7 +20,7 @@ use OutOfBoundsException;
 /**
  * Адаптер сообщения vacancy.parsed: собирает вакансию, настройки и владельца и запускает отбор.
  */
-final class FilterVacancyMessageHandler implements MessageHandlerInterface
+final readonly class FilterVacancyMessageHandler implements MessageHandlerInterface
 {
     /**
      * @param FilterVacancyHandler $filterVacancy Обработчик отбора
@@ -29,10 +29,10 @@ final class FilterVacancyMessageHandler implements MessageHandlerInterface
      * @param OwnerProviderInterface $owner Владелец системы
      */
     public function __construct(
-        private readonly FilterVacancyHandler $filterVacancy,
-        private readonly VacancyRepositoryInterface $vacancies,
-        private readonly FilterSettingsRepositoryInterface $settings,
-        private readonly OwnerProviderInterface $owner,
+        private FilterVacancyHandler $filterVacancy,
+        private VacancyRepositoryInterface $vacancies,
+        private FilterSettingsRepositoryInterface $settings,
+        private OwnerProviderInterface $owner,
     ) {
     }
 

@@ -12,7 +12,7 @@ use InvalidArgumentException;
  * Неизменяемый объект-значение. Проверяет себя при создании, поэтому
  * в системе не может появиться блоб, который заведомо нельзя расшифровать.
  */
-final class EncryptedSessionBlob
+final readonly class EncryptedSessionBlob
 {
     /**
      * @param string $ciphertext Шифртекст (непустой)
@@ -21,9 +21,9 @@ final class EncryptedSessionBlob
      * @throws InvalidArgumentException Если любое из значений некорректно
      */
     public function __construct(
-        public readonly string $ciphertext,
-        public readonly string $nonce,
-        public readonly int $keyVersion,
+        public string $ciphertext,
+        public string $nonce,
+        public int $keyVersion,
     ) {
         if ($ciphertext === '') {
             throw new InvalidArgumentException('Шифртекст не может быть пустым');

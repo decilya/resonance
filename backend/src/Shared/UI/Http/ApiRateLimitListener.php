@@ -13,18 +13,18 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
  * на методы подключения hh.ru (TZ 10). Работает после проверки токена: ключ ограничения — хэш токена.
  */
 #[AsEventListener(event: 'kernel.request', method: 'onRequest', priority: 5)]
-final class ApiRateLimitListener
+final readonly class ApiRateLimitListener
 {
     /** Путь методов подключения hh.ru, у которых свой строгий предел. */
-    private const CONNECT_PATH_PREFIX = '/api/v1/hh/connect';
+    private const string CONNECT_PATH_PREFIX = '/api/v1/hh/connect';
 
     /**
      * @param RateLimiterFactory $apiGlobalLimiter Общий предел на токен
      * @param RateLimiterFactory $apiConnectLimiter Предел на методы подключения
      */
     public function __construct(
-        private readonly RateLimiterFactory $apiGlobalLimiter,
-        private readonly RateLimiterFactory $apiConnectLimiter,
+        private RateLimiterFactory $apiGlobalLimiter,
+        private RateLimiterFactory $apiConnectLimiter,
     ) {
     }
 

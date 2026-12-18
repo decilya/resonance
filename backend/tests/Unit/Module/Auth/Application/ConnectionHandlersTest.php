@@ -41,9 +41,9 @@ use Tests\Unit\Module\Auth\InMemoryHhSessionRepository;
  */
 final class ConnectionHandlersTest extends TestCase
 {
-    private const USER_ID = '018f0000-0000-7000-8000-00000000aaaa';
+    private const string USER_ID = '018f0000-0000-7000-8000-00000000aaaa';
 
-    private const STORAGE_STATE = '{"cookies":[{"name":"hhtoken","value":"abc","domain":".hh.ru"}]}';
+    private const string STORAGE_STATE = '{"cookies":[{"name":"hhtoken","value":"abc","domain":".hh.ru"}]}';
 
     private InMemoryHhSessionRepository $sessions;
 

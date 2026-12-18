@@ -19,10 +19,10 @@ use Doctrine\DBAL\Connection;
 final class LeaseClaimRepository implements OutboxBacklogInterface
 {
     /** Сколько попыток отправки допускается, прежде чем событие будет припарковано. */
-    public const MAX_ATTEMPTS = 5;
+    public const int MAX_ATTEMPTS = 5;
 
     /** Размер пачки по умолчанию. */
-    public const DEFAULT_BATCH_SIZE = 50;
+    public const int DEFAULT_BATCH_SIZE = 50;
 
     /**
      * @param Connection $connection Подключение к базе

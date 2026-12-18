@@ -7,7 +7,7 @@ namespace App\Module\Vacancy\Application;
 /**
  * Страница списка с данными для постраничной навигации.
  */
-final class VacancyListResult
+final readonly class VacancyListResult
 {
     /**
      * @param list<VacancySummary> $items Вакансии страницы
@@ -17,11 +17,11 @@ final class VacancyListResult
      * @param int $totalPages Всего страниц (не меньше 1)
      */
     public function __construct(
-        public readonly array $items,
-        public readonly int $page,
-        public readonly int $perPage,
-        public readonly int $total,
-        public readonly int $totalPages,
+        public array $items,
+        public int $page,
+        public int $perPage,
+        public int $total,
+        public int $totalPages,
     ) {
     }
 }

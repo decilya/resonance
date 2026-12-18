@@ -22,10 +22,10 @@ use OutOfBoundsException;
 /**
  * Адаптер сообщения vacancy.filtered: для прошедшей отбор вакансии собирает резюме и настройки и пишет письмо.
  */
-final class GenerateLetterMessageHandler implements MessageHandlerInterface
+final readonly class GenerateLetterMessageHandler implements MessageHandlerInterface
 {
     /** Через сколько секунд вернуться к письму, когда предел расходов на платные модели исчерпан. */
-    private const SPEND_LIMIT_RECHECK_SECONDS = 3600;
+    private const int SPEND_LIMIT_RECHECK_SECONDS = 3600;
 
     /**
      * @param GenerateLetterHandler $generateLetter Обработчик генерации письма
@@ -34,10 +34,10 @@ final class GenerateLetterMessageHandler implements MessageHandlerInterface
      * @param ActiveResumeProviderInterface $resumes Поставщик активного резюме
      */
     public function __construct(
-        private readonly GenerateLetterHandler $generateLetter,
-        private readonly VacancyRepositoryInterface $vacancies,
-        private readonly LetterSettingsRepositoryInterface $settings,
-        private readonly ActiveResumeProviderInterface $resumes,
+        private GenerateLetterHandler $generateLetter,
+        private VacancyRepositoryInterface $vacancies,
+        private LetterSettingsRepositoryInterface $settings,
+        private ActiveResumeProviderInterface $resumes,
     ) {
     }
 

@@ -10,15 +10,15 @@ namespace App\Module\Filter\Domain;
  * Вместо null/строки у правила явный объект с состоянием, поэтому «подходит»
  * нельзя спутать с «причина не заполнена».
  */
-final class RuleVerdict
+final readonly class RuleVerdict
 {
     /**
      * @param bool $rejected true, если правило отсеяло вакансию
      * @param string $reason Причина отсева; пусто, когда вакансия подходит
      */
     private function __construct(
-        private readonly bool $rejected,
-        public readonly string $reason,
+        private bool $rejected,
+        public string $reason,
     ) {
     }
 

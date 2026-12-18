@@ -18,7 +18,7 @@ use RdKafka\Producer;
 final class KafkaEventProducer implements EventProducerInterface
 {
     /** Сколько ждать подтверждения доставки, миллисекунд. */
-    private const DELIVERY_TIMEOUT_MS = 10000;
+    private const int DELIVERY_TIMEOUT_MS = 10000;
 
     private ?Producer $producer = null;
 

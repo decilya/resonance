@@ -7,7 +7,7 @@ namespace App\Module\Vacancy\Application;
 /**
  * Запрос страницы списка вакансий.
  */
-final class ListVacanciesQuery
+final readonly class ListVacanciesQuery
 {
     /**
      * @param string $userId UUID владельца
@@ -16,10 +16,10 @@ final class ListVacanciesQuery
      * @param int $perPage Размер страницы
      */
     public function __construct(
-        public readonly string $userId,
-        public readonly VacancyListFilter $filter,
-        public readonly int $page,
-        public readonly int $perPage,
+        public string $userId,
+        public VacancyListFilter $filter,
+        public int $page,
+        public int $perPage,
     ) {
     }
 }

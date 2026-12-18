@@ -7,7 +7,7 @@ namespace App\Module\Letter\Application;
 /**
  * Состояние одного источника языковой модели для показа владельцу.
  */
-final class LlmProviderStatus
+final readonly class LlmProviderStatus
 {
     /**
      * @param string $name Имя источника, например ollama или deepseek
@@ -15,9 +15,9 @@ final class LlmProviderStatus
      * @param bool $circuitOpen true, если предохранитель открыт: после серии отказов источник временно не используется
      */
     public function __construct(
-        public readonly string $name,
-        public readonly bool $isPaid,
-        public readonly bool $circuitOpen,
+        public string $name,
+        public bool $isPaid,
+        public bool $circuitOpen,
     ) {
     }
 }

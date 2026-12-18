@@ -12,10 +12,10 @@ namespace App\Shared\Infrastructure\Maintenance;
 final class ExpiredDataPurger
 {
     /** Сколько дней хранятся опубликованные исходящие события. */
-    private const OUTBOX_RETENTION_DAYS = 7;
+    private const int OUTBOX_RETENTION_DAYS = 7;
 
     /** Сколько дней хранится журнал действий. */
-    private const AGENT_LOG_RETENTION_DAYS = 90;
+    private const int AGENT_LOG_RETENTION_DAYS = 90;
 
     /**
      * @param RetentionRepository $retention Удаление в базе

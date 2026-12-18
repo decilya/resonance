@@ -14,19 +14,19 @@ use App\Shared\Infrastructure\Logging\TextScrubber;
  * Запись неудач в Kafka (TZ 5.4): топик повторов один, уровень паузы живёт в заголовках, а не в имени топика;
  * необработанные сообщения уходят в очередь своего конвейера с историей попыток.
  */
-final class KafkaFailureRouter implements FailureRouterInterface
+final readonly class KafkaFailureRouter implements FailureRouterInterface
 {
     /** Заголовок: код ошибки (имя исключения или причина кратко). */
-    public const HEADER_ERROR_CODE = 'error-code';
+    public const string HEADER_ERROR_CODE = 'error-code';
 
     /** Заголовок: текст ошибки без секретов. */
-    public const HEADER_ERROR_TEXT = 'error-text';
+    public const string HEADER_ERROR_TEXT = 'error-text';
 
     /** Заголовок: история попыток в виде JSON-списка. */
-    public const HEADER_ATTEMPT_HISTORY = 'attempt-history';
+    public const string HEADER_ATTEMPT_HISTORY = 'attempt-history';
 
     /** Наибольшая длина текста ошибки в заголовке, знаков. */
-    private const MAX_ERROR_TEXT_LENGTH = 500;
+    private const int MAX_ERROR_TEXT_LENGTH = 500;
 
     /**
      * @param EventProducerInterface $producer Отправитель в Kafka (с подтверждением всеми копиями)
@@ -36,11 +36,11 @@ final class KafkaFailureRouter implements FailureRouterInterface
      * @param array<string, string> $deadLetterTopicBySource Очередь необработанных по исходному топику
      */
     public function __construct(
-        private readonly EventProducerInterface $producer,
-        private readonly ClockInterface $clock,
-        private readonly TextScrubber $scrubber,
-        private readonly string $retryTopic,
-        private readonly array $deadLetterTopicBySource,
+        private EventProducerInterface $producer,
+        private ClockInterface $clock,
+        private TextScrubber $scrubber,
+        private string $retryTopic,
+        private array $deadLetterTopicBySource,
     ) {
     }
 

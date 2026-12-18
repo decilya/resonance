@@ -13,7 +13,7 @@ use App\Shared\Domain\TransactionRunnerInterface;
  * Ставит задания на поиск (TZ 4.3, п. 1): по событию vacancy.search.request на каждую включённую фразу,
  * через outbox одной транзакцией. Сам поиск делает получатель группы vacancy-parser.
  */
-final class EnqueueSearchRequestsHandler
+final readonly class EnqueueSearchRequestsHandler
 {
     /**
      * @param SearchQueryRepositoryInterface $searchQueries Хранилище поисковых фраз
@@ -21,9 +21,9 @@ final class EnqueueSearchRequestsHandler
      * @param TransactionRunnerInterface $transactions Граница транзакции
      */
     public function __construct(
-        private readonly SearchQueryRepositoryInterface $searchQueries,
-        private readonly OutboxRecorderInterface $outbox,
-        private readonly TransactionRunnerInterface $transactions,
+        private SearchQueryRepositoryInterface $searchQueries,
+        private OutboxRecorderInterface $outbox,
+        private TransactionRunnerInterface $transactions,
     ) {
     }
 

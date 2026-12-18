@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Управление помощником (TZ 10, «Помощник»): включить, выключить, посмотреть состояние.
  */
-final class AgentController
+final readonly class AgentController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -25,10 +25,10 @@ final class AgentController
      * @param AgentStatusQueryHandler $statusHandler Состояние
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly StartAgentHandler $startHandler,
-        private readonly StopAgentHandler $stopHandler,
-        private readonly AgentStatusQueryHandler $statusHandler,
+        private OwnerProviderInterface $owner,
+        private StartAgentHandler $startHandler,
+        private StopAgentHandler $stopHandler,
+        private AgentStatusQueryHandler $statusHandler,
     ) {
     }
 

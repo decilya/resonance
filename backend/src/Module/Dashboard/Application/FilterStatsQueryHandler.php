@@ -10,18 +10,18 @@ use DateTimeZone;
 /**
  * Сводка причин отсева за период: сначала самые частые.
  */
-final class FilterStatsQueryHandler
+final readonly class FilterStatsQueryHandler
 {
     /** Часовой пояс календарных суток. */
-    private const TIMEZONE = 'Europe/Moscow';
+    private const string TIMEZONE = 'Europe/Moscow';
 
     /**
      * @param DashboardReadModelInterface $readModel Запросы к таблицам
      * @param ClockInterface $clock Часы
      */
     public function __construct(
-        private readonly DashboardReadModelInterface $readModel,
-        private readonly ClockInterface $clock,
+        private DashboardReadModelInterface $readModel,
+        private ClockInterface $clock,
     ) {
     }
 

@@ -10,15 +10,15 @@ use App\Shared\Domain\SendingPauseInterface;
 /**
  * Отключает hh.ru: удаляет сессию и ставит отправку откликов на паузу до нового подключения.
  */
-final class DisconnectHhHandler
+final readonly class DisconnectHhHandler
 {
     /**
      * @param HhSessionRepositoryInterface $sessions Хранилище сессий
      * @param SendingPauseInterface $sendingPause Пауза отправки
      */
     public function __construct(
-        private readonly HhSessionRepositoryInterface $sessions,
-        private readonly SendingPauseInterface $sendingPause,
+        private HhSessionRepositoryInterface $sessions,
+        private SendingPauseInterface $sendingPause,
     ) {
     }
 

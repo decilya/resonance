@@ -28,7 +28,7 @@ use DateTimeImmutable;
 final class SidecarHhAuthClient implements HhAuthGatewayInterface
 {
     /** Таймаут входа, секунд (TZ 13). */
-    private const LOGIN_TIMEOUT_SECONDS = 60;
+    private const int LOGIN_TIMEOUT_SECONDS = 60;
 
     /**
      * @param SidecarHttpClient $sidecar Обращение к браузерному процессу

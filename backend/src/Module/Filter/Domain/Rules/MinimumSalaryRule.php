@@ -18,7 +18,7 @@ use App\Module\Vacancy\Domain\Vacancy;
 final class MinimumSalaryRule implements HardFilterRuleInterface
 {
     /** Валюта, в которой задан порог владельца: вакансии в другой валюте по зарплате не отсеиваются. */
-    public const THRESHOLD_CURRENCY = 'RUB';
+    public const string THRESHOLD_CURRENCY = 'RUB';
 
     /**
      * Имя правила для причины отсева и сводки.

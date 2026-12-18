@@ -22,7 +22,7 @@ use Tests\Support\RecordingOutboxRecorder;
  */
 final class RetryReplyConsoleCommandTest extends TestCase
 {
-    private const REPLY_ID = '018f0000-0000-7000-8000-00000000cccc';
+    private const string REPLY_ID = '018f0000-0000-7000-8000-00000000cccc';
 
     private InMemoryReplyRepository $replies;
 

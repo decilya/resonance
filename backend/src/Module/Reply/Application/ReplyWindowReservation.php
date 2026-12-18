@@ -7,7 +7,7 @@ namespace App\Module\Reply\Application;
 /**
  * Итог попытки занять место в скользящем окне суточного предела откликов.
  */
-final class ReplyWindowReservation
+final readonly class ReplyWindowReservation
 {
     /**
      * @param bool $granted true, если место занято и отправлять можно
@@ -16,10 +16,10 @@ final class ReplyWindowReservation
      * @param int $secondsUntilFree Через сколько секунд освободится место при отказе; 0, если место занято
      */
     public function __construct(
-        public readonly bool $granted,
-        public readonly string $reservationId,
-        public readonly int $usedCount,
-        public readonly int $secondsUntilFree,
+        public bool $granted,
+        public string $reservationId,
+        public int $usedCount,
+        public int $secondsUntilFree,
     ) {
     }
 }

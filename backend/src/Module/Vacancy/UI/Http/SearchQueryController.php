@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * Поисковые фразы владельца (TZ 10): список, добавление, удаление. Читать и удалять достаточно хранилища напрямую,
  * добавление идёт через обработчик, потому что у него есть правила (единый вид текста, предел числа фраз).
  */
-final class SearchQueryController
+final readonly class SearchQueryController
 {
     /**
      * @param OwnerProviderInterface $owner Владелец системы
@@ -28,9 +28,9 @@ final class SearchQueryController
      * @param SearchQueryRepositoryInterface $searchQueries Хранилище фраз
      */
     public function __construct(
-        private readonly OwnerProviderInterface $owner,
-        private readonly AddSearchQueryHandler $addHandler,
-        private readonly SearchQueryRepositoryInterface $searchQueries,
+        private OwnerProviderInterface $owner,
+        private AddSearchQueryHandler $addHandler,
+        private SearchQueryRepositoryInterface $searchQueries,
     ) {
     }
 

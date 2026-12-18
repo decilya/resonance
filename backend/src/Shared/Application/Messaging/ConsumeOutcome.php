@@ -7,7 +7,7 @@ namespace App\Shared\Application\Messaging;
 /**
  * Итог обработки сообщения: подтвердить, повторить, отложить или отправить в очередь необработанных.
  */
-final class ConsumeOutcome
+final readonly class ConsumeOutcome
 {
     /**
      * @param ConsumeOutcomeKind $kind Что делать с сообщением
@@ -15,9 +15,9 @@ final class ConsumeOutcome
      * @param string $reason Причина для журнала и заголовков (без секретов)
      */
     private function __construct(
-        public readonly ConsumeOutcomeKind $kind,
-        public readonly int $delaySeconds,
-        public readonly string $reason,
+        public ConsumeOutcomeKind $kind,
+        public int $delaySeconds,
+        public string $reason,
     ) {
     }
 

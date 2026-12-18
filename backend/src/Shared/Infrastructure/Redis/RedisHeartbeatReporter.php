@@ -15,21 +15,21 @@ use Redis;
  * а промежуточное состояние «давно не бился, но запись ещё есть» читатель
  * определяет по сохранённому времени (порог протухания — 90 секунд).
  */
-final class RedisHeartbeatReporter implements HeartbeatReporterInterface
+final readonly class RedisHeartbeatReporter implements HeartbeatReporterInterface
 {
     /** Префикс ключей сердцебиения в Redis. */
-    public const KEY_PREFIX = 'heartbeat:';
+    public const string KEY_PREFIX = 'heartbeat:';
 
     /** Срок жизни ключа, секунд: заметно больше порога протухания, чтобы «протухший» отличался от «исчез». */
-    public const TTL_SECONDS = 600;
+    public const int TTL_SECONDS = 600;
 
     /**
      * @param Redis $redis Подключение к Redis
      * @param ClockInterface $clock Часы, по которым записывается момент удара
      */
     public function __construct(
-        private readonly Redis $redis,
-        private readonly ClockInterface $clock,
+        private Redis $redis,
+        private ClockInterface $clock,
     ) {
     }
 

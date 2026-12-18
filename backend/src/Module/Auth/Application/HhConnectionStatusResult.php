@@ -10,7 +10,7 @@ use DateTimeImmutable;
 /**
  * Состояние подключения hh.ru для страницы подключения.
  */
-final class HhConnectionStatusResult
+final readonly class HhConnectionStatusResult
 {
     /**
      * @param bool $connected Подключён ли владелец
@@ -19,10 +19,10 @@ final class HhConnectionStatusResult
      * @param ConnectionMethod|null $connectionMethod Способ подключения; null, если не подключён
      */
     public function __construct(
-        public readonly bool $connected,
-        public readonly ?string $contactType,
-        public readonly ?DateTimeImmutable $expiresAt,
-        public readonly ?ConnectionMethod $connectionMethod,
+        public bool $connected,
+        public ?string $contactType,
+        public ?DateTimeImmutable $expiresAt,
+        public ?ConnectionMethod $connectionMethod,
     ) {
     }
 }

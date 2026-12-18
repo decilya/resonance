@@ -7,7 +7,7 @@ namespace App\Module\Reply\Application;
 /**
  * Страница списка откликов с данными для постраничной навигации.
  */
-final class ReplyListResult
+final readonly class ReplyListResult
 {
     /**
      * @param list<ReplyListItem> $items Отклики страницы
@@ -17,11 +17,11 @@ final class ReplyListResult
      * @param int $totalPages Всего страниц (не меньше 1)
      */
     public function __construct(
-        public readonly array $items,
-        public readonly int $page,
-        public readonly int $perPage,
-        public readonly int $total,
-        public readonly int $totalPages,
+        public array $items,
+        public int $page,
+        public int $perPage,
+        public int $total,
+        public int $totalPages,
     ) {
     }
 }

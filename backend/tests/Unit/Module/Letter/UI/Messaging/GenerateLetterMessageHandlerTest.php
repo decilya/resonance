@@ -32,11 +32,11 @@ use Tests\Unit\Module\Vacancy\InMemoryVacancyRepository;
  */
 final class GenerateLetterMessageHandlerTest extends TestCase
 {
-    private const USER_ID = '018f0000-0000-7000-8000-00000000aaaa';
+    private const string USER_ID = '018f0000-0000-7000-8000-00000000aaaa';
 
-    private const GOOD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Ваш стек совпадает с моим опытом.';
+    private const string GOOD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Ваш стек совпадает с моим опытом.';
 
-    private const BAD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Буду рад обсудить детали. С уважением.';
+    private const string BAD_LETTER = 'Пять лет пишу на PHP и Symfony. Делал высоконагруженные API с PostgreSQL и Kafka. Буду рад обсудить детали. С уважением.';
 
     private InMemoryVacancyRepository $vacancies;
 

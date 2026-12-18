@@ -16,10 +16,10 @@ use Redis;
  * Lua-сценарием на стороне Redis, поэтому два процесса не могут проскочить предел одновременно
  * (TZ 8.7.3).
  */
-final class RedisSlidingReplyWindow implements SlidingReplyWindowInterface
+final readonly class RedisSlidingReplyWindow implements SlidingReplyWindowInterface
 {
     /** Префикс ключей окна. */
-    public const KEY_PREFIX = 'reply-window:';
+    public const string KEY_PREFIX = 'reply-window:';
 
     /** Длина окна, миллисекунд (24 часа). */
     private const WINDOW_MILLISECONDS = 86_400_000;
@@ -49,8 +49,8 @@ LUA;
      * @param int $dailyLimit Жёсткий предел откликов за окно (200)
      */
     public function __construct(
-        private readonly Redis $redis,
-        private readonly int $dailyLimit,
+        private Redis $redis,
+        private int $dailyLimit,
     ) {
     }
 

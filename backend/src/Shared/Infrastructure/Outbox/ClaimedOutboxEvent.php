@@ -7,7 +7,7 @@ namespace App\Shared\Infrastructure\Outbox;
 /**
  * Исходящее событие, захваченное отправителем: всё нужное для отправки в Kafka.
  */
-final class ClaimedOutboxEvent
+final readonly class ClaimedOutboxEvent
 {
     /**
      * @param string $id UUID строки в outbox_events
@@ -19,13 +19,13 @@ final class ClaimedOutboxEvent
      * @param int $attempts Сколько попыток отправки уже сделано, считая текущую
      */
     public function __construct(
-        public readonly string $id,
-        public readonly string $eventType,
-        public readonly string $topic,
-        public readonly string $messageKey,
-        public readonly string $correlationId,
-        public readonly string $bodyJson,
-        public readonly int $attempts,
+        public string $id,
+        public string $eventType,
+        public string $topic,
+        public string $messageKey,
+        public string $correlationId,
+        public string $bodyJson,
+        public int $attempts,
     ) {
     }
 }

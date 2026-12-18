@@ -8,23 +8,20 @@ use App\Module\Letter\Application\LlmProviderInterface;
 use App\Module\Letter\Application\LlmRequest;
 use App\Module\Letter\Application\LlmResponse;
 use App\Module\Letter\Application\LlmUnavailableException;
-use JsonException;
-use Symfony\Component\HttpClient\Exception\TransportException;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
+use App\Shared\Infrastructure\Ollama\OllamaChatClient;
+use App\Shared\Infrastructure\Ollama\OllamaUnavailableException;
 
 /**
  * Локальная модель через Ollama (/api/chat): основной источник, расходов не имеет.
  * Ошибки сети и сервера превращаются в LlmUnavailableException.
  */
-final class OllamaLlmProvider implements LlmProviderInterface
+final readonly class OllamaLlmProvider implements LlmProviderInterface
 {
     /**
-     * @param HttpClientInterface $httpClient HTTP-клиент
-     * @param string $ollamaBaseUrl Адрес Ollama, например http://ollama:11434
+     * @param OllamaChatClient $chat Обращение к Ollama
      */
     public function __construct(
-        private readonly HttpClientInterface $httpClient,
-        private readonly string $ollamaBaseUrl,
+        private OllamaChatClient $chat,
     ) {
     }
 
@@ -62,35 +59,22 @@ final class OllamaLlmProvider implements LlmProviderInterface
     public function complete(LlmRequest $request): LlmResponse
     {
         try {
-            $response = $this->httpClient->request('POST', rtrim($this->ollamaBaseUrl, '/') . '/api/chat', [
-                'json' => [
-                    'model' => $request->model,
-                    'stream' => false,
-                    'options' => ['temperature' => 0.7],
-                    'messages' => [
-                        ['role' => 'system', 'content' => $request->systemPrompt],
-                        ['role' => 'user', 'content' => $request->userPrompt],
-                    ],
+            $reply = $this->chat->chat([
+                'model' => $request->model,
+                'stream' => false,
+                'options' => ['temperature' => 0.7],
+                'messages' => [
+                    ['role' => 'system', 'content' => $request->systemPrompt],
+                    ['role' => 'user', 'content' => $request->userPrompt],
                 ],
-                'timeout' => $request->timeoutSeconds,
-            ]);
-            if ($response->getStatusCode() >= 400) {
-                throw new LlmUnavailableException(sprintf('Ollama ответила кодом %d', $response->getStatusCode()));
-            }
-            $answer = $response->toArray();
-        } catch (TransportException | JsonException $failure) {
-            throw new LlmUnavailableException('Ollama недоступна', 0, $failure);
+            ], $request->timeoutSeconds);
+        } catch (OllamaUnavailableException $failure) {
+            throw new LlmUnavailableException($failure->getMessage(), 0, $failure);
         }
-
-        $message = $answer['message'] ?? null;
-        $content = is_array($message) ? ($message['content'] ?? null) : null;
-        if (!is_string($content) || trim($content) === '') {
+        if (trim($reply->content) === '') {
             throw new LlmUnavailableException('Ollama вернула пустой ответ');
         }
 
-        $inputTokens = is_int($answer['prompt_eval_count'] ?? null) ? $answer['prompt_eval_count'] : 0;
-        $outputTokens = is_int($answer['eval_count'] ?? null) ? $answer['eval_count'] : 0;
-
-        return new LlmResponse(trim($content), $inputTokens + $outputTokens, $this->name());
+        return new LlmResponse(trim($reply->content), $reply->tokensUsed, $this->name());
     }
 }
