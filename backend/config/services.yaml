@@ -110,8 +110,16 @@ services:
     App\Module\Filter\Domain\VacancyEvaluationRepositoryInterface:
         alias: App\Module\Filter\Infrastructure\DoctrineVacancyEvaluationRepository
 
+    # Оценка моделью идёт через суточный кэш решений (TZ 8.5.6).
     App\Module\Filter\Application\AiVacancyFilterInterface:
-        alias: App\Module\Filter\Infrastructure\OllamaAiVacancyFilter
+        alias: App\Module\Filter\Infrastructure\CachedAiVacancyFilter
+
+    App\Module\Filter\Infrastructure\CachedAiVacancyFilter:
+        arguments:
+            $inner: '@App\Module\Filter\Infrastructure\OllamaAiVacancyFilter'
+
+    App\Module\Filter\Application\AiDecisionCacheInterface:
+        alias: App\Module\Filter\Infrastructure\RedisAiDecisionCache
 
     App\Module\Filter\Infrastructure\OllamaAiVacancyFilter:
         arguments:
