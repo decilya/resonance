@@ -14,3 +14,4 @@ backend/.env.test
 backend/compose.yaml
 backend/compose.override.yaml
 backend/symfony.lock
+frontend/coverage/

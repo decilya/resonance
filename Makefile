@@ -1,3 +1,4 @@
+.PHONY: frontend-install frontend-test frontend-build
 .PHONY: sidecar-e2e sidecar-browsers sidecar-test sidecar-stub up infra down logs build ps topics models cluster-id key e2e health scan composer-install migrate test test-db test-all lint
 
 up:
@@ -53,3 +54,11 @@ kafka-reset:
 	docker compose down && docker volume rm resonance_kafkadata && docker compose up -d kafka && docker compose run --rm kafka-init
 composer-update:
 	docker run --rm -v "$(PWD)/backend:/app" -w /app composer:2 update symfony/var-exporter --ignore-platform-reqs --no-interaction
+FRONTEND_RUN = docker run --rm --user root --entrypoint sh -v $(CURDIR)/frontend:/app -v resonance_frontend_node_modules:/app/node_modules -w /app resonance-playwright:latest -c
+
+frontend-install:
+	$(FRONTEND_RUN) "npm install --no-audit --no-fund"
+frontend-test:
+	$(FRONTEND_RUN) "npx tsc --noEmit && npx vitest run"
+frontend-build:
+	$(FRONTEND_RUN) "npm run build"
