@@ -65,7 +65,7 @@ final class MessageStorageTest extends IntegrationTestCase
     }
 
     /**
-     * Под наблюдением — отправленные отклики с номером переписки; смена состояния не трогает отказанные.
+     * Под наблюдением — отправленные отклики (с номером вакансии на hh.ru для поиска чата); смена состояния не трогает отказанные.
      *
      * @return void
      */
@@ -80,6 +80,7 @@ final class MessageStorageTest extends IntegrationTestCase
         self::assertCount(1, $tracked);
         self::assertSame($this->userId, $tracked[0]->userId);
         self::assertStringStartsWith('https://hh.ru/vacancy/', $tracked[0]->vacancyUrl);
+        self::assertNotSame('', $tracked[0]->hhVacancyId);
 
         $conversations->moveTo($this->replyId, ReplyStatus::Invitation);
         self::assertSame('invitation', $this->fetchText("SELECT status FROM replies WHERE id = '" . $this->replyId . "'"));

@@ -62,7 +62,7 @@ final readonly class PollMessagesHandler
                 $this->pauseAndNotify('hh.ru не подключён или ключ шифрования утерян: подключите hh.ru заново');
                 break;
             }
-            $fetchResult = $this->negotiations->fetchMessages($storageState, $reply->hhNegotiationId);
+            $fetchResult = $this->negotiations->fetchMessages($storageState, $reply->hhVacancyId);
 
             if ($fetchResult->status === NegotiationFetchStatus::AuthExpired || $fetchResult->status === NegotiationFetchStatus::Captcha) {
                 // Без входа опрашивать остальных бессмысленно: ставим отправку на паузу и ждём переподключения.

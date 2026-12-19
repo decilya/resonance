@@ -16,7 +16,7 @@ describe('PlaywrightDriver в Chromium против hh-stub', () => {
     const driver = new PlaywrightDriver(loadSelectors('stub'));
     const server = http.createServer(createApp(driver, new ContextLimiter(2), new SilentNotifier()));
     let baseUrl = '';
-    const vacancy = (query = '') => `${process.env['HH_BASE_URL']}/vacancy.html${query}`;
+    const vacancy = (query = '') => `${process.env['HH_BASE_URL']}/vacancy/100500${query}`;
 
     before(async () => {
         await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -67,8 +67,10 @@ describe('PlaywrightDriver в Chromium против hh-stub', () => {
         assert.equal((await reply('?state=limit'))['status'], 'limit');
         assert.equal((await reply('?state=captcha'))['status'], 'captcha');
 
-        const messages = (await post('/negotiations/messages', {storageState, hhNegotiationId: '777'}))['messages'] as Array<{from: string}>;
-        assert.deepEqual(messages.map((message) => message.from), ['applicant', 'employer']);
+        const messages = (await post('/negotiations/messages', {storageState, hhVacancyId: '100500'}))['messages'] as Array<{from: string; id: string}>;
+        assert.deepEqual(messages.map((message) => [message.id, message.from]), [['1', 'applicant'], ['2', 'bot'], ['3', 'employer']]);
+        assert.deepEqual((await post('/negotiations/messages', {storageState, hhVacancyId: '999'}))['messages'], [], 'чата по отклику ещё нет');
+        assert.equal((await post('/negotiations/messages', {storageState: '{"cookies":[],"origins":[]}', hhVacancyId: '100500'}))['status'], 'auth_expired');
         const resumes = (await post('/resumes/list', {storageState}))['resumes'] as Array<{hhResumeId: string}>;
         assert.deepEqual(resumes.map((resume) => resume.hhResumeId), ['stub-resume-1']);
     });

@@ -70,7 +70,7 @@ final class PollMessagesHandlerTest extends TestCase
     public function testInvitationIsSavedMovesReplyAndNotifies(): void
     {
         $replies = $this->replies();
-        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Приглашаем вас на собеседование в четверг.')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Приглашаем вас на собеседование в четверг.')]));
 
         $result = $this->createHandler($replies)->pollMessages();
 
@@ -93,7 +93,7 @@ final class PollMessagesHandlerTest extends TestCase
     public function testRejectionMovesReplyToRejected(): void
     {
         $replies = $this->replies();
-        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'К сожалению, мы выбрали другого кандидата.')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'К сожалению, мы выбрали другого кандидата.')]));
 
         $this->createHandler($replies)->pollMessages();
 
@@ -108,7 +108,7 @@ final class PollMessagesHandlerTest extends TestCase
     public function testQuestionMovesReplyToWriting(): void
     {
         $replies = $this->replies();
-        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Какой у вас опыт работы с PostgreSQL?')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Какой у вас опыт работы с PostgreSQL?')]));
 
         $this->createHandler($replies)->pollMessages();
 
@@ -123,7 +123,7 @@ final class PollMessagesHandlerTest extends TestCase
     public function testRepeatedPollDoesNotDuplicate(): void
     {
         $replies = $this->replies();
-        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Какой у вас опыт?')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Какой у вас опыт?')]));
         $handler = $this->createHandler($replies);
 
         $handler->pollMessages();
@@ -143,7 +143,7 @@ final class PollMessagesHandlerTest extends TestCase
     public function testUncertainMessageGoesToModelAndUnknownIsFlagged(): void
     {
         $replies = $this->replies();
-        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Добрый день.')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Добрый день.')]));
         $handler = $this->createHandler($replies, new FakeAiMessageClassifier(MessageType::Other));
 
         $handler->pollMessages();
@@ -160,7 +160,7 @@ final class PollMessagesHandlerTest extends TestCase
     public function testConfidentRuleSkipsModel(): void
     {
         $replies = $this->replies();
-        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'К сожалению, мы выбрали другого кандидата.')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'К сожалению, мы выбрали другого кандидата.')]));
 
         $this->createHandler($replies)->pollMessages();
 
@@ -175,7 +175,7 @@ final class PollMessagesHandlerTest extends TestCase
     public function testApplicantMessagesAreIgnored(): void
     {
         $replies = $this->replies();
-        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([new NegotiationMessage('m1', MessageSender::Applicant, 'Моё письмо', new DateTimeImmutable('2026-12-16T10:00:00+00:00'))]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::ok([new NegotiationMessage('m1', MessageSender::Applicant, 'Моё письмо', new DateTimeImmutable('2026-12-16T10:00:00+00:00'))]));
 
         $result = $this->createHandler($replies)->pollMessages();
 
@@ -191,11 +191,11 @@ final class PollMessagesHandlerTest extends TestCase
     public function testOneFailureDoesNotStopOthers(): void
     {
         $replies = new FakeConversationReplies([
-            new TrackedReply('reply-1', 'user-1', 'neg-1', 'https://hh.ru/vacancy/1'),
-            new TrackedReply('reply-2', 'user-1', 'neg-2', 'https://hh.ru/vacancy/2'),
+            new TrackedReply('reply-1', 'user-1', 'vac-1', 'https://hh.ru/vacancy/1'),
+            new TrackedReply('reply-2', 'user-1', 'vac-2', 'https://hh.ru/vacancy/2'),
         ]);
-        $this->gateway->stub('neg-1', NegotiationFetchResult::temporaryFailure('таймаут'));
-        $this->gateway->stub('neg-2', NegotiationFetchResult::ok([$this->employerMessage('m9', 'Какой у вас опыт?')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::temporaryFailure('таймаут'));
+        $this->gateway->stub('vac-2', NegotiationFetchResult::ok([$this->employerMessage('m9', 'Какой у вас опыт?')]));
 
         $result = $this->createHandler($replies)->pollMessages();
 
@@ -212,11 +212,11 @@ final class PollMessagesHandlerTest extends TestCase
     public function testExpiredAuthStopsPollingAndPausesSending(): void
     {
         $replies = new FakeConversationReplies([
-            new TrackedReply('reply-1', 'user-1', 'neg-1', 'https://hh.ru/vacancy/1'),
-            new TrackedReply('reply-2', 'user-1', 'neg-2', 'https://hh.ru/vacancy/2'),
+            new TrackedReply('reply-1', 'user-1', 'vac-1', 'https://hh.ru/vacancy/1'),
+            new TrackedReply('reply-2', 'user-1', 'vac-2', 'https://hh.ru/vacancy/2'),
         ]);
-        $this->gateway->stub('neg-1', NegotiationFetchResult::authExpired());
-        $this->gateway->stub('neg-2', NegotiationFetchResult::ok([$this->employerMessage('m9', 'Какой у вас опыт?')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::authExpired());
+        $this->gateway->stub('vac-2', NegotiationFetchResult::ok([$this->employerMessage('m9', 'Какой у вас опыт?')]));
 
         $result = $this->createHandler($replies)->pollMessages();
 
@@ -234,10 +234,10 @@ final class PollMessagesHandlerTest extends TestCase
     public function testMissingHhSessionPausesAndStops(): void
     {
         $replies = new FakeConversationReplies([
-            new TrackedReply('reply-1', 'user-1', 'neg-1', 'https://hh.ru/vacancy/1'),
-            new TrackedReply('reply-2', 'user-1', 'neg-2', 'https://hh.ru/vacancy/2'),
+            new TrackedReply('reply-1', 'user-1', 'vac-1', 'https://hh.ru/vacancy/1'),
+            new TrackedReply('reply-2', 'user-1', 'vac-2', 'https://hh.ru/vacancy/2'),
         ]);
-        $this->gateway->stub('neg-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Какой у вас опыт?')]));
+        $this->gateway->stub('vac-1', NegotiationFetchResult::ok([$this->employerMessage('m1', 'Какой у вас опыт?')]));
 
         $result = $this->createHandler($replies, sessionUnavailable: true)->pollMessages();
 
@@ -254,7 +254,7 @@ final class PollMessagesHandlerTest extends TestCase
      */
     private function replies(): FakeConversationReplies
     {
-        return new FakeConversationReplies([new TrackedReply('reply-1', 'user-1', 'neg-1', 'https://hh.ru/vacancy/1')]);
+        return new FakeConversationReplies([new TrackedReply('reply-1', 'user-1', 'vac-1', 'https://hh.ru/vacancy/1')]);
     }
 
     /**

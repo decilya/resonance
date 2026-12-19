@@ -80,8 +80,8 @@ export function parseSendReply(body: unknown): SendReplyRequest {
 
 export function parseNegotiationMessages(body: unknown): NegotiationMessagesRequest {
     const fields = asObject(body);
-    rejectUnknown(fields, ['storageState', 'hhNegotiationId']);
-    return {storageState: requireString(fields, 'storageState'), hhNegotiationId: requireString(fields, 'hhNegotiationId')};
+    rejectUnknown(fields, ['storageState', 'hhVacancyId']);
+    return {storageState: requireString(fields, 'storageState'), hhVacancyId: requireString(fields, 'hhVacancyId')};
 }
 
 export function parseResumes(body: unknown): ResumesRequest {

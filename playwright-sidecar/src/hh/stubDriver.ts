@@ -82,7 +82,7 @@ export class StubDriver implements HhDriver {
     }
 
     async fetchNegotiationMessages(request: NegotiationMessagesRequest): Promise<NegotiationMessagesResponse> {
-        switch (request.hhNegotiationId) {
+        switch (request.hhVacancyId) {
             case 'captcha': return {status: 'captcha'};
             case 'expired': return {status: 'auth_expired'};
             case 'boom': return {status: 'error', message: 'Заглушка: переписка не открылась'};
@@ -91,8 +91,8 @@ export class StubDriver implements HhDriver {
                 return {
                     status: 'ok',
                     messages: [
-                        {id: `${request.hhNegotiationId}-1`, from: 'applicant', text: 'Здравствуйте! Отправил отклик.', receivedAt: '2026-12-16T09:00:00+00:00'},
-                        {id: `${request.hhNegotiationId}-2`, from: 'employer', text: 'Приглашаем на собеседование', receivedAt: '2026-12-16T10:30:00+00:00'},
+                        {id: `${request.hhVacancyId}-1`, from: 'applicant', text: 'Здравствуйте! Отправил отклик.', receivedAt: '2026-12-16T09:00:00+00:00'},
+                        {id: `${request.hhVacancyId}-2`, from: 'employer', text: 'Приглашаем на собеседование', receivedAt: '2026-12-16T10:30:00+00:00'},
                     ],
                 };
         }

@@ -65,5 +65,5 @@ export interface VerifyLoginRequest {contactType: ContactType; contactValue: str
 export interface PasswordLoginRequest {contactType: ContactType; contactValue: string; password: string}
 export interface CheckSessionRequest {storageState: string}
 export interface SendReplyRequest {storageState: string; vacancyUrl: string; letterText: string; hhResumeId: string | null}
-export interface NegotiationMessagesRequest {storageState: string; hhNegotiationId: string}
+export interface NegotiationMessagesRequest {storageState: string; hhVacancyId: string}
 export interface ResumesRequest {storageState: string}

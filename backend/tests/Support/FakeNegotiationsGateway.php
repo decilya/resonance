@@ -13,30 +13,30 @@ use App\Module\Message\Application\NegotiationsGatewayInterface;
 final class FakeNegotiationsGateway implements NegotiationsGatewayInterface
 {
     /** @var array<string, NegotiationFetchResult> Результаты по номеру переписки */
-    private array $resultsByNegotiation = [];
+    private array $resultsByVacancy = [];
 
     /**
      * Задаёт результат для переписки.
      *
-     * @param string $hhNegotiationId Номер переписки
+     * @param string $hhVacancyId Номер вакансии на hh.ru
      * @param NegotiationFetchResult $fetchResult Результат
      * @return void
      */
-    public function stub(string $hhNegotiationId, NegotiationFetchResult $fetchResult): void
+    public function stub(string $hhVacancyId, NegotiationFetchResult $fetchResult): void
     {
-        $this->resultsByNegotiation[$hhNegotiationId] = $fetchResult;
+        $this->resultsByVacancy[$hhVacancyId] = $fetchResult;
     }
 
     /**
      * Отдаёт заготовленный результат.
      *
      * @param string $storageState Состояние браузера
-     * @param string $hhNegotiationId Номер переписки
+     * @param string $hhVacancyId Номер вакансии на hh.ru
      * @return NegotiationFetchResult Результат
      */
     #[\Override]
-    public function fetchMessages(string $storageState, string $hhNegotiationId): NegotiationFetchResult
+    public function fetchMessages(string $storageState, string $hhVacancyId): NegotiationFetchResult
     {
-        return $this->resultsByNegotiation[$hhNegotiationId] ?? NegotiationFetchResult::ok([]);
+        return $this->resultsByVacancy[$hhVacancyId] ?? NegotiationFetchResult::ok([]);
     }
 }

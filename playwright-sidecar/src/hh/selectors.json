@@ -1,10 +1,9 @@
 {
-  "_note": "Сверено с живым hh.ru 2026-12-18 (только чтение, в браузере владельца; кнопок отправки не нажимали, данные не вводили). ПОДТВЕРЖДЕНО: признак входа (mainmenu_profileAndResumes, mainmenu_vacancyResponses), кнопка отклика (vacancy-response-link-top), список резюме на /applicant/profile/me (карточка resume, заголовок resume-title, номер — хеш в ссылке /resume/<хеш>), форма входа: шаг выбора типа аккаунта (account-type-cards, карточка APPLICANT, submit-button), шаг контакта (радио credential-type-phone / credential-type-email с лишним словом checked в значении, поле телефона magritte-phone-input-national-number-input принимает номер без кода страны, поле почты applicant-login-input-email, кнопка Дальше — submit-button, expand-login-by-password), шаг пароля (applicant-login-input-password, submit-button, expand-login-by-code-text), общий элемент ошибки поля form-helper-error. ОПРОВЕРГНУТО: /applicant/resumes, mainmenu_myResumes, ссылка переписки /applicant/negotiations/item?topicId= (чат — iframe chatik.hh.ru). НЕ ПРОВЕРЕНО: сообщение при неверном пароле (возможно тот же form-helper-error), поле кода из сообщения (applicant-login-input-otp) и его ошибка, окно отклика (письмо, выбор резюме, успех, предел), капча, сообщения чата, текст резюме. Менять нужно только этот файл (TZ 13).",
+  "_note": "Сверено с живым hh.ru 2026-12-18 (только чтение, в браузере владельца; кнопок отправки не нажимали, данные не вводили). ПОДТВЕРЖДЕНО: признак входа (mainmenu_profileAndResumes, mainmenu_vacancyResponses), кнопка отклика (vacancy-response-link-top), список резюме на /applicant/profile/me (карточка resume, заголовок resume-title, номер — хеш в ссылке /resume/<хеш>), форма входа: шаг выбора типа аккаунта (account-type-cards, карточка APPLICANT, submit-button), шаг контакта (радио credential-type-phone / credential-type-email с лишним словом checked в значении, поле телефона magritte-phone-input-national-number-input принимает номер без кода страны, поле почты applicant-login-input-email, кнопка Дальше — submit-button, expand-login-by-password), шаг пароля (applicant-login-input-password, submit-button, expand-login-by-code-text), общий элемент ошибки поля form-helper-error. ПОДТВЕРЖДЕНО 2026-12-19: у вакансии, на которую уже откликались, есть кнопка (не ссылка) vacancy-response-link-view-topic и кнопка vacancy-response-link-top-again; сообщения читаются JSON-методами chatik.hh.ru (см. chatReader.ts), а не по разметке. ОПРОВЕРГНУТО: /applicant/resumes, mainmenu_myResumes, ссылка переписки /applicant/negotiations/item?topicId= (чат — iframe chatik.hh.ru), номер переписки на странице вакансии. НЕ ПРОВЕРЕНО: сообщение при неверном пароле (возможно тот же form-helper-error), поле кода из сообщения (applicant-login-input-otp) и его ошибка, окно отклика (письмо, выбор резюме, успех, предел), капча, текст резюме. Менять нужно только этот файл (TZ 13).",
   "verified": false,
   "authCookie": "hhtoken",
   "urls": {
     "login": "/account/login",
-    "negotiation": "/applicant/negotiations/item?topicId={id}",
     "resumes": "/applicant/profile/me",
     "session": "/applicant/profile/me"
   },
@@ -34,17 +33,7 @@
     "letterInput": "[data-qa=\"vacancy-response-popup-form-letter-input\"]",
     "submitButton": "[data-qa=\"vacancy-response-submit-popup\"]",
     "success": "[data-qa=\"vacancy-response-link-view-topic\"], [data-qa=\"vacancy-response-success\"]",
-    "limit": "[data-qa=\"negotiations-limit-exceeded\"]",
-    "negotiationLink": "a[href*=\"/applicant/negotiations/item\"]",
-    "negotiationIdPattern": "topicId=(\\d+)"
-  },
-  "negotiation": {
-    "messageRow": "[data-qa=\"chat-bubble\"]",
-    "idAttribute": "data-message-id",
-    "senderAttribute": "data-author-type",
-    "senderMap": {"employer": "employer", "applicant": "applicant", "bot": "bot", "system": "system"},
-    "text": "[data-qa=\"chat-bubble-text\"]",
-    "timeAttribute": "data-time"
+    "limit": "[data-qa=\"negotiations-limit-exceeded\"]"
   },
   "resumes": {
     "card": "[data-qa=\"resume\"]",

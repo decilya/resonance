@@ -110,7 +110,7 @@ describe('контракт HTTP-слоя с заглушкой драйвера 
     it('/negotiations/messages: сообщения всех авторов, пустая переписка, капча, вход устарел, ошибка', async () => {
         const request = loadSchema('negotiation-messages.schema.json', 'request');
         const response = loadSchema('negotiation-messages.schema.json', 'response');
-        const fetchMessages = (hhNegotiationId: string) => call('/negotiations/messages', {storageState: storage, hhNegotiationId}, request, response);
+        const fetchMessages = (hhVacancyId: string) => call('/negotiations/messages', {storageState: storage, hhVacancyId}, request, response);
 
         const messages = (await fetchMessages('555'))['messages'] as Array<{from: string}>;
         assert.deepEqual(messages.map((message) => message.from), ['applicant', 'employer']);

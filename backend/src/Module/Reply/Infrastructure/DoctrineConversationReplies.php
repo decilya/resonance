@@ -35,10 +35,10 @@ final class DoctrineConversationReplies implements TrackedRepliesProviderInterfa
     public function findRepliesToPoll(): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT r.id, r.user_id, r.hh_negotiation_id, v.url
+            "SELECT r.id, r.user_id, v.hh_vacancy_id, v.url
              FROM replies r
              JOIN vacancies v ON v.id = r.vacancy_id
-             WHERE r.status IN ('sent', 'writing', 'invitation') AND r.hh_negotiation_id IS NOT NULL
+             WHERE r.status IN ('sent', 'writing', 'invitation')
              ORDER BY r.sent_at",
         );
 
@@ -48,7 +48,7 @@ final class DoctrineConversationReplies implements TrackedRepliesProviderInterfa
             $trackedReplies[] = new TrackedReply(
                 $replyRow->string('id'),
                 $replyRow->string('user_id'),
-                $replyRow->string('hh_negotiation_id'),
+                $replyRow->string('hh_vacancy_id'),
                 $replyRow->string('url'),
             );
         }

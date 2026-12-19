@@ -3,11 +3,12 @@ import {
     BROWSER_LOCALE, BROWSER_TIMEZONE, HUMAN_PAUSE_MAX_MS, HUMAN_PAUSE_MIN_MS, REQUEST_TIMEOUT_MS, USER_AGENT, VIEWPORT, hhBaseUrl,
 } from '../config.js';
 import type {
-    CheckSessionRequest, CheckSessionResponse, MessageSender, NegotiationMessage, NegotiationMessagesRequest, NegotiationMessagesResponse,
+    CheckSessionRequest, CheckSessionResponse, NegotiationMessagesRequest, NegotiationMessagesResponse,
     PasswordLoginRequest, PasswordLoginResponse, ResumeInfo, ResumesRequest, ResumesResponse, SendReplyRequest, SendReplyResponse, StartLoginRequest, StartLoginResponse,
     VerifyLoginRequest, VerifyLoginResponse,
 } from '../domain.js';
 import {AuthExpiredError, CaptchaDetectedError, StepFailedError} from '../errors.js';
+import {HhChatReader} from './chatReader.js';
 import type {HhDriver} from './driver.js';
 import type {Selectors} from './selectors.js';
 
@@ -25,7 +26,10 @@ const LOGGED_IN_TIMEOUT_MS = 8_000;
 export class PlaywrightDriver implements HhDriver {
     private browser: Browser | null = null;
 
-    constructor(private readonly selectors: Selectors) {}
+    constructor(
+        private readonly selectors: Selectors,
+        private readonly chatReader: HhChatReader = new HhChatReader(),
+    ) {}
 
     async startLogin(request: StartLoginRequest): Promise<StartLoginResponse> {
         return this.withContext(undefined, async (context, page) => {
@@ -156,34 +160,14 @@ export class PlaywrightDriver implements HhDriver {
             if (outcome === null) {
                 throw new StepFailedError('подтверждение отклика', 'не появились ни подтверждение, ни сообщение о пределе');
             }
-            const negotiationId = await this.readNegotiationId(page);
+            const topic = await this.findTopicIdAfterReply(request);
 
-            return negotiationId === null ? {status: 'sent'} : {status: 'sent', negotiationId};
+            return topic.found ? {status: 'sent', negotiationId: topic.topicId} : {status: 'sent'};
         });
     }
 
     async fetchNegotiationMessages(request: NegotiationMessagesRequest): Promise<NegotiationMessagesResponse> {
-        return this.withContext(this.decodeStorageState(request.storageState), async (_context, page) => {
-            await this.open(page, this.url(this.selectors.urls.negotiation.replace('{id}', encodeURIComponent(request.hhNegotiationId))));
-            await this.requireLoggedIn(page);
-
-            const negotiation = this.selectors.negotiation;
-            const messages: NegotiationMessage[] = [];
-            for (const row of await page.locator(negotiation.messageRow).all()) {
-                const id = await row.getAttribute(negotiation.idAttribute);
-                const senderValue = await row.getAttribute(negotiation.senderAttribute);
-                const receivedAt = await row.getAttribute(negotiation.timeAttribute);
-                const text = (await row.locator(negotiation.text).first().innerText()).trim();
-                const sender: MessageSender | undefined = senderValue === null ? undefined : negotiation.senderMap[senderValue];
-                if (id === null || sender === undefined || receivedAt === null || text === '') {
-                    // Строка без номера, автора или времени — не сообщение (разделитель дат и т. п.); пропускаем её.
-                    continue;
-                }
-                messages.push({id, from: sender, text, receivedAt});
-            }
-
-            return {status: 'ok', messages};
-        });
+        return this.chatReader.readMessages(this.decodeStorageState(request.storageState), request.hhVacancyId);
     }
 
     async fetchResumes(request: ResumesRequest): Promise<ResumesResponse> {
@@ -238,10 +222,11 @@ export class PlaywrightDriver implements HhDriver {
         }
     }
 
+    // channel 'chromium' — полноценный Chromium в новом безголовом режиме: он ведёт себя как обычный браузер, в отличие от урезанной оболочки chrome-headless-shell.
     private async ensureBrowser(): Promise<Browser> {
         if (this.browser === null || !this.browser.isConnected()) {
             try {
-                this.browser = await chromium.launch({headless: true, args: ['--disable-blink-features=AutomationControlled']});
+                this.browser = await chromium.launch({channel: 'chromium', headless: true, args: ['--disable-blink-features=AutomationControlled']});
             } catch (failure) {
                 throw new StepFailedError('запуск браузера', `Chromium не запустился (установлен ли он: npx playwright install chromium): ${failure instanceof Error ? failure.message : 'неизвестная причина'}`);
             }
@@ -357,12 +342,11 @@ export class PlaywrightDriver implements HhDriver {
         await page.waitForTimeout(HUMAN_PAUSE_MIN_MS + Math.floor(Math.random() * (HUMAN_PAUSE_MAX_MS - HUMAN_PAUSE_MIN_MS + 1)));
     }
 
-    /** Номер переписки из ссылки на неё: отклик мог уйти и без неё, тогда номера нет. */
-    private async readNegotiationId(page: Page): Promise<string | null> {
-        const href = await page.locator(this.selectors.reply.negotiationLink).first().getAttribute('href', {timeout: ELEMENT_TIMEOUT_MS}).catch(() => null);
-        const match = href === null ? null : new RegExp(this.selectors.reply.negotiationIdPattern).exec(href);
+    /** Номер переписки нового отклика: страница вакансии его не показывает, поэтому спрашиваем чат. Чат мог ещё не появиться: тогда номера нет. */
+    private async findTopicIdAfterReply(request: SendReplyRequest): Promise<{found: true; topicId: string} | {found: false}> {
+        const hhVacancyId = /\/vacancy\/(\d+)/.exec(request.vacancyUrl)?.[1];
 
-        return match?.[1] ?? null;
+        return hhVacancyId === undefined ? {found: false} : this.chatReader.findTopicId(this.decodeStorageState(request.storageState), hhVacancyId);
     }
 
     private decodeStorageState(storageState: string): object {

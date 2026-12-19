@@ -31,6 +31,11 @@ export function hhBaseUrl(): string {
     return process.env['HH_BASE_URL'] ?? 'https://hh.ru';
 }
 
+/** Адрес JSON-методов чата hh.ru: настоящий chatik.hh.ru либо заглушка в окружении проверок. */
+export function chatikBaseUrl(): string {
+    return process.env['HH_CHATIK_URL'] ?? 'https://chatik.hh.ru';
+}
+
 /** Какой набор адресов элементов использовать: «hh» (настоящий сайт) или «stub» (заглушка hh-stub). */
 export function selectorsProfile(): 'hh' | 'stub' {
     return process.env['HH_SELECTORS'] === 'stub' ? 'stub' : 'hh';

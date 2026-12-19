@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "POST /negotiations/messages — сообщения переписки по отклику",
-  "description": "Процесс не хранит состояние: данные входа передаются в каждом запросе. Возвращает все сообщения переписки, включая собственные (from = applicant): серверная часть их отбрасывает.",
+  "description": "Процесс не хранит состояние: данные входа передаются в каждом запросе. Читает чат через JSON-методы chatik.hh.ru; если чата по вакансии ещё нет, отвечает ok с пустым списком. Возвращает все сообщения переписки, включая собственные (from = applicant): серверная часть их отбрасывает.",
   "definitions": {
     "request": {
       "type": "object",
-      "required": ["storageState", "hhNegotiationId"],
+      "required": ["storageState", "hhVacancyId"],
       "properties": {
         "storageState": {"type": "string"},
-        "hhNegotiationId": {"type": "string"}
+        "hhVacancyId": {"type": "string", "description": "Номер вакансии на hh.ru: по нему находится чат отклика (список чатов chatik.hh.ru, ресурс VACANCY)"}
       },
       "additionalProperties": false
     },

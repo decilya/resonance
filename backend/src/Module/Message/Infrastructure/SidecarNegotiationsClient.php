@@ -14,7 +14,7 @@ use DateTimeImmutable;
 /**
  * Клиент переписки вспомогательного браузерного процесса.
  *
- * Контракт: POST {sidecar}/negotiations/messages с {storageState, hhNegotiationId},
+ * Контракт: POST {sidecar}/negotiations/messages с {storageState, hhVacancyId},
  * ответ {status, messages[]} (схема — docs/schemas/sidecar/negotiation-messages.schema.json).
  * Сбои не бросают исключений: возвращается статус, а предохранитель учитывает отказы.
  */
@@ -35,13 +35,13 @@ final class SidecarNegotiationsClient implements NegotiationsGatewayInterface
      * Загружает сообщения переписки.
      *
      * @param string $storageState Состояние браузера владельца
-     * @param string $hhNegotiationId Номер переписки на hh.ru
+     * @param string $hhVacancyId Номер вакансии на hh.ru
      * @return NegotiationFetchResult Сообщения либо причина неудачи
      */
     #[\Override]
-    public function fetchMessages(string $storageState, string $hhNegotiationId): NegotiationFetchResult
+    public function fetchMessages(string $storageState, string $hhVacancyId): NegotiationFetchResult
     {
-        $reply = $this->sidecar->post('/negotiations/messages', ['storageState' => $storageState, 'hhNegotiationId' => $hhNegotiationId], self::REQUEST_TIMEOUT_SECONDS);
+        $reply = $this->sidecar->post('/negotiations/messages', ['storageState' => $storageState, 'hhVacancyId' => $hhVacancyId], self::REQUEST_TIMEOUT_SECONDS);
         if (!$reply->reached) {
             return NegotiationFetchResult::temporaryFailure($reply->unreachableReason);
         }

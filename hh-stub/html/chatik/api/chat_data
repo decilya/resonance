@@ -1,0 +1,6 @@
+{"chat":{"id":5001,"type":"NEGOTIATION","currentParticipantId":"p-applicant","resources":{"NEGOTIATION_TOPIC":["777"],"VACANCY":["100500"]},"messages":{"hasMore":false,"items":[
+{"id":1,"chatId":5001,"creationTime":"2026-12-16T09:00:00.000000+03:00","text":"Здравствуйте! Отправил отклик.","type":"SIMPLE","participantId":"p-applicant","participantDisplay":{"name":"Я","isBot":false}},
+{"id":2,"chatId":5001,"creationTime":"2026-12-16T09:00:05.000000+03:00","text":"Вы откликнулись на вакансию","type":"SIMPLE","participantId":"p-bot","participantDisplay":{"name":"hh","isBot":true}},
+{"id":3,"chatId":5001,"creationTime":"2026-12-16T10:30:00.000000+03:00","text":"Приглашаем на собеседование","type":"SIMPLE","participantId":"p-employer","participantDisplay":{"name":"Рекрутер","isBot":false}},
+{"id":4,"chatId":5001,"creationTime":"2026-12-16T10:31:00.000000+03:00","text":"","type":"PARTICIPANT_JOINED","participantId":"p-employer","participantDisplay":{"name":"Рекрутер","isBot":false}}
+]}}}

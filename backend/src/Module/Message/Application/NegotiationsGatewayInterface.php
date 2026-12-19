@@ -13,8 +13,8 @@ interface NegotiationsGatewayInterface
      * Загружает сообщения переписки по отклику. Сбои возвращаются статусом, а не исключением.
      *
      * @param string $storageState Расшифрованное состояние браузера владельца
-     * @param string $hhNegotiationId Номер переписки на hh.ru
+     * @param string $hhVacancyId Номер вакансии на hh.ru: по нему находится чат отклика
      * @return NegotiationFetchResult Статус и сообщения
      */
-    public function fetchMessages(string $storageState, string $hhNegotiationId): NegotiationFetchResult;
+    public function fetchMessages(string $storageState, string $hhVacancyId): NegotiationFetchResult;
 }

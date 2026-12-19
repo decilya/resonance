@@ -4,7 +4,6 @@
   "authCookie": "hhtoken",
   "urls": {
     "login": "/login.html",
-    "negotiation": "/negotiations.html?topicId={id}",
     "resumes": "/resumes.html",
     "session": "/resumes.html"
   },
@@ -34,17 +33,7 @@
     "letterInput": "[data-testid=\"reply-letter\"]",
     "submitButton": "[data-testid=\"reply-submit\"]",
     "success": "[data-testid=\"reply-success\"]",
-    "limit": "[data-testid=\"reply-limit\"]",
-    "negotiationLink": "[data-testid=\"negotiation-link\"]",
-    "negotiationIdPattern": "topicId=(\\d+)"
-  },
-  "negotiation": {
-    "messageRow": "[data-testid=\"message-row\"]",
-    "idAttribute": "data-message-id",
-    "senderAttribute": "data-author-type",
-    "senderMap": {"employer": "employer", "applicant": "applicant", "bot": "bot", "system": "system"},
-    "text": "[data-testid=\"message-text\"]",
-    "timeAttribute": "data-time"
+    "limit": "[data-testid=\"reply-limit\"]"
   },
   "resumes": {
     "card": "[data-testid=\"resume-card\"]",
