@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Module\Agent\Application;
 
 use App\Module\Agent\Application\Scheduler;
+use App\Module\Agent\Domain\DailySchedule;
 use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedClock;
 use Tests\Support\InMemoryAgentState;
@@ -125,5 +127,30 @@ final class SchedulerTest extends TestCase
         self::assertSame(1, $purge->runCount);
         self::assertNull($this->agentState->lastCycle);
         self::assertSame('error', $this->logger->records[0][0]);
+    }
+
+    /**
+     * Перезапуск после часа очистки: суточная задача догоняет пропущенный срок один раз,
+     * а второй проход в те же сутки её не запускает. Пока процесс не перезапущен, вне срока она не идёт.
+     *
+     * @return void
+     */
+    public function testDailyTaskCatchesUpOnceAfterRestartAndNotAgainSameDay(): void
+    {
+        $this->clock->travelTo(new DateTimeImmutable('2026-12-16 10:00:00', new DateTimeZone('Europe/Moscow')));
+        $dailySchedule = new DailySchedule(4, 0, new DateTimeZone('Europe/Moscow'));
+        $purge = new RecordingScheduledTask('purge', false, schedule: $dailySchedule);
+        $restartedScheduler = new Scheduler([$purge], $this->agentState, $this->clock, $this->logger);
+
+        $restartedScheduler->runDueTasks();
+        $restartedScheduler->runDueTasks();
+        $this->clock->travelTo(new DateTimeImmutable('2026-12-17 03:59:00', new DateTimeZone('Europe/Moscow')));
+        $restartedScheduler->runDueTasks();
+        $runsBeforeNextSlot = $purge->runCount;
+
+        $this->clock->travelTo(new DateTimeImmutable('2026-12-17 04:00:00', new DateTimeZone('Europe/Moscow')));
+        $restartedScheduler->runDueTasks();
+
+        self::assertSame([1, 2], [$runsBeforeNextSlot, $purge->runCount]);
     }
 }

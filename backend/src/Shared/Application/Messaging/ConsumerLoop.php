@@ -10,6 +10,7 @@ use App\Shared\Domain\OperatorNotifierInterface;
 use App\Shared\Domain\RetrySchedule;
 use App\Shared\Application\Correlation\CorrelationContext;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -19,7 +20,8 @@ use Throwable;
  * или в очередь необработанных: при падении в любой точке сообщение прочитается заново, а повтор безопасен,
  * потому что действия идемпотентны на уровне базы. Исключение из обработчика считается временной неудачей.
  * Сообщения с заголовком «не раньше» откладываются без потери и возвращаются по наступлении срока.
- * По сигналу остановки получатель дорабатывает текущее сообщение и выходит; по пределам переработки выходит сам.
+ * По сигналу остановки получатель дорабатывает текущее сообщение и выходит; по пределам переработки выходит сам;
+ * ошибку чтения из брокера не глотает и не роняет процесс: закрывает источник и выходит с причиной «ошибка брокера».
  */
 final readonly class ConsumerLoop
 {
@@ -78,13 +80,21 @@ final readonly class ConsumerLoop
             }
 
             $exitReason = $this->exitReason($processedCount, $now - $startedAt);
-            if ($exitReason !== '') {
+            if ($exitReason !== null) {
                 $this->source->close();
 
                 return new ConsumerRunReport($exitReason, $processedCount);
             }
 
-            $message = $this->source->poll(self::POLL_TIMEOUT_MS);
+            try {
+                $message = $this->source->poll(self::POLL_TIMEOUT_MS);
+            } catch (RuntimeException $brokerFailure) {
+                // Брокер недоступен: выходим штатно, контейнер поднимет получателя заново и группа перераспределит разделы.
+                $this->logger->error('Ошибка чтения из брокера, получатель завершает работу', ['exception' => $brokerFailure]);
+                $this->source->close();
+
+                return new ConsumerRunReport(ConsumerRunReport::REASON_BROKER_ERROR, $processedCount);
+            }
             if ($message === null) {
                 continue;
             }
@@ -106,16 +116,16 @@ final readonly class ConsumerLoop
      *
      * @param int $processedCount Сколько сообщений обработано
      * @param int $elapsedSeconds Сколько секунд работает процесс
-     * @return string Причина (константа ConsumerRunReport::REASON_*) либо пустая строка, если выходить рано
+     * @return string|null Причина (константа ConsumerRunReport::REASON_*) либо null, если выходить рано
      */
-    private function exitReason(int $processedCount, int $elapsedSeconds): string
+    private function exitReason(int $processedCount, int $elapsedSeconds): ?string
     {
         return match (true) {
             $this->stopSignal->shouldStop() => ConsumerRunReport::REASON_STOP_SIGNAL,
             $processedCount >= $this->limits->maxMessages => ConsumerRunReport::REASON_MESSAGE_LIMIT,
             $elapsedSeconds >= $this->limits->maxSeconds => ConsumerRunReport::REASON_TIME_LIMIT,
             memory_get_usage(true) > $this->limits->maxMemoryBytes => ConsumerRunReport::REASON_MEMORY_LIMIT,
-            default => '',
+            default => null,
         };
     }
 

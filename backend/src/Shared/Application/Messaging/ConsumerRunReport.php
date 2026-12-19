@@ -21,6 +21,9 @@ final readonly class ConsumerRunReport
     /** Причина выхода: плановая переработка по памяти. */
     public const string REASON_MEMORY_LIMIT = 'memory_limit';
 
+    /** Причина выхода: брокер вернул ошибку чтения (контейнер перезапустит получателя). */
+    public const string REASON_BROKER_ERROR = 'broker_error';
+
     /**
      * @param string $exitReason Причина выхода (константы REASON_*)
      * @param int $processedCount Сколько сообщений обработано

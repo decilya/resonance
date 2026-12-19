@@ -11,6 +11,7 @@ use App\Shared\Application\Messaging\ConsumerRunReport;
 use App\Shared\Application\Messaging\InboundMessage;
 use App\Shared\Application\Messaging\MalformedMessageException;
 use App\Shared\Application\Messaging\MessageRouter;
+use App\Shared\Application\Messaging\MessageSourceInterface;
 use App\Shared\Application\Messaging\RecycleLimits;
 use App\Shared\Domain\RetrySchedule;
 use App\Shared\Infrastructure\Kafka\KafkaFailureRouter;
@@ -21,6 +22,7 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 use Tests\Support\ClosureMessageHandler;
+use Tests\Support\FailingPollMessageSource;
 use Tests\Support\FakeEventProducer;
 use Tests\Support\FixedClock;
 use Tests\Support\FixedRandom;
@@ -133,6 +135,25 @@ final class ConsumerLoopTest extends TestCase
         self::assertSame(self::RETRY_TOPIC, $this->producer->sentMessages[0]['topic']);
         self::assertSame(RuntimeException::class, $this->producer->sentMessages[0]['headers']['error-code']);
         self::assertCount(1, $this->source->committed);
+    }
+
+    /**
+     * Ошибка чтения из брокера не роняет процесс исключением: источник закрывается, выход с причиной «ошибка брокера».
+     *
+     * @return void
+     */
+    public function testBrokerReadFailureClosesSourceAndExitsWithReason(): void
+    {
+        $brokenSource = new FailingPollMessageSource();
+        // Сигнал остановки в тестах следит за очередью $this->source: пока она не пуста, остановки по сигналу нет.
+        $this->source->push($this->message('unread'));
+        $handler = new ClosureMessageHandler(self::SOURCE_TOPIC, static fn (): ConsumeOutcome => ConsumeOutcome::done());
+
+        $report = $this->loop($handler, source: $brokenSource)->run();
+
+        self::assertSame(ConsumerRunReport::REASON_BROKER_ERROR, $report->exitReason);
+        self::assertSame(0, $report->processedCount);
+        self::assertTrue($brokenSource->closed);
     }
 
     /**
@@ -316,13 +337,13 @@ final class ConsumerLoopTest extends TestCase
      * @param RecycleLimits|null $limits Пределы переработки
      * @return ConsumerLoop Цикл для проверки
      */
-    private function loop(ClosureMessageHandler $handler, ?RecycleLimits $limits = null): ConsumerLoop
+    private function loop(ClosureMessageHandler $handler, ?RecycleLimits $limits = null, ?MessageSourceInterface $source = null): ConsumerLoop
     {
         $random = new FixedRandom(0);
 
         return new ConsumerLoop(
             'group-a',
-            $this->source,
+            $source ?? $this->source,
             new MessageRouter([$handler]),
             new KafkaFailureRouter($this->producer, $this->clock, new TextScrubber(), self::RETRY_TOPIC, [self::SOURCE_TOPIC => 'dlq.reply.send']),
             new RetrySchedule($random),

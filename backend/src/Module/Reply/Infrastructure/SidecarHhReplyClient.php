@@ -20,7 +20,6 @@ use App\Shared\Infrastructure\Sidecar\SidecarHttpClient;
  */
 final class SidecarHhReplyClient implements HhReplyClientInterface
 {
-    /** Имя источника в предохранителе. */
     /** Таймаут обычного запроса к процессу, секунд (TZ 13). */
     private const int REQUEST_TIMEOUT_SECONDS = 30;
 
