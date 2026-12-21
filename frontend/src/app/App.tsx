@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { ApiProvider } from '../api/ApiContext';
@@ -32,12 +32,16 @@ export function App({ client }: { client?: ApiClient }) {
     const clearToken = useAuthStore((state) => state.clearToken);
     const apiClient = useMemo(() => client ?? new ApiClient(() => useAuthStore.getState().token), [client]);
     const queryClient = useMemo(
-        () =>
-            new QueryClient({
+        () => {
+            const dropTokenIfRejected = (error: unknown) => error instanceof ApiError && error.status === 401 && clearToken();
+
+            return new QueryClient({
                 // Сервер не принял токен: показываем форму ввода заново, а не бесконечные ошибки на каждой странице.
-                queryCache: new QueryCache({ onError: (error) => error instanceof ApiError && error.status === 401 && clearToken() }),
+                queryCache: new QueryCache({ onError: dropTokenIfRejected }),
+                mutationCache: new MutationCache({ onError: dropTokenIfRejected }),
                 defaultOptions: { queries: { retry: shouldRetry, refetchOnWindowFocus: false } },
-            }),
+            });
+        },
         [clearToken],
     );
 

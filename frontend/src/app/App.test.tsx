@@ -40,6 +40,16 @@ describe('App', () => {
         expect(useAuthStore.getState().token).toBe('');
     });
 
+    it('токен, отвергнутый при действии (не только при чтении), тоже сбрасывается', async () => {
+        const server = new FakeServer({ 'GET /agent/status': runningAgentStatus(), 'POST /agent/stop': unauthorized });
+        renderApp(server, '/agent');
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Остановить помощника' }));
+
+        expect(await screen.findByLabelText('Токен доступа к API')).toBeInTheDocument();
+        expect(useAuthStore.getState().token).toBe('');
+    });
+
     it('«Выйти» убирает токен', async () => {
         renderApp(new FakeServer({}));
 
